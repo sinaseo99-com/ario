@@ -10,7 +10,7 @@
   const rail = document.querySelector('.rail');
   const slides = Array.from(rail.children);
   const controls = document.querySelector('.slidecontrols');
-  const topics = Array.from(document.querySelectorAll('.index-strip button'));
+  const topics = Array.from(document.querySelectorAll('.index-strip button[aria-pressed]'));
   const digits = new Intl.NumberFormat('fa');
   let current = 0, pending = false;
   function sync() {
@@ -19,13 +19,13 @@
     const distances = slides.map(slide => Math.abs(slide.getBoundingClientRect().right - edge));
     current = distances.indexOf(Math.min(...distances));
     topics.forEach((button, i) => button.setAttribute('aria-pressed', String(i === current)));
-    controls.querySelector('output').value = digits.format(current+1)+' / '+digits.format(slides.length);
+    if (controls) controls.querySelector('output').value = digits.format(current+1)+' / '+digits.format(slides.length);
   }
   function move(delta) {
     const target = slides[(current+delta+slides.length)%slides.length];
     rail.scrollBy({left:target.getBoundingClientRect().right-rail.getBoundingClientRect().right,behavior:reduced.matches?'instant':'smooth'});
   }
-  controls.querySelectorAll('button').forEach(b => b.onclick = () => move(Number(b.dataset.step)));
+  controls?.querySelectorAll('button').forEach(b => b.onclick = () => move(Number(b.dataset.step)));
   topics.forEach((button, i) => button.addEventListener('click', () => move(i - current)));
   rail.addEventListener('scroll',() => { if (!pending) {pending=true;requestAnimationFrame(sync);} },{passive:true});
   rail.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?1:-1);}});
