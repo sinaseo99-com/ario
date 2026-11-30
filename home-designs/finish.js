@@ -22,14 +22,12 @@
 
   const rail = document.querySelector('#showcase');
   const stage = rail.closest('section');
-  const toggle = document.querySelector('#rotation');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let enabled = !motion.matches;
   let visible = true;
   let timer;
   function schedule() {
     clearTimeout(timer);
-    if (!enabled || !visible || document.hidden || (matchMedia('(hover: hover)').matches && stage.matches(':hover')) || stage.contains(document.activeElement)) return;
+    if (motion.matches || !visible || document.hidden || (matchMedia('(hover: hover)').matches && stage.matches(':hover')) || stage.contains(document.activeElement)) return;
     timer = setTimeout(() => {
       const position = rail.getBoundingClientRect().right;
       const slides = [...rail.children];
@@ -39,16 +37,11 @@
       schedule();
     }, 6500);
   }
-  function update() {
-    toggle.textContent = enabled ? 'توقف پخش خودکار' : 'شروع پخش خودکار';
-    schedule();
-  }
-  toggle.onclick = () => { enabled = !enabled; update(); };
-  motion.addEventListener('change', () => {enabled = !motion.matches;update();});
+  motion.addEventListener('change', schedule);
   ['pointerenter','pointerleave','focusin','touchend'].forEach(name => stage.addEventListener(name,schedule));
   stage.addEventListener('focusout',() => requestAnimationFrame(schedule));
   stage.addEventListener('touchstart',() => clearTimeout(timer),{passive:true});
   document.addEventListener('visibilitychange',schedule);
   if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => {visible=entry.isIntersecting;schedule();},{threshold:.15}).observe(rail);
-  update();
+  schedule();
 })();

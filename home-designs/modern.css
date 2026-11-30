@@ -1,0 +1,33 @@
+:root{--paper:#f7f9fb;--line:#dce4ea;--accent:#196879}body{background:var(--paper)}
+.duo-intro>span,header details[open] summary{color:var(--accent)}.duo-intro>span::before{background:var(--accent)}
+header summary::after{color:#48727e}.mega{background:white;border-color:var(--line)}
+.scene::before,.scene:nth-child(2)::before{background:linear-gradient(0deg,#0c2139ed,transparent 80%)}
+#wood,.makers,.service{background:#edf2f5;color:#192e4b;border:1px solid var(--line)}
+#wood .sectionhead{margin-bottom:18px}#wood .categories{grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.family-entry{padding:16px;min-width:0}.family-entry+.family-entry{border-inline-start:1px solid var(--line)}
+#wood .categories .family-entry>a{display:grid;gap:8px;justify-content:stretch;padding:0;border:0;background:transparent;border-radius:0;box-shadow:none;transform:none}
+#wood .family-entry>a img{height:58px;margin:0;object-position:center}
+#wood .family-entry b{font-size:clamp(13px,1.22vw,17px);font-weight:650;text-align:center;line-height:1.6}
+.family-links{display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:center;margin-top:8px}
+#wood .categories .family-links a{display:inline;padding:0;border:0;background:transparent;color:#396477;font-size:12px;border-radius:0;box-shadow:none;transform:none}
+#products .pdata{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:24px minmax(3.35em,1fr) auto;align-items:start;justify-items:start;gap:10px;padding:16px}
+#products .pdata>a:has(img){grid-row:1;align-self:center}#products .pdata img{max-width:88px;height:20px;object-fit:contain}
+#products .pdata h3{grid-row:2;line-height:1.65;font-size:clamp(14px,1.15vw,17px);margin:0}
+#products .quote{grid-row:3;background:#eaf1f5;font-size:13px}
+.news{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px}
+.news article{display:grid;grid-row:span 4;grid-template-rows:subgrid;align-content:start;row-gap:12px;border-radius:16px}
+.news article>a:first-child{display:block;align-self:start}.news article>a:first-child img{aspect-ratio:16/9;width:100%;height:auto;object-fit:cover}
+.news article h3,.news article:first-child h3{font-size:clamp(16px,1.3vw,20px);line-height:1.65;margin:0 16px}
+.news article p{font-size:14px;line-height:1.85;margin:0 16px}
+.news article>a:last-child{padding:0;margin:0 16px 16px;align-self:end;color:var(--accent);font-size:14px}
+.service .chips a{background:#fff;border-color:#cad6df}.makers .brands a:hover{border-color:#62929d}
+.index-strip button[aria-pressed=true]{background:#c9eaeb;color:#123648;border-color:#c9eaeb}
+.footer-intro{position:relative;isolation:isolate;display:block;overflow:hidden;border-radius:16px;background:#13263c;padding:clamp(16px,2vw,28px)}
+.footer-intro .team{position:absolute;inset:0;max-width:none;z-index:-2;pointer-events:none}
+.footer-intro .team img{width:100%;height:100%;object-fit:cover;object-position:center 43%;border-radius:0}
+.footer-intro::before{content:"";position:absolute;inset:0;background:linear-gradient(270deg,#10253af2,#10253acc 60%,#10253ab8);z-index:-1}
+.footer-intro .team figcaption{display:none}
+.footer-about{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;width:100%}.footer-about .logo{width:63px}.footer-about h2{font-size:clamp(20px,2vw,32px);margin:0}.footer-about p{max-width:none;margin:0;color:#fff;font-size:14px;line-height:1.85}.footer-about p:first-of-type{flex:0 0 100%}.footer-about>a{color:#d5faf4;font-size:17px}
+footer{padding-top:24px}.footer-social .glyph,.footer-about .glyph,footer .benefits .glyph,footer .footgrid h3,.footer-trust h3{color:#b9e1e3}
+.footer-trust{background:#20374a}.ring{border:2px solid #aabfc8;outline-color:#688293}.verify{color:#c6e3e7}
+@media(max-width:900px){#wood .categories{grid-template-columns:repeat(3,minmax(0,1fr))}.family-entry{border:1px solid var(--line)}}
+@media(max-width:660px){.news{grid-template-columns:1fr}.news article{grid-template-rows:auto minmax(3.3em,auto) auto auto}.family-entry{padding:12px 7px}#wood .categories{grid-template-columns:repeat(2,minmax(0,1fr))}#wood .categories .family-entry:last-child:nth-child(odd){grid-column:1/-1}#products .pdata{padding:12px;gap:8px}.footer-about{gap:6px 10px}.footer-about p{font-size:13px}}
