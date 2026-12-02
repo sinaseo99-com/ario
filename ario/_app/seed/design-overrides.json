@@ -1,0 +1,11 @@
+{
+ "41802": {
+  "summary": "دورکن با میز کشویی X-Roll برای برش صفحات چوبی. ارتفاع و زاویه تیغه به‌صورت برقی تنظیم می‌شوند.",
+  "main_image": {"path": "media/k945s-detail.webp", "alt": "دورکن فلدر مدل K945S"},
+  "card_image": {"path": "media/92521b7ea799.webp", "alt": "دستگاه دورکن Felder K945S"},
+  "model": "K945S",
+  "home_showcase": true,
+  "highlights": {"حداکثر ارتفاع برش": "ارتفاع برش", "قدرت موتور": "قدرت موتور"},
+  "category_label": "دورکن چوب"
+ }
+}

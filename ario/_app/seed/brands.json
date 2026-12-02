@@ -1,0 +1,15 @@
+[
+ {"slug":"felder-group","name_fa":"فلدر گروپ","name_latin":"Felder Group","kind":"group","filter_value":null,"parent":null,"logo_alt":null,"attr_values":[],"note":"چتر Felder Group؛ مرجع: felder-group.com"},
+ {"slug":"felder","name_fa":"فلدر","name_latin":"Felder","kind":"brand","filter_value":"felder","parent":"felder-group","logo_alt":"فلدر","attr_values":["فلدر"],"note":""},
+ {"slug":"hammer","name_fa":"همر","name_latin":"Hammer","kind":"brand","filter_value":"hammer","parent":"felder-group","logo_alt":"Hammer","attr_values":["Hammer","همر"],"note":""},
+ {"slug":"leuco","name_fa":"لایکو","name_latin":"Leuco","kind":"brand","filter_value":"leuco","parent":null,"logo_alt":null,"attr_values":["لایکو"],"note":""},
+ {"slug":"kawa","name_fa":"کاوا چوب","name_latin":"KAWA","kind":"brand","filter_value":"kawa","parent":null,"logo_alt":"کاوا چوب","attr_values":["کاوا چوب"],"note":""},
+ {"slug":"kama","name_fa":"کاما","name_latin":"KAMA","kind":"brand","filter_value":"ka-ma","parent":null,"logo_alt":"کاما","attr_values":["کاما"],"note":""},
+ {"slug":"aes","name_fa":"AES","name_latin":"AES","kind":"brand","filter_value":"aes","parent":null,"logo_alt":"AES","attr_values":["AES"],"note":""},
+ {"slug":"excitech","name_fa":"اکساتیک","name_latin":"Excitech","kind":"brand","filter_value":"excitech","parent":null,"logo_alt":"اکساتیک","attr_values":["اکساتیک"],"note":"در منوی طراحی «اکسایتک» نوشته شده؛ املای نهایی باید تأیید شود"},
+ {"slug":"holzher","name_fa":"هولزهر","name_latin":"Holzher","kind":"brand","filter_value":"هولزهر","parent":null,"logo_alt":"هولزهر","attr_values":["هولزهر"],"note":""},
+ {"slug":"altendorf","name_fa":"آلتندورف","name_latin":"Altendorf","kind":"brand","filter_value":"آلتندورف","parent":null,"logo_alt":"آلتندورف","attr_values":["آلتندورف"],"note":""},
+ {"slug":"homag","name_fa":"هوماگ","name_latin":"HOMAG","kind":"brand","filter_value":null,"parent":null,"logo_alt":null,"attr_values":["هوماگ"],"note":"مقدار filter_brand قدیمی دیده نشده"},
+ {"slug":"kleiberit","name_fa":"کلایبریت","name_latin":"Kleiberit","kind":"brand","filter_value":"kleiberit","parent":null,"logo_alt":null,"attr_values":["کلایبریت"],"note":""},
+ {"slug":"ario","name_fa":"گروه صنعتی آریو","name_latin":"Ario","kind":"brand","filter_value":null,"parent":null,"logo_alt":null,"attr_values":["گروه صنعتی آریو"],"note":"برچسب ساخت/عرضه داخلی؛ نیاز به تأیید برند بودن"}
+]

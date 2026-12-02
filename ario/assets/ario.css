@@ -1,0 +1,19 @@
+/* افزونه‌های آریو روی طراحی تحویلی (بدون تغییر در فایل‌های اصلی طراحی) */
+.brandspace{display:block;height:20px;grid-row:1}
+.packshot .noimage,.detailphoto.noimage{display:grid;place-items:center;min-height:180px;background:#eef2f4;color:#566574;font-size:14px;aspect-ratio:4/3}
+.detailphoto.noimage{min-height:320px}
+.hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
+#lead output,.plainform .err,.err{display:block;margin-top:10px;font-size:14px}
+#lead output.ok{color:#14532d;background:#ecfdf3;border:1px solid #86d9a5;border-radius:10px;padding:10px 12px}
+#lead output.bad,.err{color:#8a1c1c}
+#lead .action[disabled]{opacity:.6;cursor:progress}
+#lead input[aria-invalid=true]{border-color:#b42318;outline-color:#b42318}
+.ario-preview{background:#fff4d6;border:1px solid #e3b341;padding:10px 14px;border-radius:10px;margin:0 0 16px}
+.ario-gallery{display:flex;gap:10px;list-style:none;padding:0;margin:18px 0;flex-wrap:wrap}
+.ario-gallery img{width:110px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line,#d6dbdc)}
+.ario-embed{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#192e4b}
+.ario-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.listing{padding-block:24px}.listing .products{margin-top:18px}.empty{padding:40px 0;color:#566574}
+.pager{display:flex;gap:8px;margin-top:26px}.pager a,.pager span{padding:6px 12px;border:1px solid var(--line,#d6dbdc);border-radius:100px}.pager [aria-current]{background:#192e4b;color:#fff}
+.plainform{display:grid;gap:12px;max-width:420px}.plainform label{display:grid;gap:6px}
+.brandname{font-weight:700}

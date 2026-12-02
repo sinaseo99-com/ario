@@ -1,0 +1,130 @@
+[
+ {
+  "path": "woodmain/edgebanding-machine/دستگاه-لبه-چسبان-ef583gi",
+  "name": "دستگاه لبه چسبان EF583GI",
+  "family": "edge",
+  "image": "media/c423771ff395.webp",
+  "brand_alt": null,
+  "brand_logo": null
+ },
+ {
+  "path": "woodmain/sliding-table-saw/دستگاه-دورکن-felder-k945s",
+  "name": "دستگاه دورکن Felder K945S",
+  "family": "cut",
+  "image": "media/92521b7ea799.webp",
+  "brand_alt": "فلدر",
+  "brand_logo": "media/4ae2d7413bc3.webp"
+ },
+ {
+  "path": "woodmain/sliding-table-saw/دستگاه-پنج-کاره-c3-41p",
+  "name": "دستگاه پنج کاره C3 -41P",
+  "family": "other",
+  "image": "media/2e91735974aa.webp",
+  "brand_alt": "Hammer",
+  "brand_logo": "media/667b69174ee8.webp"
+ },
+ {
+  "path": "woodmain/cnc-woodworking-machine/دستگاه-سوراخکاری-fd21",
+  "name": "دستگاه سوراخکاری FD21",
+  "family": "other",
+  "image": "media/b8e785fbc54a.webp",
+  "brand_alt": "فلدر",
+  "brand_logo": "media/4ae2d7413bc3.webp"
+ },
+ {
+  "path": "woodmain/cnc-woodworking-machine/سی-ان-سی-سوراخکاری-اکسایتک-excitech-e4-2138d",
+  "name": "سی ان سی سوراخکاری اکسایتک Excitech E4-2138D",
+  "family": "cnc",
+  "image": "media/82549452dc00.webp",
+  "brand_alt": "اکساتیک",
+  "brand_logo": "media/59f6af691432.webp"
+ },
+ {
+  "path": "woodmain/edgebanding-machine/لبه-چسبان-هولزهر-holzher-accura-1554",
+  "name": "لبه چسبان هولزهر Holzher ACCURA 1554",
+  "family": "edge",
+  "image": "media/07aab68e97ba.webp",
+  "brand_alt": "هولزهر",
+  "brand_logo": "media/3db9f6217c43.webp"
+ },
+ {
+  "path": "woodmain/edgebanding-machine/لبه-چسبان-هولزهر-holzher-sprint-1329",
+  "name": "لبه چسبان هولزهر Holzher SPRINT 1329",
+  "family": "edge",
+  "image": "media/6d35bc0bd5cd.webp",
+  "brand_alt": "هولزهر",
+  "brand_logo": "media/3db9f6217c43.webp"
+ },
+ {
+  "path": "woodmain/spindle-shaper/فرز-میزی-فلدر-felder-f500-ms",
+  "name": "فرز میزی فلدر Felder F500 MS",
+  "family": "other",
+  "image": "media/e5fba7c5275e.webp",
+  "brand_alt": "فلدر",
+  "brand_logo": "media/4ae2d7413bc3.webp"
+ },
+ {
+  "path": "woodmain/edgebanding-machine/دستگاه-لبه-چسبان-auriga-1308-xl-power",
+  "name": "لبه چسبان AURIGA 1308 XL power",
+  "family": "edge",
+  "image": "media/c7d754c3de4c.webp",
+  "brand_alt": "هولزهر",
+  "brand_logo": "media/3db9f6217c43.webp"
+ },
+ {
+  "path": "woodmain/sliding-table-saw/دورکن-چوب-فلدر-felder-k500",
+  "name": "دورکن چوب فلدر Felder K500",
+  "family": "cut",
+  "image": "media/794690cd47e5.webp",
+  "brand_alt": "فلدر",
+  "brand_logo": "media/4ae2d7413bc3.webp"
+ },
+ {
+  "path": "woodmain/cnc-woodworking-machine/فرز-میزی-فلدر-felder-f700-m-با-قابلیت-تغییر-زاویه",
+  "name": "فرز میزی فلدر Felder F700 M با قابلیت تغییر زاویه ابزار",
+  "family": "other",
+  "image": "media/43c8ade30547.webp",
+  "brand_alt": "فلدر",
+  "brand_logo": "media/4ae2d7413bc3.webp"
+ },
+ {
+  "path": "woodmain/edgebanding-machine/لبه-چسبان-5-ایستگاه-کاوا-kawa-kw-1115se",
+  "name": "لبه چسبان 5 ایستگاه کاوا KAWA KW 1115SE",
+  "family": "edge",
+  "image": "media/f13dadcaf284.webp",
+  "brand_alt": "کاوا چوب",
+  "brand_logo": "media/35f597152fe5.webp"
+ },
+ {
+  "path": "woodmain/sliding-table-saw/دستگاه-برش-ام-دی-اف-دورکن-چوب-آلتندورف-alte",
+  "name": "دستگاه برش ام دی اف (دورکن چوب) آلتندورف Altendorf WA 80",
+  "family": "cut",
+  "image": "media/795f50dabc7f.webp",
+  "brand_alt": "آلتندورف",
+  "brand_logo": "media/0a1dda472707.webp"
+ },
+ {
+  "path": "woodmain/sanding-machines/دستگاه-تمیز-کننده-دو-طرفه-کاما-kama-ka-ta-airjet",
+  "name": "دستگاه تمیز کننده دو طرفه کاما Kama KA-TA AirJet",
+  "family": "other",
+  "image": "media/d37d8c4ce576.webp",
+  "brand_alt": "کاما",
+  "brand_logo": "media/9ba723d744b8.webp"
+ },
+ {
+  "path": "woodmain/sanding-machines/دستگاه-سنباده-زن-سطح-کاما-kama-kr-fzm-1300-1",
+  "name": "دستگاه سنباده زن سطح کاما Kama KR FZM 1300-1",
+  "family": "other",
+  "image": "media/0d9d561a19de.webp",
+  "brand_alt": "کاما",
+  "brand_logo": "media/9ba723d744b8.webp"
+ },
+ {
+  "path": "woodmain/cnc-woodworking-machine/سی-ان-سی-چوب-سیریوس-sirius-950m-atc-cnc",
+  "name": "سی ان سی چوب سیریوس SIRIUS 950M-ATC CNC",
+  "family": "cnc",
+  "image": "media/573f57f8629a.webp",
+  "brand_alt": "AES",
+  "brand_logo": "media/cf9c9a55f463.webp"
+ }
+]

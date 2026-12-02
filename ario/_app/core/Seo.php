@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+namespace Ario;
+
+final class Seo
+{
+    /** URL مطلق از مسیر نسبی سایت */
+    public static function abs(string $path): string
+    {
+        return preg_match('#^https?://#', $path) ? $path : Http::baseUrl() . $path;
+    }
+
+    public static function organization(): array
+    {
+        $s = Settings::all();
+        return [
+            '@context' => 'https://schema.org', '@type' => 'Organization',
+            'name' => $s['site_name'], 'url' => Http::baseUrl() . '/',
+            'logo' => self::abs('/assets/media/ario.png'),
+            'telephone' => '+98' . ltrim(preg_replace('/\D/', '', (string)$s['phone_tel']), '0'),
+            'address' => ['@type' => 'PostalAddress', 'streetAddress' => $s['address'], 'addressCountry' => 'IR'],
+            'sameAs' => ['https://www.aparat.com/ariowood', 'https://www.linkedin.com/company/ario-machine-jam-industrial-group',
+                'https://www.youtube.com/channel/UCRNPlmDo4CQ2fvZulJ9f-NA', 'https://t.me/ariochoob', 'https://www.instagram.com/ariowood/'],
+        ];
+    }
+    public static function website(): array
+    {
+        return ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => Settings::get('site_name'), 'url' => Http::baseUrl() . '/', 'inLanguage' => 'fa-IR'];
+    }
+
+    /** @param array<int,array{name:string,url:?string}> $crumbs */
+    public static function breadcrumbs(array $crumbs): array
+    {
+        $items = []; $i = 1;
+        foreach ($crumbs as $c) {
+            if ($c['url'] === null) continue;           // فقط حلقه‌های با URL پایدار وارد اسکیما می‌شوند
+            $items[] = ['@type' => 'ListItem', 'position' => $i++, 'name' => $c['name'], 'item' => self::abs($c['url'])];
+        }
+        return ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $items];
+    }
+
+    /** Product بدون Offer/قیمت/امتیاز؛ فقط از داده واقعی همان رکورد */
+    public static function product(array $p, ?array $brand, ?string $image, string $url): array
+    {
+        $d = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $p['title'], 'url' => $url, 'inLanguage' => 'fa-IR'];
+        $desc = Text::plain((string)($p['summary'] ?: $p['body_html']));
+        if ($desc !== '') $d['description'] = Text::truncate($desc, 300);
+        if ($image) $d['image'] = $image;
+        if ($brand) $d['brand'] = ['@type' => 'Brand', 'name' => $brand['name_latin'] ?: $brand['name_fa']];
+        if ($p['model'] !== '') $d['model'] = $p['model'];
+        if (!empty($p['sku'])) $d['sku'] = $p['sku'];
+        return $d;
+    }
+
+    public static function ldScript(array ...$graphs): string
+    {
+        $out = '';
+        foreach ($graphs as $g) $out .= '<script type="application/ld+json">' . json_encode($g, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>';
+        return $out;
+    }
+}

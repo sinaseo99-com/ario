@@ -1,0 +1,33 @@
+# آریو — قوانین Apache/LiteSpeed (سازگار با هاست اشتراکی، بدون نیاز به تنظیم document root)
+Options -Indexes
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# هسته و داده خصوصی هرگز از وب باز نمی‌شود (لایه دوم: .htaccess داخل خود پوشه‌ها)
+RewriteRule ^(_app|_storage)(/|$) - [F,L]
+RewriteRule (^|/)\.(?!well-known) - [F,L]
+# فایل یا پوشه واقعی؛ در غیر این صورت به front controller
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.php [L,QSA]
+</IfModule>
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/webp "access plus 1 year"
+ExpiresByType image/png "access plus 1 year"
+ExpiresByType image/jpeg "access plus 1 year"
+ExpiresByType image/svg+xml "access plus 1 year"
+ExpiresByType font/woff2 "access plus 1 year"
+ExpiresByType text/css "access plus 1 week"
+ExpiresByType application/javascript "access plus 1 week"
+</IfModule>
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>

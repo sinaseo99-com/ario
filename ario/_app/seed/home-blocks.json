@@ -1,0 +1,47 @@
+[
+ {
+  "key": "hero",
+  "type": "html_static",
+  "file": "home_hero.html"
+ },
+ {
+  "key": "wood",
+  "type": "html_static",
+  "file": "home_wood.html"
+ },
+ {
+  "key": "products",
+  "type": "product_showcase",
+  "file": "home_products.html"
+ },
+ {
+  "key": "metal",
+  "type": "html_static",
+  "file": "home_metal.html"
+ },
+ {
+  "key": "showroom",
+  "type": "html_static",
+  "file": "home_showroom.html"
+ },
+ {
+  "key": "makers",
+  "type": "html_static",
+  "file": "home_makers.html"
+ },
+ {
+  "key": "services",
+  "type": "html_static",
+  "file": "home_services.html"
+ },
+ {
+  "key": "screening",
+  "type": "html_static",
+  "file": "home_screening.html"
+ },
+ {
+  "key": "section8",
+  "type": "html_static",
+  "file": "home_section8.html"
+ }
+]

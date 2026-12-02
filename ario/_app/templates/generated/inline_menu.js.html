@@ -1,0 +1,1 @@
+<script>const box=document.getElementById("menu");function openMenu(){box.showModal();box.querySelector("input").focus()}function filterMenu(q){let n=0;for(const a of box.querySelectorAll(".directory a")){a.hidden=!a.textContent.toLowerCase().includes(q.trim().toLowerCase());if(!a.hidden)n++}document.getElementById("empty").hidden=n>0}</script>

@@ -1,0 +1,18 @@
+# منابع خصوصی و خام هرگز وارد Git نمی‌شوند
+sources/
+*.csv
+*.rar
+*.zip
+dist/
+# نصب محلی
+ario/_storage/config.php
+ario/_storage/install.lock
+ario/_storage/sessions/*
+ario/_storage/logs/*
+ario/_storage/cache/*
+ario/_storage/backups/*
+!ario/_storage/**/.gitkeep
+ario/uploads/*
+!ario/uploads/.htaccess
+.work/
+tests/shots/*.png
