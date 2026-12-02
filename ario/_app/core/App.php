@@ -21,6 +21,7 @@ final class App
         $method = Http::method();
         $key = Text::pathKey($path);
 
+        if ($key === '' && (isset($_GET['s']) && is_string($_GET['s']))) { (new C\SearchController())->page(); return; }
         if ($key === '') { (new \Ario\Controllers\HomeController())->index(); return; }
         if (preg_match('#^admin(/|$)#', $key)) { (new \Ario\Controllers\AdminController())->dispatch(substr($key, 5)); return; }
         switch ($key) {
@@ -29,10 +30,25 @@ final class App
             case 'inquiry': $method === 'POST' ? (new C\InquiryController())->submit() : (new C\InquiryController())->form(); return;
             case 'inquiry/thanks': (new C\InquiryController())->thanks(); return;
             case 'product': (new C\ListingController())->products(); return;
+            case 'search': (new C\SearchController())->page(); return;
+            case 'search/suggest': (new C\SearchController())->suggest(); return;
+            case 'service-request': $method === 'POST' ? (new C\InquiryController())->service() : self::notFound(); return;
+            case 'compare': (new C\CompareController())->table(); return;
+            case 'feedback': $method === 'POST' ? (new C\FeedbackController())->submit() : self::notFound(); return;
         }
         if (($cat = DB::one('SELECT * FROM {p}categories WHERE public_path IS NOT NULL AND public_path = ?', [$key])) ||
             ($cat = self::categoryByKey($key))) { (new C\ListingController())->category($cat); return; }
-        if ($p = Catalog::byPath($path)) { (new C\ProductController())->show($p, $path); return; }
+        $link = DB::one('SELECT target_type, target_id, path_raw, is_canonical FROM {p}permalinks WHERE path_hash = ?', [Text::pathHash($path)]);
+        if ($link && $link['target_type'] === 'product' && ($p = Catalog::byPath($path))) { (new C\ProductController())->show($p, $path); return; }
+        if ($link && $link['target_type'] === 'page' && ($pg = DB::one('SELECT * FROM {p}pages WHERE id = ?', [$link['target_id']]))) {
+            $canon = (string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$pg['id']]);
+            (new C\PageController())->show($pg, $path, $canon ?: $link['path_raw']); return;
+        }
+        if ($link && $link['target_type'] === 'article' && ($a = DB::one('SELECT * FROM {p}articles WHERE id = ?', [$link['target_id']]))) {
+            $canon = (string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'article' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$a['id']]);
+            (new C\ArticleController())->show($a, $canon ?: $link['path_raw']); return;
+        }
+        if (in_array($key, ['blog', 'all-posts'], true)) { (new C\ArticleController())->archive(); return; }
         self::notFound();
     }
 
@@ -47,7 +63,7 @@ final class App
         http_response_code(404);
         header('Content-Type: text/html; charset=utf-8');
         $main = '<main class="catalogpage"><div class="detail"><div class="detailcopy"><h1>صفحه پیدا نشد</h1><p>نشانی واردشده در سایت آریو وجود ندارد یا جابه‌جا شده است.</p><a class="action" href="/">بازگشت به خانه</a> <a class="action" href="/product/">همه محصولات</a></div></div></main>';
-        echo Layout::page(['title' => 'صفحه پیدا نشد | آریو', 'robots' => 'noindex,nofollow', 'css' => ['design', 'studio', 'collection', 'editorial', 'finish', 'modern', 'catalog', 'ario']], $main);
+        echo Layout::page(['title' => 'صفحه پیدا نشد | آریو', 'robots' => 'noindex,nofollow', 'css' => 'plp'], $main);
         exit;
     }
 

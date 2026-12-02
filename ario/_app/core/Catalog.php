@@ -8,9 +8,14 @@ final class Catalog
     public const PUBLIC_WHERE = "p.status = 'published' AND p.deleted_at IS NULL";
     public const LIST_WHERE = "p.status = 'published' AND p.deleted_at IS NULL AND p.catalog_visibility = 'visible'";
 
+    /** تصویر خراب/مسدود → جانشین متنی (تصویر ماشین دیگر جایگزین نمی‌شود) */
+    public const ONERROR = "this.onerror=null;this.replaceWith(Object.assign(document.createElement('span'),{className:'photo-fallback',textContent:'تصویر در دسترس نیست'}))";
+
     public static function mediaUrl(?array $m): ?string
     {
-        if (!$m || empty($m['path'])) return null;
+        if (!$m) return null;
+        // فایل هنوز دانلود نشده: همان آدرس اصلی سایت آریو (مثل طرح تحویلی)؛ در سایت نهایی همان دامنه است
+        if (empty($m['path'])) return (!empty($m['source_url']) && str_starts_with($m['source_url'], 'https://ario.co/')) ? $m['source_url'] : null;
         return ($m['storage'] === 'assets' ? '/assets/' : '/uploads/') . ltrim($m['path'], '/');
     }
     public static function productUrl(int $productId): ?string
@@ -47,14 +52,14 @@ final class Catalog
     /** تصویر کارت: نقش card، وگرنه تصویر اصلی؛ فقط اگر فایل واقعاً روی سرور باشد */
     public static function cardImage(int $productId): ?array
     {
-        $m = DB::one("SELECT m.* FROM {p}product_media pm JOIN {p}media m ON m.id = pm.media_id WHERE pm.product_id = ? AND pm.role = 'card' AND m.path IS NOT NULL LIMIT 1", [$productId]);
+        $m = DB::one("SELECT m.* FROM {p}product_media pm JOIN {p}media m ON m.id = pm.media_id WHERE pm.product_id = ? AND pm.role = 'card' AND (m.path IS NOT NULL OR m.source_url IS NOT NULL) LIMIT 1", [$productId]);
         if ($m) return $m;
         $m = self::mainImage($productId);
-        return $m && $m['path'] ? $m : null;
+        return $m && self::mediaUrl($m) ? $m : null;
     }
     public static function gallery(int $productId): array
     {
-        return DB::all("SELECT m.* FROM {p}product_media pm JOIN {p}media m ON m.id = pm.media_id WHERE pm.product_id = ? AND pm.role = 'gallery' AND m.path IS NOT NULL ORDER BY pm.position", [$productId]);
+        return DB::all("SELECT m.* FROM {p}product_media pm JOIN {p}media m ON m.id = pm.media_id WHERE pm.product_id = ? AND pm.role = 'gallery' AND (m.path IS NOT NULL OR m.source_url IS NOT NULL) ORDER BY pm.position", [$productId]);
     }
     public static function attributes(int $productId): array
     {
@@ -85,7 +90,7 @@ final class Catalog
         $brand = self::brand($p['brand_id'] ? (int)$p['brand_id'] : null);
         $fam = e((string)($p['home_family'] ?: 'other'));
         $h = '<article class="product" data-family="' . $fam . '"><a class="packshot" href="' . e($url) . '">';
-        $h .= $src ? '<img alt="' . e($p['title']) . '" loading="lazy" width="' . (int)($img['width'] ?: 640) . '" height="' . (int)($img['height'] ?: 640) . '" src="' . e($src) . '">'
+        $h .= $src ? '<img alt="' . e($p['title']) . '" loading="lazy"' . ($img['width'] ? ' width="' . (int)$img['width'] . '" height="' . (int)$img['height'] . '"' : '') . ' src="' . e($src) . '" onerror="' . self::ONERROR . '">'
                    : '<span class="noimage" role="img" aria-label="' . e($p['title']) . '"></span>';
         $h .= '</a><div class="pdata">';
         if ($brand && $brand['logo_url']) {

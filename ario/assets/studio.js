@@ -30,10 +30,4 @@
   rail.addEventListener('scroll',() => { if (!pending) {pending=true;requestAnimationFrame(sync);} },{passive:true});
   rail.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?1:-1);}});
   sync();
-  if ('IntersectionObserver' in window && !reduced.matches) {
-    const observer = new IntersectionObserver(entries => entries.forEach(({isIntersecting,target})=>{
-      if(isIntersecting){target.animate([{opacity:.65,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:380});observer.unobserve(target);}
-    }));
-    document.querySelectorAll('.sectionhead').forEach(el=>observer.observe(el));
-  }
 })();

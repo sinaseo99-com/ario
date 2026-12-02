@@ -3,6 +3,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./tools/build-package.sh >/dev/null
-rm -rf /var/www/ario-test && mkdir -p /var/www/ario-test && unzip -q dist/ario-cms-*.zip -d /var/www/ario-test && chown -R www-data:www-data /var/www/ario-test
+rm -rf /var/www/ario-test && mkdir -p /var/www/ario-test && unzip -q "dist/ario-cms-$(grep -oP "ARIO_VERSION = .\K[^']+" ario/_app/bootstrap.php).zip" -d /var/www/ario-test && chown -R www-data:www-data /var/www/ario-test
 mysql -e "DROP DATABASE IF EXISTS ario_test; CREATE DATABASE ario_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 echo "deployed"

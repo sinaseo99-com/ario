@@ -100,9 +100,12 @@ final class Installer
             Settings::set('robots_index', '0');
             Seed::homePage();
             $log[] = 'صفحه خانه و بلوک‌ها ساخته شد';
+            $np = Seed::pages(); $log[] = 'صفحه‌های شرکتی/خدماتی از طرح ساخته شد (' . $np . ')';
+            Rich::defaultFaqs();
             (new Importer())->seedBrands();
             $log[] = 'برندها (Felder Group ← Felder/Hammer و دیگر برندها) ساخته شد';
             if ($in['demo']) { $n = Seed::demoProduct(); $log[] = 'محصول نمونه K945S (شناسه منبع 41802) از seed عمومی ساخته شد'; }
+            Search::reindex(); Cache::bump();
             file_put_contents(ARIO_STORAGE . '/install.lock', gmdate('c') . "\n");
             $log[] = 'قفل نصب ایجاد شد';
         } catch (\Throwable $e) {

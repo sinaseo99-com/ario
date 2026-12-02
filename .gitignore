@@ -16,3 +16,4 @@ ario/uploads/*
 !ario/uploads/.htaccess
 .work/
 tests/shots/*.png
+tests/shots*/

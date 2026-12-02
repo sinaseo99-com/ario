@@ -1,0 +1,9 @@
+dialog button.icon-dismiss,dialog form button.icon-dismiss,dialog .line button.icon-dismiss,#credential button.icon-dismiss{
+ display:inline-grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border:1px solid #d5e0e5;border-radius:50%;background:#fff;color:#25445a;cursor:pointer
+}
+.icon-dismiss svg,.compare-link svg,.product .quote svg{width:18px;height:18px}
+dialog .icon-dismiss:hover{background:#e8f0f3}
+.icon-dismiss:focus-visible,.compare-link:focus-visible{outline:2px solid #21718c;outline-offset:2px}
+.product .card-blurb,.unit .card-blurb{font-size:14px;line-height:1.75;color:#506376;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product .compare-link,.unit .compare-link,.product .quote{display:inline-flex;align-items:center;gap:6px;justify-self:start}
+.compare-link{padding:5px 9px;border-radius:9px;color:#36586b;background:#eef4f6;font-size:13px}

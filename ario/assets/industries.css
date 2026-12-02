@@ -1,0 +1,70 @@
+/* The shared catalog supplies typography, spacing, navigation and cards. */
+.guide-wood .folio {
+  align-items: center;
+  background: #192e4b;
+}
+.guide-wood .folio-copy {
+  background: none;
+  border: 0;
+}
+.guide-wood .folio-photo {
+  min-height: 0;
+  margin: clamp(12px, 2vw, 30px);
+  padding: clamp(6px, .75vw, 12px);
+  background: #d3b495 url(media/ash-grain.svg) center / 510px auto;
+  border-radius: 40px 14px 14px 14px;
+}
+.guide-wood .folio-photo img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.75;
+  object-fit: cover;
+  border-radius: 32px 9px 9px 9px;
+}
+.guide-wood .routes {
+  position: relative;
+  padding-bottom: 10px;
+}
+.guide-wood .routes::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  border-radius: 5px;
+  background: #c6a585 url(media/ash-grain.svg) center / 460px auto;
+}
+.guide-wood .routes > a {
+  background: white;
+  border-color: #dfd7cc;
+}
+.guide-metal .folio {
+  background: #192e4b;
+}
+.guide-metal .folio-photo {
+  clip-path: none;
+}
+.guide-metal .folio-photo img {
+  display: block;
+}
+.guide-metal .folio::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: linear-gradient(90deg, #788d9d, #e1eaef 29%, #8399a9 60%, #bdcbd3);
+}
+.guide-metal .metalstory {
+  background: linear-gradient(115deg, #d6e0e6, #f8fafb 42%, #e1e9ee);
+  border: 1px solid #becbd4;
+  border-radius: 16px;
+}
+.guide-metal .metalstory span {
+  text-align: right;
+  letter-spacing: .1em;
+}
+@media (max-width: 760px) {
+  .guide-wood .folio-copy { padding-bottom: 0; }
+  .guide-wood .folio-photo { margin: 15px; }
+  .guide-metal .folio-photo img { height: auto; aspect-ratio: 2; object-fit: cover; }
+}

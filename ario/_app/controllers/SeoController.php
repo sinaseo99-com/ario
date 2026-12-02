@@ -24,6 +24,11 @@ final class SeoController
         $x .= '<url><loc>' . e($b . '/') . '</loc></url>';
         $rows = DB::all("SELECT pl.path_raw, p.updated_at FROM {p}products p JOIN {p}permalinks pl ON pl.target_id = p.id AND pl.target_type = 'product' AND pl.is_canonical = 1 WHERE " . Catalog::LIST_WHERE . ' ORDER BY p.id');
         foreach ($rows as $r) $x .= '<url><loc>' . e($b . Text::urlFromPath($r['path_raw'])) . '</loc><lastmod>' . substr(str_replace(' ', 'T', $r['updated_at']), 0, 10) . '</lastmod></url>';
+        $noindex = ['cart', 'checkout', 'account', 'account-security', 'proforma'];
+        foreach (DB::all("SELECT pl.path_raw, pg.updated_at FROM {p}pages pg JOIN {p}permalinks pl ON pl.target_type = 'page' AND pl.target_id = pg.id AND pl.is_canonical = 1 WHERE pg.status = 'published' AND pg.template = 'page' AND pg.page_key NOT IN ('" . implode("','", $noindex) . "') ORDER BY pg.id") as $r)
+            $x .= '<url><loc>' . e($b . Text::urlFromPath($r['path_raw'])) . '</loc><lastmod>' . substr(str_replace(' ', 'T', $r['updated_at']), 0, 10) . '</lastmod></url>';
+        foreach (DB::all("SELECT pl.path_raw, a.updated_at FROM {p}articles a JOIN {p}permalinks pl ON pl.target_type = 'article' AND pl.target_id = a.id AND pl.is_canonical = 1 WHERE a.status = 'published' ORDER BY a.id") as $r)
+            $x .= '<url><loc>' . e($b . Text::urlFromPath($r['path_raw'])) . '</loc><lastmod>' . substr(str_replace(' ', 'T', $r['updated_at']), 0, 10) . '</lastmod></url>';
         $x .= '</urlset>';
         Http::text($x, 'application/xml');
     }

@@ -17,6 +17,9 @@ final class Links
         self::$known = array_fill_keys(array_map(fn($p) => Text::pathKey($p), self::FIXED), true);
         try {
             foreach (DB::all("SELECT pl.path_key FROM {p}permalinks pl JOIN {p}products pr ON pr.id = pl.target_id AND pl.target_type = 'product' WHERE pr.status = 'published' AND pr.deleted_at IS NULL") as $r) self::$known[$r['path_key']] = true;
+            foreach (DB::all("SELECT pl.path_key FROM {p}permalinks pl JOIN {p}pages pg ON pg.id = pl.target_id AND pl.target_type = 'page' WHERE pg.status = 'published'") as $r) self::$known[$r['path_key']] = true;
+            foreach (DB::all("SELECT pl.path_key FROM {p}permalinks pl JOIN {p}articles a ON a.id = pl.target_id AND pl.target_type = 'article' WHERE a.status = 'published'") as $r) self::$known[$r['path_key']] = true;
+            self::$known[Text::pathKey('blog')] = true; self::$known[Text::pathKey('all-posts')] = true;
             foreach (DB::all("SELECT public_path FROM {p}categories WHERE public_path IS NOT NULL") as $r) self::$known[Text::pathKey($r['public_path'])] = true;
         } catch (\Throwable) {}
         return self::$known;

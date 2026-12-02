@@ -34,6 +34,8 @@ final class InquiryController
         if (!$product) $errors['product'] = 'این محصول برای استعلام در دسترس نیست.';
         if ($errors) $fail('لطفاً موارد مشخص‌شده را اصلاح کنید.', 422, $errors);
 
+        $config = trim(preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/u', ' ', Http::post('config')) ?? '');
+        $config = mb_substr($config, 0, 500);
         $keyIn = preg_match('/^[A-Za-z0-9\-]{8,64}$/', Http::post('key')) ? Http::post('key') : bin2hex(random_bytes(16));
         $idem = hash('sha256', $keyIn . '|' . $product['id']);
         $existing = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem])
@@ -44,10 +46,10 @@ final class InquiryController
         $public = Text::ulid();
         $srcUrl = Text::urlFromPath((string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'product' AND target_id = ? LIMIT 1", [$product['id']]));
         try {
-            DB::tx(function () use ($public, $idem, $product, $brand, $name, $mobile, $srcUrl) {
+            DB::tx(function () use ($public, $idem, $product, $brand, $name, $mobile, $srcUrl, $config) {
                 $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => 'product', 'product_id' => $product['id'],
                     'product_title' => $product['title'], 'product_model' => $product['model'], 'brand_name' => $brand['name_fa'] ?? '',
-                    'name' => $name, 'mobile' => $mobile, 'source_url' => mb_substr($srcUrl, 0, 700), 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
+                    'config_note' => $config !== '' ? $config : null, 'name' => $name, 'mobile' => $mobile, 'source_url' => mb_substr($srcUrl, 0, 700), 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
                 DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => 'ثبت از صفحه محصول', 'created_at' => DB::now()]);
             });
         } catch (\PDOException $e) {            // رقابت دو درخواست همزمان با یک کلید
@@ -58,6 +60,36 @@ final class InquiryController
             throw $e;
         }
         $this->ok($json, $public, false);
+    }
+
+    /** درخواست بررسی فنی/خدمات: همان لید با form_type=service؛ بدون محصول */
+    public function service(): void
+    {
+        $fail = fn(string $m, int $c = 422, array $f = []) => Http::json(['ok' => false, 'message' => $m, 'fields' => $f], $c);
+        if (!Csrf::verifyPublic('service', Http::post('csrf'))) $fail('اعتبار فرم تمام شده است. صفحه را تازه کنید.', 400);
+        if (Http::post('website') !== '') Http::json(['ok' => true, 'duplicate' => false, 'message' => Settings::get('inquiry_ok_message')]);
+        if (!$this->rateOk()) $fail('تعداد درخواست‌ها از این شبکه زیاد است. چند دقیقه بعد دوباره تلاش کنید.', 429);
+        $clean = fn(string $v, int $n) => mb_substr(trim(preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/u', ' ', $v) ?? ''), 0, $n);
+        $name = $clean(Http::post('name'), 120); $mobile = Text::mobile(Http::post('mobile')); $model = $clean(Http::post('model'), 160); $issue = $clean(Http::post('issue'), 1000);
+        $errors = [];
+        if (mb_strlen($name) < 2) $errors['name'] = 'نام را بنویسید.';
+        if ($mobile === null) $errors['mobile'] = 'شماره موبایل معتبر نیست (نمونه: 09123456789).';
+        if ($model === '') $errors['model'] = 'مدل دستگاه را بنویسید.';
+        if (mb_strlen($issue) < 3) $errors['issue'] = 'شرح ایراد یا سرویس را بنویسید.';
+        if ($errors) $fail('لطفاً موارد مشخص‌شده را اصلاح کنید.', 422, $errors);
+        $keyIn = preg_match('/^[A-Za-z0-9\-]{8,64}$/', Http::post('key')) ? Http::post('key') : bin2hex(random_bytes(16));
+        $idem = hash('sha256', $keyIn . '|service');
+        $ex = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]) ?? DB::one("SELECT public_id FROM {p}leads WHERE form_type = 'service' AND mobile = ? AND product_model = ? AND created_at > ? LIMIT 1", [$mobile, $model, gmdate('Y-m-d H:i:s', time() - self::WINDOW_DEDUPE)]);
+        if ($ex) $this->ok(true, $ex['public_id'], true);
+        $public = Text::ulid();
+        try {
+            DB::tx(function () use ($public, $idem, $name, $mobile, $model, $issue) {
+                $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => 'service', 'product_id' => null, 'product_title' => 'درخواست خدمات', 'product_model' => $model, 'brand_name' => '',
+                    'config_note' => $issue, 'name' => $name, 'mobile' => $mobile, 'source_url' => '/service', 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
+                DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => 'ثبت از فرم خدمات', 'created_at' => DB::now()]);
+            });
+        } catch (\PDOException $e) { if ($e->getCode() === '23000' && ($a = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]))) $this->ok(true, $a['public_id'], true); throw $e; }
+        $this->ok(true, $public, false);
     }
 
     private function ok(bool $json, string $publicId, bool $dup): never
@@ -95,7 +127,7 @@ final class InquiryController
             . '<label>نام و نام خانوادگی<input name="name" required maxlength="120" autocomplete="name" value="' . e(Http::post('name')) . '"></label>' . $f('name')
             . '<label>موبایل<input name="mobile" dir="ltr" inputmode="tel" required autocomplete="tel" placeholder="09xxxxxxxxx" value="' . e(Http::post('mobile')) . '"></label>' . $f('mobile')
             . '<button class="action" type="submit">ثبت درخواست</button></form></div></div></main>';
-        echo Layout::page(['title' => 'استعلام قیمت | آریو', 'robots' => 'noindex,nofollow', 'css' => ['design', 'studio', 'collection', 'editorial', 'finish', 'modern', 'catalog', 'ario']], $main);
+        echo Layout::page(['title' => 'استعلام قیمت | آریو', 'robots' => 'noindex,nofollow', 'css' => 'plp'], $main);
         exit;
     }
 
@@ -105,6 +137,6 @@ final class InquiryController
         $ref = preg_match('/^[A-Z0-9]{8}$/', Http::get('ref')) ? Http::get('ref') : '';
         $main = '<main class="catalogpage"><div class="detail"><div class="detailcopy"><h1>درخواست شما ثبت شد</h1><p>' . e((string)Settings::get('inquiry_ok_message')) . '</p>'
             . ($ref ? '<p>کد پیگیری: <bdi dir="ltr">' . e($ref) . '</bdi></p>' : '') . '<a class="action" href="/">بازگشت به خانه</a></div></div></main>';
-        echo Layout::page(['title' => 'درخواست ثبت شد | آریو', 'robots' => 'noindex,nofollow', 'css' => ['design', 'studio', 'collection', 'editorial', 'finish', 'modern', 'catalog', 'ario']], $main);
+        echo Layout::page(['title' => 'درخواست ثبت شد | آریو', 'robots' => 'noindex,nofollow', 'css' => 'plp'], $main);
     }
 }

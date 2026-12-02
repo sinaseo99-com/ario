@@ -5,6 +5,20 @@ namespace Ario;
 /** اسکلت مشترک صفحات عمومی: head، هدر، فوتر، دیالوگ‌ها و اسکریپت‌ها (از طراحی تولید شده‌اند). */
 final class Layout
 {
+    private const BASE_CSS = ['design', 'studio', 'collection', 'editorial', 'finish', 'modern', 'motion'];
+    /** بسته‌های CSS هر نوع صفحه (ترتیب مطابق HTML طرح)؛ ario.css همیشه آخر است */
+    public static function css(array|string $kind): array
+    {
+        if (is_array($kind)) return $kind;
+        $extra = match ($kind) {
+            'plp' => ['catalog', 'catalog-guides', 'catalog-choices', 'catalog-icons', 'publication'],
+            'pdp' => ['catalog', 'catalog-choices', 'catalog-icons', 'pdp', 'publication'],
+            'publication' => ['catalog-guides', 'industries', 'catalog-icons', 'publication'],
+            'home' => ['industries'],
+            default => [],
+        };
+        return array_merge(self::BASE_CSS, $extra, ['ario']);
+    }
     /**
      * @param array{title:string,description?:string,canonical?:string,robots?:string,og_image?:?string,og_type?:string,jsonld?:array,css?:array,js?:array,body_class?:string} $m
      */
@@ -13,8 +27,9 @@ final class Layout
         $robotsGlobal = Settings::get('robots_index') === '1';
         $robots = $m['robots'] ?? ($robotsGlobal ? 'index,follow' : 'noindex,nofollow');
         if (!$robotsGlobal) $robots = 'noindex,nofollow';                    // پیش‌نمایش: هیچ صفحه‌ای ایندکس نمی‌شود
-        $css = $m['css'] ?? ['design', 'studio', 'collection', 'editorial', 'finish', 'modern'];
-        $js = $m['js'] ?? ['navigation', 'finish'];
+        $css = self::css($m['css'] ?? 'base');
+        $js = $m['js'] ?? ['navigation', 'finish', 'page-motion', 'search'];
+        if (is_string($js)) $js = [$js];
         $title = e($m['title']);
         $desc = e($m['description'] ?? '');
         $canon = !empty($m['canonical']) ? Seo::abs($m['canonical']) : '';

@@ -22,6 +22,28 @@ final class Tpl
         return Links::localize($out);
     }
 
+    /** جایگزینی توکن‌های تنظیمات در یک رشته HTML (صفحه‌های CMS) */
+    public static function fill(string $html): string
+    {
+        $s = Settings::all();
+        $t = ['phone_tel' => e(preg_replace('/[^0-9+]/', '', (string)$s['phone_tel'])), 'phone_display' => e($s['phone_display']), 'address' => e($s['address']), 'about' => e($s['about']),
+            'metal_cta_tel' => e(preg_replace('/[^0-9+]/', '', (string)$s['metal_cta_tel'])), 'metal_cta_label' => e($s['metal_cta_label'])];
+        $t['service_form'] = self::serviceForm();
+        return Links::localize(preg_replace_callback('/\{\{([a-z_]+)\}\}/', fn($m) => $t[$m[1]] ?? $m[0], $html) ?? $html);
+    }
+
+    /** فرم واقعی درخواست بررسی فنی/خدمات (جایگزین فرم نمایشی طرح) */
+    public static function serviceForm(): string
+    {
+        return '<form class="service-request" method="post" action="/service-request" data-service-form novalidate><input type="hidden" name="csrf" value="' . e(Csrf::public('service')) . '"><input type="hidden" name="key" value="">'
+            . '<div class="hp" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div>'
+            . '<label>نام و نام خانوادگی<input autocomplete="name" name="name" required maxlength="120"></label>'
+            . '<label>موبایل<input autocomplete="tel" dir="ltr" inputmode="tel" name="mobile" pattern="[0۰٠][9۹٩][0-9۰-۹٠-٩]{9}" required type="tel"></label>'
+            . '<label>مدل دستگاه<input name="model" required maxlength="160"></label>'
+            . '<label>شرح ایراد یا سرویس موردنیاز<textarea name="issue" required rows="3" maxlength="1000"></textarea></label>'
+            . '<button class="action" type="submit">ثبت درخواست</button><small>کارشناسان خدمات آریو پس از ثبت با شما تماس می‌گیرند.</small><output aria-live="polite"></output></form>';
+    }
+
     /** قالب PHP پنل/صفحات؛ متغیرها به‌صورت محلی در دسترس‌اند */
     public static function php(string $name, array $vars = []): string
     {

@@ -18,6 +18,27 @@ final class Seed
         }
     }
 
+    /** صفحه‌های شرکتی/خدماتی از seed (محتوای HTML طرح)؛ مسیر = Custom URI رکورد وردپرس، و Permalink متفاوت به‌عنوان نام دیگر (بدون ریدایرکت) */
+    public static function pages(): int
+    {
+        $n = 0;
+        foreach (json_decode((string)file_get_contents(ARIO_APP . '/seed/pages.json'), true) ?: [] as $pg) {
+            $row = DB::one("SELECT id FROM {p}pages WHERE page_key = ? AND locale = 'fa'", [$pg['key']]);
+            $data = ['title' => $pg['title'], 'seo_title' => $pg['seo_title'] ?: null, 'status' => $pg['status'] === 'publish' ? 'published' : 'draft', 'template' => 'page', 'source_legacy_id' => $pg['legacy_id'], 'updated_at' => DB::now()];
+            if ($row) { $id = (int)$row['id']; } else { $id = DB::insert('pages', $data + ['page_key' => $pg['key'], 'locale' => 'fa']); $n++; }
+            if ($pg['key'] === 'service') $pg['html'] = preg_replace('#<form class="service-request">.*?</form>#s', '{{service_form}}', $pg['html']) ?? $pg['html'];
+            if (!DB::val('SELECT id FROM {p}page_blocks WHERE page_id = ?', [$id]))
+                DB::insert('page_blocks', ['page_id' => $id, 'position' => 0, 'block_key' => 'content', 'type' => 'html_static', 'label' => 'محتوای صفحه', 'enabled' => 1, 'data' => json_encode(['html' => $pg['html']], JSON_UNESCAPED_UNICODE), 'schema_version' => 1]);
+            foreach ([[$pg['path_raw'], 1], [trim(rawurldecode((string)parse_url($pg['permalink_raw'], PHP_URL_PATH)), '/'), 0]] as [$raw, $canon]) {
+                if ($raw === '' || str_contains($pg['permalink_raw'], '?page_id=') && !$canon) continue;
+                $h = Text::pathHash($raw);
+                if (!DB::val('SELECT id FROM {p}permalinks WHERE path_hash = ?', [$h]))
+                    DB::insert('permalinks', ['path_hash' => $h, 'path_key' => Text::pathKey($raw), 'path_raw' => $raw, 'target_type' => 'page', 'target_id' => $id, 'is_canonical' => $canon, 'created_at' => DB::now()]);
+            }
+        }
+        return $n;
+    }
+
     /**
      * محصول نمونه برای نصب بدون CSV. داده عمومی همان رکورد 41802 است (بدون هیچ داده شخصی)؛
      * ورود CSV بعدی با legacy_id یکسان همین رکورد را به‌روز می‌کند و دومی نمی‌سازد.
@@ -29,7 +50,7 @@ final class Seed
         $brand = (int)DB::val("SELECT id FROM {p}brands WHERE slug = 'felder'");
         $existing = DB::val('SELECT id FROM {p}products WHERE legacy_id = 41802');
         if ($existing) return (int)$existing;
-        return DB::tx(function () use ($d, $imp, $brand) {
+        $pid = DB::tx(function () use ($d, $imp, $brand) {
             $pid = DB::insert('products', ['legacy_id' => 41802, 'title' => $d['title'], 'model' => $d['model'], 'kind' => 'machine', 'industry' => 'wood', 'brand_id' => $brand, 'status' => 'published',
                 'source_status' => '1', 'catalog_visibility' => 'visible', 'summary' => $d['summary'], 'body_html' => Sanitizer::clean($d['body_html']), 'home_showcase' => 1, 'home_order' => 1, 'home_family' => 'cut',
                 'created_at' => DB::now(), 'updated_at' => DB::now(), 'published_at' => DB::now()]);
@@ -49,5 +70,7 @@ final class Seed
             DB::insert('product_media', ['product_id' => $pid, 'media_id' => $imp->assetMedia('media/92521b7ea799.webp', $d['title']), 'role' => 'card', 'position' => 0]);
             return $pid;
         });
+        Rich::applyFile($pid, ARIO_APP . '/seed/product-41802-rich.json');
+        return $pid;
     }
 }

@@ -14,12 +14,4 @@
     filters.querySelector('output').textContent = new Intl.NumberFormat('fa').format(shown.length) + ' دستگاه';
     if (motion.matches) shown.forEach((card, index) => card.animate([{opacity:.4,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:300,delay:Math.min(index,4)*35}));
   });
-  if ('IntersectionObserver' in window && motion.matches) {
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.animate([{opacity:.55,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'});
-      observer.unobserve(entry.target);
-    }),{threshold:.12});
-    document.querySelectorAll('.videos article,.news article,.categories a').forEach(el => observer.observe(el));
-  }
 })();
