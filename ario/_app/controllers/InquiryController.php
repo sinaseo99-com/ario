@@ -62,36 +62,65 @@ final class InquiryController
         $this->ok($json, $public, false);
     }
 
-    /** درخواست بررسی فنی/خدمات: همان لید با form_type=service؛ بدون محصول */
+    /** فرم‌های صفحه‌های خدمات، مشاوره و عاملیت: همان صندوق لید با form_type = service | consult | agency */
     public function service(): void
     {
-        $fail = fn(string $m, int $c = 422, array $f = []) => Http::json(['ok' => false, 'message' => $m, 'fields' => $f], $c);
+        $json = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json');
+        $fail = function (string $m, int $c = 422, array $f = []) use ($json) {
+            if ($json) Http::json(['ok' => false, 'message' => $m, 'fields' => $f], $c);
+            http_response_code($c); header('Content-Type: text/html; charset=utf-8');
+            echo Layout::page(['title' => 'ثبت نشد | آریو', 'robots' => 'noindex,nofollow', 'css' => 'publication'], '<main class="publication seven"><header class="seven-hero"><div><h1>درخواست ثبت نشد</h1><p>' . e($m) . '</p><nav class="seven-links"><a class="seven-link" href="javascript:history.back()">بازگشت و اصلاح فرم</a></nav></div></header></main>');
+            exit;
+        };
         if (!Csrf::verifyPublic('service', Http::post('csrf'))) $fail('اعتبار فرم تمام شده است. صفحه را تازه کنید.', 400);
-        if (Http::post('website') !== '') Http::json(['ok' => true, 'duplicate' => false, 'message' => Settings::get('inquiry_ok_message')]);
+        if (Http::post('website') !== '') { if ($json) Http::json(['ok' => true, 'duplicate' => false, 'message' => Settings::get('inquiry_ok_message')]); Http::redirect('/inquiry/thanks'); }
         if (!$this->rateOk()) $fail('تعداد درخواست‌ها از این شبکه زیاد است. چند دقیقه بعد دوباره تلاش کنید.', 429);
         $clean = fn(string $v, int $n) => mb_substr(trim(preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/u', ' ', $v) ?? ''), 0, $n);
-        $name = $clean(Http::post('name'), 120); $mobile = Text::mobile(Http::post('mobile')); $model = $clean(Http::post('model'), 160); $issue = $clean(Http::post('issue'), 1000);
-        $type = Http::post('type') === 'consult' ? 'consult' : 'service';
-        $industry = Http::post('industry') === 'metal' ? 'metal' : 'wood';
+        $type = in_array(Http::post('type'), ['consult', 'agency'], true) ? Http::post('type') : 'service';
+        $name = $clean(Http::post('name'), 120); $mobile = Text::mobile(Http::post('mobile'));
+        $msg = $clean(Http::post('message') !== '' ? Http::post('message') : Http::post('issue'), 1000);
+        $model = $clean(Http::post('model'), 160); $subtype = ''; $extra = []; $industry = Http::post('industry') === 'metal' ? 'metal' : 'wood';
         $errors = [];
         if (mb_strlen($name) < 2) $errors['name'] = 'نام را بنویسید.';
         if ($mobile === null) $errors['mobile'] = 'شماره موبایل معتبر نیست (نمونه: 09123456789).';
-        if ($type === 'service' && $model === '') $errors['model'] = 'مدل دستگاه را بنویسید.';
-        if (mb_strlen($issue) < 3) $errors['issue'] = 'شرح ایراد یا سرویس را بنویسید.';
+        if ($type === 'service') {
+            $subtype = Http::post('service');
+            if ($subtype === '') $subtype = 'سایر';                                // فرم قدیمی بدون نوع خدمت
+            elseif (!in_array($subtype, \Ario\Tpl::SERVICE_TYPES, true)) $errors['service'] = 'نوع خدمت را از فهرست انتخاب کنید.';
+            if ($model === '') $errors['model'] = 'برند و مدل دستگاه را بنویسید.';
+        } elseif ($type === 'consult') {
+            $subtype = Http::post('subject');
+            if ($subtype !== '' && !in_array($subtype, \Ario\Tpl::CONSULT_SUBJECTS, true)) $errors['subject'] = 'موضوع را از فهرست انتخاب کنید.';
+            if ($subtype === '' && mb_strlen($msg) < 3) $errors['subject'] = 'موضوع مشاوره یا توضیح را مشخص کنید.';
+            if (Http::post('industry') !== '' && !in_array(Http::post('industry'), ['wood', 'metal'], true)) $errors['industry'] = 'صنعت را انتخاب کنید.';
+        } else {
+            $field = Http::post('field'); $company = $clean(Http::post('company'), 160); $city = $clean(Http::post('city'), 80); $site = $clean(Http::post('site'), 200);
+            if (!in_array($field, \Ario\Tpl::AGENCY_FIELDS, true)) $errors['field'] = 'حوزه فعالیت را انتخاب کنید.';
+            if (mb_strlen($company) < 2) $errors['company'] = 'نام مجموعه را بنویسید.';
+            if (mb_strlen($city) < 2) $errors['city'] = 'شهر فعالیت را بنویسید.';
+            if ($site !== '' && !preg_match('#^https?://[^\s]+$#i', $site)) $errors['site'] = 'نشانی وب‌سایت معتبر نیست.';
+            $subtype = $field; $industry = $field === 'فلز' ? 'metal' : 'wood'; $model = $company;
+            $extra = ['company' => $company, 'city' => $city, 'field' => $field, 'website' => $site];
+        }
         if ($errors) $fail('لطفاً موارد مشخص‌شده را اصلاح کنید.', 422, $errors);
         $keyIn = preg_match('/^[A-Za-z0-9\-]{8,64}$/', Http::post('key')) ? Http::post('key') : bin2hex(random_bytes(16));
         $idem = hash('sha256', $keyIn . '|' . $type);
-        $ex = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]) ?? DB::one("SELECT public_id FROM {p}leads WHERE form_type = ? AND mobile = ? AND product_model = ? AND industry = ? AND created_at > ? LIMIT 1", [$type, $mobile, $model, $industry, gmdate('Y-m-d H:i:s', time() - self::WINDOW_DEDUPE)]);
-        if ($ex) $this->ok(true, $ex['public_id'], true);
+        $since = gmdate('Y-m-d H:i:s', time() - self::WINDOW_DEDUPE);
+        $ex = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem])
+            ?? DB::one('SELECT public_id FROM {p}leads WHERE form_type = ? AND mobile = ? AND subtype = ? AND product_model = ? AND industry = ? AND created_at > ? LIMIT 1', [$type, $mobile, $subtype, $model, $industry, $since]);
+        if ($ex) $this->ok($json, $ex['public_id'], true);
+        $titles = ['service' => 'درخواست خدمات: ' . $subtype, 'consult' => 'مشاوره ' . ($industry === 'metal' ? 'صنعت فلز' : 'صنعت چوب') . ($subtype !== '' ? ': ' . $subtype : ''), 'agency' => 'درخواست عاملیت فروش'];
+        $detail = ['service' => 'ثبت از فرم خدمات', 'consult' => 'ثبت از فرم مشاوره', 'agency' => 'ثبت از فرم عاملیت فروش'];
         $public = Text::ulid();
         try {
-            DB::tx(function () use ($public, $idem, $name, $mobile, $model, $issue, $type, $industry) {
-                $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => $type, 'industry' => $industry, 'product_id' => null, 'product_title' => $type === 'consult' ? ($industry === 'metal' ? 'مشاوره صنعت فلز' : 'مشاوره صنعت چوب') : 'درخواست خدمات', 'product_model' => $model, 'brand_name' => '',
-                    'config_note' => $issue, 'name' => $name, 'mobile' => $mobile, 'source_url' => mb_substr((string)parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH), 0, 700) ?: '/service', 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
-                DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => $type === 'consult' ? 'ثبت از فرم مشاوره صنعت' : 'ثبت از فرم خدمات', 'created_at' => DB::now()]);
+            DB::tx(function () use ($public, $idem, $name, $mobile, $model, $msg, $type, $industry, $subtype, $extra, $titles, $detail) {
+                $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => $type, 'subtype' => $subtype, 'industry' => $industry, 'product_id' => null, 'product_title' => $titles[$type], 'product_model' => $model, 'brand_name' => '',
+                    'config_note' => $msg !== '' ? $msg : null, 'extra' => $extra ? json_encode($extra, JSON_UNESCAPED_UNICODE) : null, 'name' => $name, 'mobile' => $mobile,
+                    'source_url' => mb_substr((string)parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH), 0, 700) ?: '/', 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
+                DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => $detail[$type], 'created_at' => DB::now()]);
             });
-        } catch (\PDOException $e) { if ($e->getCode() === '23000' && ($a = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]))) $this->ok(true, $a['public_id'], true); throw $e; }
-        $this->ok(true, $public, false);
+        } catch (\PDOException $e) { if ($e->getCode() === '23000' && ($a = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]))) $this->ok($json, $a['public_id'], true); throw $e; }
+        $this->ok($json, $public, false);
     }
 
     private function ok(bool $json, string $publicId, bool $dup): never

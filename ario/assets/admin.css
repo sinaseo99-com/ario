@@ -22,3 +22,7 @@ button.ghost{background:#fff;border:1px solid var(--ink);color:var(--ink);border
 .thumb{height:70px;border-radius:8px;border:1px solid var(--line)}.thumbs{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
 a{color:#0b4f8a}:focus-visible{outline:3px solid var(--warm);outline-offset:2px}progress{width:min(420px,100%);height:14px}
 @media(max-width:640px){.top{padding:8px 12px}.kv{grid-template-columns:1fr}table{display:block;overflow-x:auto}}
+.wys{border:1px solid #cfdde1;border-radius:10px;background:#fff;margin:.6rem 0}.wys-bar{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-bottom:1px solid #e3e8ea;background:#f4f7f8;position:sticky;top:0}
+.wys-bar button{font:inherit;font-size:.85rem;padding:4px 10px;border:1px solid #cfdde1;border-radius:7px;background:#fff;cursor:pointer}.wys-bar button[aria-pressed=true]{background:#192e4b;color:#fff}
+.wys-area{min-height:320px;max-height:70vh;overflow:auto;padding:14px;line-height:1.9}.wys-area img{max-width:100%;height:auto}.wys-area table{border-collapse:collapse}.wys-area td,.wys-area th{border:1px solid #cfdde1;padding:4px 8px}.wys textarea{width:100%;border:0;border-top:1px solid #e3e8ea;min-height:320px}
+.tabs a{display:inline-block;padding:6px 14px;border:1px solid #cfdde1;border-radius:99px;margin-inline-end:6px}.tabs [aria-current]{background:#192e4b;color:#fff}

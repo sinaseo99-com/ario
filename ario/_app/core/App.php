@@ -67,8 +67,7 @@ final class App
     {
         http_response_code(404);
         header('Content-Type: text/html; charset=utf-8');
-        $main = '<main class="catalogpage"><div class="detail"><div class="detailcopy"><h1>صفحه پیدا نشد</h1><p>نشانی واردشده در سایت آریو وجود ندارد یا جابه‌جا شده است.</p><a class="action" href="/">بازگشت به خانه</a> <a class="action" href="/product/">همه محصولات</a></div></div></main>';
-        echo Layout::page(['title' => 'صفحه پیدا نشد | آریو', 'robots' => 'noindex,nofollow', 'css' => 'plp'], $main);
+        echo Layout::page(['title' => 'صفحه پیدا نشد | آریو', 'robots' => 'noindex,nofollow', 'css' => 'seven', 'js' => ['navigation', 'finish', 'page-motion', 'search', 'seven']], Pages::notFoundMain());
         exit;
     }
 

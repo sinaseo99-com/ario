@@ -17,6 +17,8 @@ final class AdminExtra extends AdminController
             'media-import' => $this->mediaImport(),
             'enrichment' => $this->enrichment($seg),
             'showcase' => $this->showcase(),
+            'catalog-docs' => $this->catalogDocs($seg),
+            'menus' => $this->menus(),
             default => $this->page('پیدا نشد', '<p>صفحه پنل پیدا نشد.</p>', 404),
         };
     }
@@ -339,5 +341,109 @@ final class AdminExtra extends AdminController
         }
         $h .= '</tbody></table><label>افزودن محصول با شناسه داخلی<input type="number" name="add" style="width:10rem"></label><button class="primary">ذخیره</button></form>';
         $this->page('ترتیب ویترین خانه', $h);
+    }
+
+    // ───────── کتابخانه کاتالوگ ─────────
+    private function catalogDocs(array $seg): void
+    {
+        $this->need('blocks');
+        $id = isset($seg[1]) && ctype_digit($seg[1]) ? (int)$seg[1] : 0;
+        if (($seg[1] ?? '') === 'new' || $id) { $this->catalogDocEdit($id); return; }
+        if (Http::method() === 'POST') {
+            $this->csrf();
+            foreach ((array)($_POST['pos'] ?? []) as $did => $pos) DB::update('catalog_docs', ['position' => (int)$pos, 'status' => isset($_POST['on'][$did]) ? 'published' : 'draft', 'updated_at' => DB::now()], 'id = ?', [(int)$did]);
+            Auth::audit('catalog.order', 'catalog_docs'); Cache::bump(); $this->flash('ترتیب و وضعیت ذخیره شد.'); Http::redirect('/admin/catalog-docs');
+        }
+        $h = '<p><a class="primary" href="/admin/catalog-docs/new">+ کاتالوگ تازه</a></p><form method="post" class="box">' . $this->tok() . '<table><thead><tr><th>عنوان</th><th>برند / خانواده</th><th>فایل</th><th>ترتیب</th><th>منتشر</th><th></th></tr></thead><tbody>';
+        foreach (\Ario\Library::docs(false) as $d) $h .= '<tr><td>' . e($d['title']) . '</td><td>' . e($d['brand'] . ' / ' . $d['family']) . '</td><td dir="ltr"><a href="' . e(\Ario\Library::href($d)) . '" target="_blank" rel="noopener">' . ($d['file_kind'] === 'upload' ? 'بارگذاری‌شده' : 'نشانی خارجی') . '</a></td><td><input type="number" name="pos[' . $d['id'] . ']" value="' . (int)$d['position'] . '" style="width:5rem"></td><td><input type="checkbox" name="on[' . $d['id'] . ']" value="1"' . ($d['status'] === 'published' ? ' checked' : '') . '></td><td><a href="/admin/catalog-docs/' . $d['id'] . '">ویرایش</a></td></tr>';
+        $this->page('کتابخانه کاتالوگ', $h . '</tbody></table><button class="primary">ذخیره ترتیب</button></form><p>کتابخانه عمومی (صفحه /catalog/) همین فهرست را نشان می‌دهد؛ فیلتر برند و خانواده از مقدارهای ثبت‌شده ساخته می‌شود.</p>');
+    }
+
+    private function catalogDocEdit(int $id): void
+    {
+        $d = $id ? DB::one('SELECT * FROM {p}catalog_docs WHERE id = ?', [$id]) : ['id' => 0, 'title' => '', 'brand' => '', 'family' => '', 'tone' => 'machine', 'cover_label' => '', 'cover_image' => '', 'file_url' => '', 'file_kind' => 'external', 'position' => 99, 'status' => 'published'];
+        if (!$d) $this->page('پیدا نشد', '<p>کاتالوگ وجود ندارد.</p>', 404);
+        $err = '';
+        if (Http::method() === 'POST') {
+            $this->csrf();
+            if (Http::post('delete') === '1' && $id) {
+                DB::exec('DELETE FROM {p}catalog_docs WHERE id = ?', [$id]); Auth::audit('catalog.delete', 'catalog_docs', (string)$id); Cache::bump(); $this->flash('حذف شد.'); Http::redirect('/admin/catalog-docs');
+            }
+            try {
+                $row = ['title' => mb_substr(trim(Http::post('title')), 0, 200), 'brand' => mb_substr(trim(Http::post('brand')), 0, 80), 'family' => mb_substr(trim(Http::post('family')), 0, 80),
+                    'tone' => isset(\Ario\Library::TONES[Http::post('tone')]) ? Http::post('tone') : 'machine', 'cover_label' => mb_substr(trim(Http::post('cover_label')), 0, 120), 'position' => (int)Http::post('position'),
+                    'status' => Http::post('status') === 'draft' ? 'draft' : 'published', 'updated_at' => DB::now()];
+                if ($row['title'] === '') throw new \RuntimeException('عنوان را بنویسید.');
+                $cover = trim(Http::post('cover_image'));
+                if (!empty($_FILES['cover']['name'])) { $ids = Media::saveUploads('cover'); if ($ids) { $m = DB::one('SELECT path FROM {p}media WHERE id = ?', [$ids[0]]); $cover = '/uploads/' . $m['path']; } }
+                if ($cover !== '' && !preg_match('#^(/|https://)#', $cover)) throw new \RuntimeException('مسیر تصویر جلد باید با / یا https:// شروع شود.');
+                $row['cover_image'] = $cover;
+                $url = trim(Http::post('file_url'));
+                if (!empty($_FILES['pdf']['name'])) {
+                    $r = \Ario\Library::savePdf($_FILES['pdf']); $row['file_url'] = $r['path']; $row['file_kind'] = 'upload'; $row['size_bytes'] = $r['size'];
+                } elseif ($url !== '' && $url !== $d['file_url']) {
+                    if (!preg_match('#^https://[^\s]+$#i', $url)) throw new \RuntimeException('نشانی PDF باید با https:// شروع شود، یا فایل را بارگذاری کنید.');
+                    $row['file_url'] = $url; $row['file_kind'] = 'external'; $row['size_bytes'] = 0;
+                } elseif (!$id) throw new \RuntimeException('فایل PDF را بارگذاری کنید یا نشانی آن را بنویسید.');
+                if ($id) DB::update('catalog_docs', $row, 'id = ?', [$id]); else $id = DB::insert('catalog_docs', $row);
+                Auth::audit('catalog.save', 'catalog_docs', (string)$id); Cache::bump(); $this->flash('ذخیره شد.'); Http::redirect('/admin/catalog-docs/' . $id);
+            } catch (\RuntimeException $e) { $err = $e->getMessage(); $d = array_merge($d, $_POST); }
+        }
+        $v = fn($k) => e((string)($d[$k] ?? ''));
+        $h = ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . '<form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok()
+            . '<label>عنوان<input name="title" required value="' . $v('title') . '"></label><label>برند<input name="brand" value="' . $v('brand') . '"></label><label>خانواده محصول<input name="family" value="' . $v('family') . '"></label>'
+            . '<label>رنگ جلد<select name="tone">';
+        foreach (\Ario\Library::TONES as $k => $l) $h .= '<option value="' . $k . '"' . ($d['tone'] === $k ? ' selected' : '') . '>' . $l . '</option>';
+        $h .= '</select></label><label>برچسب روی جلد<input name="cover_label" value="' . $v('cover_label') . '"></label><label>تصویر جلد (مسیر یا بارگذاری)<input dir="ltr" name="cover_image" value="' . $v('cover_image') . '"></label><label>بارگذاری تصویر جلد جدید<input type="file" name="cover" accept="image/jpeg,image/png,image/webp"></label>'
+            . '<p>فایل فعلی: ' . ($d['file_url'] !== '' ? '<a dir="ltr" href="' . e(\Ario\Library::href($d)) . '" target="_blank" rel="noopener">' . e($d['file_url']) . '</a>' : '—') . '</p>'
+            . '<label>جایگزینی PDF (تا ۴۰ مگابایت)<input type="file" name="pdf" accept="application/pdf"></label><label>یا نشانی خارجی PDF (https)<input dir="ltr" name="file_url" value="' . ($d['file_kind'] === 'external' ? $v('file_url') : '') . '"></label>'
+            . '<label>ترتیب<input type="number" name="position" value="' . (int)$d['position'] . '"></label><label>وضعیت<select name="status"><option value="published"' . ($d['status'] === 'published' ? ' selected' : '') . '>منتشرشده</option><option value="draft"' . ($d['status'] === 'draft' ? ' selected' : '') . '>پیش‌نویس</option></select></label>'
+            . '<button class="primary">ذخیره</button> <a href="/admin/catalog-docs">بازگشت</a>' . ($id ? ' <button class="danger" name="delete" value="1" onclick="return confirm(\'این کاتالوگ حذف شود؟\')">حذف</button>' : '') . '</form>';
+        $this->page($id ? 'ویرایش کاتالوگ' : 'کاتالوگ تازه', $h);
+    }
+
+    // ───────── منو و فوتر ─────────
+    private function menus(): void
+    {
+        $this->need('blocks');
+        $m = isset(\Ario\Nav::MENUS[Http::get('m')]) ? Http::get('m') : 'header';
+        \Ario\Nav::seedIfEmpty();
+        if (Http::method() === 'POST') {
+            $this->csrf();
+            if (Http::post('reset') === '1') {
+                DB::exec('DELETE FROM {p}menu_items WHERE menu = ?', [$m]);
+                foreach (json_decode((string)file_get_contents(ARIO_APP . '/seed/menu-items.json'), true) ?: [] as $i) if ($i['menu'] === $m) DB::insert('menu_items', $i + ['visible' => 1]);
+                Auth::audit('menu.reset', 'menu_items', $m); Cache::bump(); $this->flash('منو به نسخه اولیه طرح برگشت.'); Http::redirect('/admin/menus?m=' . $m);
+            }
+            $errs = []; $clean = fn(string $v, int $n) => mb_substr(trim(preg_replace('/[\x00-\x1f\x7f]+/u', ' ', $v) ?? ''), 0, $n);
+            $rows = [];
+            foreach ((array)($_POST['r'] ?? []) as $id => $r) $rows[(int)$id] = (array)$r;
+            foreach ((array)($_POST['n'] ?? []) as $k => $r) if (trim((string)($r['title'] ?? '')) !== '') $rows['n' . $k] = (array)$r;
+            foreach ($rows as $id => $r) {
+                if (!empty($r['del'])) { if (is_int($id)) DB::exec('DELETE FROM {p}menu_items WHERE id = ? AND menu = ?', [$id, $m]); continue; }
+                $d = ['menu' => $m, 'section' => $clean((string)($r['section'] ?? ''), 120), 'subgroup' => $clean((string)($r['subgroup'] ?? ''), 120), 'kind' => ($r['kind'] ?? '') === 'feature' ? 'feature' : 'link',
+                    'title' => $clean((string)($r['title'] ?? ''), 200), 'url' => $clean((string)($r['url'] ?? ''), 1000), 'badge' => $clean((string)($r['badge'] ?? ''), 40), 'image' => $clean((string)($r['image'] ?? ''), 500),
+                    'position' => (int)($r['position'] ?? 0), 'visible' => !empty($r['visible']) ? 1 : 0];
+                if ($d['title'] === '' || !\Ario\Nav::safeUrl($d['url'])) { $errs[] = 'ردیف «' . $d['title'] . '» رد شد: عنوان و نشانی معتبر (https، مسیر /، tel، mailto) لازم است.'; continue; }
+                if ($d['image'] !== '' && !preg_match('#^(/|https://)#', $d['image'])) { $errs[] = 'تصویر «' . $d['title'] . '» باید مسیر یا https باشد.'; $d['image'] = ''; }
+                if (is_int($id)) DB::update('menu_items', $d, 'id = ? AND menu = ?', [$id, $m]); else DB::insert('menu_items', $d);
+            }
+            Auth::audit('menu.save', 'menu_items', $m); Cache::bump();
+            $this->flash($errs ? 'ذخیره شد؛ ' . implode(' ', $errs) : 'منو ذخیره شد و روی سایت اعمال شد.'); Http::redirect('/admin/menus?m=' . $m);
+        }
+        $h = '<p class="tabs">'; foreach (\Ario\Nav::MENUS as $k => $l) $h .= '<a' . ($k === $m ? ' aria-current="page"' : '') . ' href="/admin/menus?m=' . $k . '">' . e($l) . '</a> ';
+        $h .= '</p><form method="post" class="box">' . $this->tok() . '<p>«بخش» همان عنوان منوی بازشونده یا ستون فوتر است و «گروه» عنوان ستون داخل منوی بزرگ؛ ردیف‌ها با «ترتیب» (عدد کوچک‌تر اول) چیده می‌شوند. «کارت تصویری» ردیف پایانی منوی بزرگ است و تصویر می‌گیرد. نشان (badge) کنار عنوان نمایش داده می‌شود. اطلاعات تماس را از «تنظیمات» عوض کنید؛ توکن‌هایی مثل <code dir="ltr">{{phone_tel}}</code> در نشانی مجازند.</p>'
+            . '<table><thead><tr><th>بخش</th>' . ($m === 'header' ? '<th>گروه</th><th>نوع</th>' : '') . '<th>عنوان</th><th>نشانی</th><th>نشان</th>' . ($m === 'header' ? '<th>تصویر</th>' : '') . '<th>ترتیب</th><th>نمایش</th><th>حذف</th></tr></thead><tbody>';
+        $row = function (string $pre, array $i) use ($m): string {
+            $in = fn($k, $w = '', $dir = '') => '<td><input name="' . $pre . '[' . $k . ']" value="' . e((string)($i[$k] ?? '')) . '"' . ($w ? ' style="width:' . $w . '"' : '') . ($dir ? ' dir="ltr"' : '') . '></td>';
+            return '<tr>' . $in('section', '9rem') . ($m === 'header' ? $in('subgroup', '8rem') . '<td><select name="' . $pre . '[kind]"><option value="link"' . (($i['kind'] ?? 'link') === 'link' ? ' selected' : '') . '>پیوند</option><option value="feature"' . (($i['kind'] ?? '') === 'feature' ? ' selected' : '') . '>کارت تصویری</option></select></td>' : '')
+                . $in('title', '12rem') . $in('url', '16rem', 'ltr') . $in('badge', '5rem') . ($m === 'header' ? $in('image', '10rem', 'ltr') : '') . '<td><input type="number" name="' . $pre . '[position]" value="' . (int)($i['position'] ?? 0) . '" style="width:5rem"></td>'
+                . '<td><input type="checkbox" name="' . $pre . '[visible]" value="1"' . (($i['visible'] ?? 1) ? ' checked' : '') . '></td><td>' . (isset($i['id']) ? '<input type="checkbox" name="' . $pre . '[del]" value="1">' : '') . '</td></tr>';
+        };
+        foreach (\Ario\Nav::items($m, false) as $i) $h .= $row('r[' . $i['id'] . ']', $i);
+        $maxPos = (int)DB::val('SELECT COALESCE(MAX(position),0) FROM {p}menu_items WHERE menu = ?', [$m]);
+        for ($k = 0; $k < 3; $k++) $h .= $row('n[' . $k . ']', ['position' => $maxPos + 10 * ($k + 1), 'visible' => 1]);
+        $h .= '</tbody></table><button class="primary">ذخیره و اعمال</button> <button class="danger" name="reset" value="1" onclick="return confirm(\'همه ردیف‌های این منو به نسخه اولیه طرح برگردد؟\')">بازگشت به نسخه طرح</button></form>';
+        $this->page('منو و فوتر', $h);
     }
 }

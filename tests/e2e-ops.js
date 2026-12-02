@@ -36,7 +36,7 @@ const login = async (b, base) => { const c = await b.newContext({ viewport: { wi
   const sizeKB = Math.round(+sql('ario_test', "select size_bytes from ario_backups order by id desc limit 1") / 1024); console.log('  حجم یک بکاپ (DB + رسانه):', sizeKB, 'KB');
   // شکست کنترل‌شده نباید نسخه سالم را حذف کند
   sh(`php -r 'define("ARIO_ROOT","${W1}"); $f="${W1}/_storage/config.php"; $c=require $f; $c["debug"]=true; file_put_contents($f,"<?php return ".var_export($c,true).";");'`); sql('ario_test', "insert into ario_settings (k,v) values ('test_fail_backup','1') on duplicate key update v='1'");
-  await p1.waitForTimeout(2600);   // OPcache پیکربندی را تا ۲ ثانیه کش می‌کند
+  await p1.waitForTimeout(4000);   // OPcache پیکربندی را تا ۲ ثانیه کش می‌کند
   const okBefore = sql('ario_test', "select group_concat(id order by id) from ario_backups where state='ok'"); await bk();
   const failedN = sql('ario_test', "select count(*) from ario_backups where state='failed'"), okAfter = sql('ario_test', "select group_concat(id order by id) from ario_backups where state='ok'"), zipN = sh(`ls ${W1}/_storage/backups/*.zip | wc -l`);
   log(failedN === '1' && okAfter === okBefore && zipN === '4', `بکاپ ناموفق: ${failedN} ردیف failed؛ بکاپ‌های سالم ${okBefore} → ${okAfter}؛ فایل‌ها ${zipN} (دست‌نخورده)`);
@@ -57,14 +57,14 @@ const login = async (b, base) => { const c = await b.newContext({ viewport: { wi
   await c2.close();
   // ── به‌روزرسانی
   const pkgDir = '/tmp/upd1'; sh(`rm -rf ${pkgDir} && mkdir -p ${pkgDir}/_app/migrations ${pkgDir}/_app/seed`);
-  fs.writeFileSync(pkgDir + '/_app/seed/update-marker.txt', 'v0.1.1'); fs.writeFileSync(pkgDir + '/_app/migrations/004_update_test.sql', 'ALTER TABLE {p}settings ADD COLUMN upd_test INT NULL;\n');
+  fs.writeFileSync(pkgDir + '/_app/seed/update-marker.txt', 'v0.1.1'); fs.writeFileSync(pkgDir + '/_app/migrations/006_update_test.sql', 'ALTER TABLE {p}settings ADD COLUMN upd_test INT NULL;\n');
   fs.writeFileSync(pkgDir + '/_app/bootstrap.php', fs.readFileSync(W1 + '/_app/bootstrap.php', 'utf8').replace(/ARIO_VERSION = '[^']+'/, "ARIO_VERSION = '0.1.1-test'"));
   sh(`php /home/user/ario-cms/tools/build-update.php ${pkgDir} 0.1.1-test /tmp/update-ok.zip`);
   const upd = async (file) => { await p1.goto(B1 + '/admin/backups'); await p1.setInputFiles('[name=pkg]', file); await Promise.all([p1.waitForNavigation(), p1.click('button[value=update]')]); return (await p1.textContent('main')).replace(/\s+/g, ' '); };
-  let msg = await upd('/tmp/update-ok.zip'); log(msg.includes('انجام شد') && fs.existsSync(W1 + '/_app/seed/update-marker.txt') && sql('ario_test', "select count(*) from information_schema.columns where table_schema='ario_test' and table_name='ario_settings' and column_name='upd_test'") === '1' && fs.readFileSync(W1 + '/_app/bootstrap.php', 'utf8').includes('0.1.1-test'), 'ارتقای موفق: فایل‌ها، مهاجرت 004 و نسخه 0.1.1-test اعمال شد');
+  let msg = await upd('/tmp/update-ok.zip'); log(msg.includes('انجام شد') && fs.existsSync(W1 + '/_app/seed/update-marker.txt') && sql('ario_test', "select count(*) from information_schema.columns where table_schema='ario_test' and table_name='ario_settings' and column_name='upd_test'") === '1' && fs.readFileSync(W1 + '/_app/bootstrap.php', 'utf8').includes('0.1.1-test'), 'ارتقای موفق: فایل‌ها، مهاجرت 006 و نسخه 0.1.1-test اعمال شد');
   log(sql('ario_test', "select count(*) from ario_backups where kind='pre_update' and state='ok'") === '1', 'پیش از ارتقا بکاپ گرفته شد');
   // شکست کنترل‌شده: مهاجرت خراب
-  sh(`rm -rf /tmp/upd2 && mkdir -p /tmp/upd2/_app/migrations /tmp/upd2/_app/seed`); fs.writeFileSync('/tmp/upd2/_app/seed/update-marker.txt', 'v0.1.2-BROKEN'); fs.writeFileSync('/tmp/upd2/_app/migrations/005_broken.sql', 'ALTER TABLE {p}settings ADD COLUMN ok_col INT NULL;\nALTER TABLE {p}no_such_table ADD COLUMN x INT;\n');
+  sh(`rm -rf /tmp/upd2 && mkdir -p /tmp/upd2/_app/migrations /tmp/upd2/_app/seed`); fs.writeFileSync('/tmp/upd2/_app/seed/update-marker.txt', 'v0.1.2-BROKEN'); fs.writeFileSync('/tmp/upd2/_app/migrations/007_broken.sql', 'ALTER TABLE {p}settings ADD COLUMN ok_col INT NULL;\nALTER TABLE {p}no_such_table ADD COLUMN x INT;\n');
   fs.writeFileSync('/tmp/upd2/_app/bootstrap.php', fs.readFileSync(W1 + '/_app/bootstrap.php', 'utf8').replace(/ARIO_VERSION = '[^']+'/, "ARIO_VERSION = '0.1.2-test'")); sh('php /home/user/ario-cms/tools/build-update.php /tmp/upd2 0.1.2-test /tmp/update-bad.zip');
   const leadsPre = sql('ario_test', 'select count(*) from ario_settings'); msg = await upd('/tmp/update-bad.zip');
   log(msg.includes('برگشت داده شد') && fs.readFileSync(W1 + '/_app/seed/update-marker.txt', 'utf8') === 'v0.1.1' && fs.readFileSync(W1 + '/_app/bootstrap.php', 'utf8').includes('0.1.1-test') && sql('ario_test', "select count(*) from information_schema.columns where table_schema='ario_test' and table_name='ario_settings' and column_name='ok_col'") === '0' && sql('ario_test', 'select count(*) from ario_products') === '270', 'ارتقای خراب: خطا → فایل‌ها و دیتابیس به نسخه قبلی برگشت (' + msg.slice(0, 120) + ')');

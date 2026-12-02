@@ -26,9 +26,9 @@ final class Seed
             $row = DB::one("SELECT id FROM {p}pages WHERE page_key = ? AND locale = 'fa'", [$pg['key']]);
             $data = ['title' => $pg['title'], 'seo_title' => $pg['seo_title'] ?: null, 'status' => $pg['status'] === 'publish' ? 'published' : 'draft', 'template' => 'page', 'source_legacy_id' => $pg['legacy_id'], 'updated_at' => DB::now()];
             if ($row) { $id = (int)$row['id']; } else { $id = DB::insert('pages', $data + ['page_key' => $pg['key'], 'locale' => 'fa']); $n++; }
-            if ($pg['key'] === 'service') $pg['html'] = preg_replace('#<form class="service-request">.*?</form>#s', '{{service_form}}', $pg['html']) ?? $pg['html'];
             if (!DB::val('SELECT id FROM {p}page_blocks WHERE page_id = ?', [$id]))
                 DB::insert('page_blocks', ['page_id' => $id, 'position' => 0, 'block_key' => 'content', 'type' => 'html_static', 'label' => 'محتوای صفحه', 'enabled' => 1, 'data' => json_encode(['html' => $pg['html']], JSON_UNESCAPED_UNICODE), 'schema_version' => 1]);
+            if ($pg['key'] === 'history') self::historyFlags();
             foreach ([[$pg['path_raw'], 1], [trim(rawurldecode((string)parse_url($pg['permalink_raw'], PHP_URL_PATH)), '/'), 0]] as [$raw, $canon]) {
                 if ($raw === '' || str_contains($pg['permalink_raw'], '?page_id=') && !$canon) continue;
                 $h = Text::pathHash($raw);
@@ -37,6 +37,16 @@ final class Seed
             }
         }
         return $n;
+    }
+
+    /** تاریخچه: متن و تصاویر آرشیوی با ابهام انتساب (آریو یا سازنده خارجی) برای بازبینی انسانی علامت می‌خورند؛ متن اصلی تغییر نمی‌کند. */
+    public static function historyFlags(): void
+    {
+        foreach ([
+            ['history_attribution', 'تصاویر «geschichte-unternehmen-1956/1960-feldergroup» تاریخچهٔ گروه فلدر (سازندهٔ خارجی) است، اما در بخش آرشیوی زیر عنوان «سال تاسیس شرکت آریو» آمده؛ پیش از انتشار، مرجع/مجوز تصویر و انتساب تأیید شود.'],
+            ['history_year_order', 'بخش آرشیوی «۱۹۵۶ – ۱۹۶۰» پس از «۱۴۰۰ – ۱۴۰۲» آمده و متنش به سال‌های ۱۳۸۵–۱۳۸۶ آریو اشاره می‌کند؛ ترتیب سال‌ها و تقویم (میلادی/شمسی) تأیید شود. روایت شش‌دوره‌ای بالای صفحه ترتیب صعودی دارد.'],
+            ['history_duplicate_text', 'در بخش آرشیوی سه عنوان تکراری یا با غلط تایپی («سال تاسیش رکت») و چند بلوک تصویر تکراری وجود دارد؛ نیازمند بازبینی و حذف تکرار توسط تحریریه.'],
+        ] as [$code, $detail]) DB::exec('INSERT INTO {p}review_flags (entity_type, entity_id, code, detail, created_at) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE detail = VALUES(detail)', ['page', 'history', $code, $detail, DB::now()]);
     }
 
     /** صفحه‌های ورود صنعت/برند/دسته از seed. idempotent؛ صفحه‌ای که قبلاً هست (و شاید ویرایش شده) بازنویسی نمی‌شود. */

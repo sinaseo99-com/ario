@@ -72,3 +72,10 @@ body.has-compare main{padding-bottom:110px}
 .consult form.service-request{display:grid;gap:10px}.consult form.service-request label{display:grid;gap:4px}.consult form.service-request input,.consult form.service-request textarea{padding:9px 11px;border:1px solid #b9c2c6;border-radius:9px;font:inherit}
 .consult output.ok{color:#14532d}.consult output.bad{color:#8a1c1c}
 .guide-wood .folio-photo img,.guide-metal .folio-photo img{object-fit:cover}
+
+/* دور ۴: تب فعال نتایج جست‌وجو با تضاد کافی */
+.discover .discover-tabs a[aria-pressed=true]{background:#192e4b;color:#fff;border-color:#192e4b}
+.doc-empty{margin:0;padding:18px;border:1px dashed #cfdde1;border-radius:12px;text-align:center}.doc-fallback{margin:8px 16px;font-size:.85rem;color:#566574}
+.live-form output.ok{color:#176277;font-weight:650}.live-form output.bad{color:#a02b2b}.live-form .hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
+.nav-badge{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:99px;background:#e5f0f3;color:#176277;font-size:.72rem;font-weight:650;vertical-align:middle}
+.tabs a{display:inline-block;padding:6px 14px;border:1px solid #cfdde1;border-radius:99px;margin-inline-end:6px}.tabs [aria-current]{background:#192e4b;color:#fff}

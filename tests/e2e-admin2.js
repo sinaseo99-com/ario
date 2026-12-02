@@ -45,7 +45,7 @@ const save = async page => Promise.all([page.waitForNavigation(), page.click('bu
   log(lst.includes('ویرایش‌شده') && lst2.includes('ویرایش‌شده'), 'بعد از ویرایش، فهرست (کش) و نتایج جست‌وجو (نمایه) فوراً به‌روز شدند');
   // ── صفحه CMS
   const pg = sql("select id from ario_pages where page_key='contact'"); await page.goto(BASE + '/admin/pages/' + pg); await page.fill('[name=seo_title]', 'تماس با آریو (آزمون)');
-  const hh = await page.inputValue('[name=html]'); await page.fill('[name=html]', hh.replace('</main>', '<p id="x-added">بندی که مدیر اضافه کرد</p><script>alert(1)</script></main>')); await save(page);
+  await page.click('.wys-bar button[title*="کد HTML"]'); const hh = await page.inputValue('[name=html]'); await page.fill('[name=html]', hh.replace('</main>', '<p id="x-added">بندی که مدیر اضافه کرد</p><script>alert(1)</script></main>')); await save(page);
   const cp = await (await anon.get(BASE + '/%D8%A7%D8%B1%D8%AA%D8%A8%D8%A7%D8%B7-%D8%A8%D8%A7-%D9%85%D8%A7/')).text();
   log(cp.includes('بندی که مدیر اضافه کرد') && !cp.includes('alert(1)') && cp.includes('تماس با آریو (آزمون)'), 'ویرایش صفحه تماس در پنل اعمال شد؛ script حذف شد');
   // ── پیکربندی در لید
@@ -59,7 +59,7 @@ const save = async page => Promise.all([page.waitForNavigation(), page.click('bu
   const h3 = await (await anon.get(BASE + path)).text(); log(!h3.includes(dtitle), 'پیش‌نویس حتی اگر در روابط ثبت شود در محصولات مرتبط عمومی نمی‌آید');
   // ── فرم خدمات (صفحه تعمیر و نگهداری): واقعی، ضد تکرار
   const svcPath = '/' + ['تعمیر-سرویس-نگهداری-ماشین-آلات-چوب'].map(encodeURIComponent).join('/') + '/';
-  const sp = await (await anon.get(BASE + svcPath)).text(); log(sp.includes('data-service-form') && !sp.includes('پیش‌نمایش فرم؛ برای پیگیری'), 'صفحه خدمات: فرم نمایشی طرح با فرم واقعی جایگزین شد');
+  const sp = await (await anon.get(BASE + svcPath)).text(); log(sp.includes('data-live-form="service"') && !sp.includes('پیش‌نمایش فرم؛ برای پیگیری'), 'صفحه خدمات: فرم نمایشی طرح با فرم واقعی جایگزین شد');
   const sc = sp.match(/name="csrf" value="([^"]+)"/)[1]; const sk = 'svc-' + Date.now();
   const sfm = { csrf: sc, key: sk, name: 'متقاضی خدمات', mobile: '۰۹۱۲۷۷۷۸۸۹۹', model: 'Felder K945S', issue: 'نیاز به سرویس دوره‌ای تسمه', website: '' };
   const s1 = await anon.post(BASE + '/service-request', { form: sfm, headers: { Accept: 'application/json' } }); const s2 = await anon.post(BASE + '/service-request', { form: sfm, headers: { Accept: 'application/json' } });

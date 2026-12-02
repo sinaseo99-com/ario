@@ -46,6 +46,7 @@
       if(q&&!full && result.length>count){
         const a=dom('a','', 'مشاهدهٔ همهٔ نتایج ←');a.href='search.html?q='+encodeURIComponent(field.value)+'&type='+encodeURIComponent(active);tail.append(a);
       }
+      if(full&&q&&!result.length){const reset=dom('button','','پاک کردن جست‌وجو');reset.onclick=()=>{field.value='';active='همه';paint();field.focus();};tail.append(reset);}
       if(full&&result.length>count){const b=dom('button','','نتایج بیشتر');b.onclick=()=>{limit+=24;paint();};tail.append(b);}
     }
     function start(){

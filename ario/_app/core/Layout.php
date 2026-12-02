@@ -15,7 +15,8 @@ final class Layout
             'pdp' => ['catalog', 'catalog-choices', 'catalog-icons', 'pdp', 'publication'],
             'landing' => ['catalog', 'catalog-guides', 'catalog-choices', 'industries', 'catalog-icons', 'publication'],
             'publication' => ['catalog-guides', 'industries', 'catalog-icons', 'publication'],
-            'home' => ['industries'],
+            'seven' => ['catalog', 'catalog-guides', 'industries', 'catalog-icons', 'publication', 'seven'],
+            'home' => ['catalog-icons', 'publication'],
             default => [],
         };
         return array_merge(self::BASE_CSS, $extra, ['ario']);

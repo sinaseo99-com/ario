@@ -20,46 +20,9 @@ OUT = ROOT / "templates" / "generated"
 SEED = ROOT / "seed"
 OUT.mkdir(parents=True, exist_ok=True)
 
-K945S = "https://ario.co/woodmain/sliding-table-saw/%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%D8%AF%D9%88%D8%B1%DA%A9%D9%86-felder-k945s/"
-FALLBACK = {  # فقط وقتی data-original-href نبود
-    "index.html": "/",
-    "product.html": K945S,
-    "category.html": "https://ario.co/category/woodmain/sliding-table-saw/",
-    "brand.html": "https://ario.co/product/?filter_brand=felder",
-    "wood.html": "/#wood",
-    "metal.html": "/#metal",
-}
-
-A_TAG = re.compile(r"<a\b[^>]*>", re.S)
-
-
-def fix_anchor(m):
-    tag = m.group(0)
-    orig = re.search(r'\sdata-original-href="([^"]*)"', tag)
-    href = re.search(r'\shref="([^"]*)"', tag)
-    if orig:
-        tag = re.sub(r'\sdata-original-href="[^"]*"', "", tag)
-        if href:
-            tag = tag.replace(href.group(0), ' href="%s"' % orig.group(1), 1)
-    elif href and href.group(1) in FALLBACK:
-        tag = tag.replace(href.group(0), ' href="%s"' % FALLBACK[href.group(1)], 1)
-    return tag.replace(' class=""', "")
-
-
-def norm(html):
-    html = A_TAG.sub(fix_anchor, html)
-    html = re.sub(r'((?:src|href|data-source|poster)=")(media/|editions/)', r"\1/assets/\2", html)
-    html = re.sub(r'(srcset=")(media/)', r"\1/assets/\2", html)
-    html = html.replace("url(media/", "url(/assets/media/")
-    # ورودی‌های صنعت به صفحه‌های ورود اختصاصی می‌روند (نه لنگر خانه)
-    html = html.replace('href="#metal"', 'href="/metal/"').replace('href="#wood"', 'href="/wood/"')
-    # توکن‌های قابل ویرایش از پنل
-    html = html.replace('href="tel:02191009124">تماس با مشاور فلز ←', 'href="tel:{{metal_cta_tel}}">{{metal_cta_label}}')
-    html = html.replace("tel:02191009124", "tel:{{phone_tel}}")
-    html = html.replace("۰۲۱ ۹۱۰۰ ۹۱۲۴", "{{phone_display}}")
-    html = html.replace("تهران، احمدآباد مستوفی، میدان پارسا، شهرک بهسازی، صنایع چوب ایران، سالن 16B", "{{address}}")
-    html = re.sub(r"گروه صنعتی آریو \(شرکت آریو چوب\) مفتخر است[^<]*", "{{about}}", html)
-    return html
+import importlib.util
+_spec = importlib.util.spec_from_file_location("cdlib", Path(__file__).parent / "convert_design_lib.py"); _lib = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_lib)
+norm = _lib.norm
 
 
 def between(s, start_pat, end_pat, flags=re.S):
@@ -90,10 +53,37 @@ if norm(header) != ph:
     i = next((k for k in range(min(len(a), len(b))) if a[k] != b[k]), None)
     print("  اولین تفاوت در:", i, "\n  خانه :", a[i - 60:i + 120], "\n  محصول:", b[i - 60:i + 120])
 
+# منوی اصلی، نوار بالا و ستون‌های فوتر → داده قابل ویرایش در پنل (seed/menu-items.json)؛ در قالب‌ها فقط توکن می‌ماند
+from bs4 import BeautifulSoup
+_items = []
+def _add(menu, section, sub, kind, title, url, image="", badge=""):
+    _items.append({"menu": menu, "section": section, "subgroup": sub, "kind": kind, "title": title, "url": url, "image": image, "badge": badge, "position": (len(_items) + 1) * 10})
+def _text(t): return re.sub(r"\s+", " ", t.get_text(" ", strip=True))
+hn, ut, ft = norm(header), norm(utility), norm(footer)
+hs = BeautifulSoup(hn, "lxml")
+for d in hs.find("nav").find_all("details", recursive=False):
+    sec = _text(d.find("summary"))
+    for g in d.select(".mega > .nav-group"):
+        for a in g.find_all("a"): _add("header", sec, _text(g.find("h3")), "link", _text(a), a["href"])
+    f = d.select_one(".mega > a.nav-feature")
+    if f: _add("header", sec, "", "feature", _text(f), f["href"], image=(f.find("img") or {}).get("src", ""))
+header_t = re.sub(r'(<nav aria-label="ناوبری اصلی">).*?(</nav>)', r"\1{{nav_main}}\2", hn, flags=re.S)
+for a in BeautifulSoup(ut, "lxml").find_all("a"): _add("utility", "", "", "link", _text(a), a["href"])
+utility_t = '<div class="utility"><div>{{nav_utility}}</div></div>'
+fs = BeautifulSoup(ft, "lxml")
+cols = [c for c in fs.select(".footgrid > div") if "footer-social" not in (c.get("class") or [])]
+for c in cols:
+    for a in c.find_all("a"): _add("footer", _text(c.find("h3")), "", "link", _text(a), a["href"])
+a0 = ft.index('<div class="footgrid">') + len('<div class="footgrid">'); a1 = ft.index('<div class="footer-social">')
+footer_t = ft[:a0] + "{{footer_cols}}" + ft[a1:]
+(SEED).mkdir(parents=True, exist_ok=True)
+(SEED / "menu-items.json").write_text(json.dumps(_items, ensure_ascii=False, indent=1), encoding="utf-8")
+print("آیتم‌های منو:", len(_items), "| ستون‌های فوتر:", len(cols))
+
 print("نوشتن قالب‌های مشترک:")
-write("utility.html", norm(utility))
-write("header.html", norm(header))
-write("footer.html", norm(footer))
+write("utility.html", utility_t)
+write("header.html", header_t)
+write("footer.html", footer_t)
 write("menu_dialog.html", norm(menu_dlg))
 write("credential_dialog.html", norm(cred_dlg))
 # اسکریپت درون‌خطی منو (filterMenu/openMenu)

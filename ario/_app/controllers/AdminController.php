@@ -31,7 +31,7 @@ class AdminController
             case 'import': $this->need('import'); $this->import($seg[1] ?? ''); return;
             case 'review': $this->need('products'); $this->review(); return;
             case 'feedback': $this->need('products'); $this->feedback(); return;
-            case 'landings': case 'media': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase':
+            case 'landings': case 'media': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase': case 'catalog-docs': case 'menus':
                 (new AdminExtra())->route($first, $seg); return;
             case 'pages': $this->need('settings'); isset($seg[1]) ? $this->pageEdit((int)$seg[1]) : $this->pages(); return;
         }
@@ -63,7 +63,7 @@ class AdminController
         $nav = '';
         if ($u) {
             $items = ['dashboard' => ['داشبورد', 'inquiries.view'], 'inquiries' => ['استعلام‌ها', 'inquiries'], 'products' => ['محصولات', 'products'], 'brands' => ['برندها', 'brands'], 'blocks' => ['بلوک‌های خانه', 'blocks'],
-                'import' => ['ورود داده (import)', 'import'], 'review' => ['موارد برای بازبینی', 'products'], 'feedback' => ['دیدگاه و پرسش‌ها', 'products'], 'landings' => ['صفحه‌های ورود (صنعت/برند/دسته)', 'blocks'], 'media' => ['رسانه', 'media'], 'redirects' => ['ریدایرکت‌ها', 'settings'], 'backups' => ['بکاپ و به‌روزرسانی', 'settings'], 'media-import' => ['انتقال رسانه', 'settings'], 'enrichment' => ['غنی‌سازی از سازنده', 'products'], 'showcase' => ['ترتیب ویترین خانه', 'blocks'], 'pages' => ['صفحه‌ها', 'settings'], 'settings' => ['تنظیمات', 'settings']];
+                'import' => ['ورود داده (import)', 'import'], 'review' => ['موارد برای بازبینی', 'products'], 'feedback' => ['دیدگاه و پرسش‌ها', 'products'], 'landings' => ['صفحه‌های ورود (صنعت/برند/دسته)', 'blocks'], 'media' => ['رسانه', 'media'], 'redirects' => ['ریدایرکت‌ها', 'settings'], 'backups' => ['بکاپ و به‌روزرسانی', 'settings'], 'media-import' => ['انتقال رسانه', 'settings'], 'enrichment' => ['غنی‌سازی از سازنده', 'products'], 'showcase' => ['ترتیب ویترین خانه', 'blocks'], 'catalog-docs' => ['کتابخانه کاتالوگ', 'blocks'], 'menus' => ['منو و فوتر', 'blocks'], 'pages' => ['صفحه‌ها', 'settings'], 'settings' => ['تنظیمات', 'settings']];
             foreach ($items as $k => [$lbl, $perm]) if (Auth::can($perm)) $nav .= '<a href="/admin/' . $k . '">' . e($lbl) . '</a>';
             $nav .= '<a href="/" target="_blank" rel="noopener">مشاهده سایت ↗</a><form method="post" action="/admin/logout">' . $this->tok() . '<button>خروج (' . e($u['display_name'] ?: $u['username']) . ')</button></form>';
         }
@@ -258,18 +258,28 @@ class AdminController
     }
 
     // ───────── استعلام‌ها ─────────
+    public const TYPE_FA = ['product' => 'استعلام محصول', 'service' => 'خدمات', 'consult' => 'مشاوره', 'agency' => 'عاملیت فروش'];
     private function inquiries(): void
     {
+        $ft = Http::get('type'); 
         $st = Http::get('status'); $q = trim(Http::get('q')); $w = ['1=1']; $par = [];
         if (isset(self::STATUS_FA[$st])) { $w[] = 'status = ?'; $par[] = $st; }
         $ind = Http::get('industry'); if (in_array($ind, ['wood', 'metal'], true)) { $w[] = 'industry = ?'; $par[] = $ind; }
+        if (isset(self::TYPE_FA[$ft])) { $w[] = 'form_type = ?'; $par[] = $ft; }
         if ($q !== '') { $w[] = '(name LIKE ? OR mobile LIKE ? OR product_title LIKE ?)'; $par = array_merge($par, ['%' . $q . '%', '%' . Text::latinDigits($q) . '%', '%' . $q . '%']); }
         $rows = DB::all('SELECT * FROM {p}leads WHERE ' . implode(' AND ', $w) . ' ORDER BY id DESC LIMIT 100', $par);
         $t = '<form class="filters" method="get"><input name="q" placeholder="نام، موبایل یا محصول" value="' . e($q) . '"><select name="status"><option value="">همه</option>';
         foreach (self::STATUS_FA as $k => $l) $t .= '<option value="' . $k . '"' . ($st === $k ? ' selected' : '') . '>' . $l . '</option>';
-        $t .= '</select><select name="industry"><option value="">همه صنعت‌ها</option><option value="wood"' . ($ind === 'wood' ? ' selected' : '') . '>چوب</option><option value="metal"' . ($ind === 'metal' ? ' selected' : '') . '>فلز</option></select><button>فیلتر</button></form><table><thead><tr><th>زمان</th><th>نام</th><th>موبایل</th><th>محصول/موضوع</th><th>برند</th><th>صنعت</th><th>نوع</th><th>وضعیت</th></tr></thead><tbody>';
-        foreach ($rows as $r) $t .= '<tr><td dir="ltr">' . e(self::local($r['created_at'])) . '</td><td><a href="/admin/inquiries/' . $r['id'] . '">' . e($r['name']) . '</a></td><td dir="ltr">' . e($r['mobile']) . '</td><td>' . e($r['product_title']) . '</td><td>' . e($r['brand_name']) . '</td><td>' . ($r['industry'] === 'metal' ? '<b>فلز</b>' : 'چوب') . '</td><td>' . e(['product' => 'استعلام محصول', 'service' => 'خدمات', 'consult' => 'مشاوره'][$r['form_type']] ?? $r['form_type']) . '</td><td>' . e(self::STATUS_FA[$r['status']] ?? $r['status']) . '</td></tr>';
+        $t .= '</select><select name="industry"><option value="">همه صنعت‌ها</option><option value="wood"' . ($ind === 'wood' ? ' selected' : '') . '>چوب</option><option value="metal"' . ($ind === 'metal' ? ' selected' : '') . '>فلز</option></select><select name="type"><option value="">همه نوع‌ها</option>' . implode('', array_map(fn($k, $l) => '<option value="' . $k . '"' . ($ft === $k ? ' selected' : '') . '>' . $l . '</option>', array_keys(self::TYPE_FA), self::TYPE_FA)) . '</select><button>فیلتر</button></form><table><thead><tr><th>زمان</th><th>نام</th><th>موبایل</th><th>محصول/موضوع</th><th>برند</th><th>صنعت</th><th>نوع</th><th>وضعیت</th></tr></thead><tbody>';
+        foreach ($rows as $r) $t .= '<tr><td dir="ltr">' . e(self::local($r['created_at'])) . '</td><td><a href="/admin/inquiries/' . $r['id'] . '">' . e($r['name']) . '</a></td><td dir="ltr">' . e($r['mobile']) . '</td><td>' . e($r['product_title']) . ($r['subtype'] !== '' ? ' <small>(' . e($r['subtype']) . ')</small>' : '') . '</td><td>' . e($r['brand_name']) . '</td><td>' . ($r['industry'] === 'metal' ? '<b>فلز</b>' : 'چوب') . '</td><td>' . e(self::TYPE_FA[$r['form_type']] ?? $r['form_type']) . '</td><td>' . e(self::STATUS_FA[$r['status']] ?? $r['status']) . '</td></tr>';
         $this->page('استعلام‌ها', $t . '</tbody></table>' . ($rows ? '' : '<p>هنوز استعلامی ثبت نشده است.</p>'));
+    }
+    private static function extraRows(string $json): string
+    {
+        $d = json_decode($json, true); if (!is_array($d)) return '';
+        $lbl = ['company' => 'نام مجموعه', 'city' => 'شهر', 'field' => 'حوزه فعالیت', 'website' => 'وب‌سایت'];
+        $o = ''; foreach ($d as $k => $v) if ($v !== '') $o .= '<dt>' . e($lbl[$k] ?? $k) . '</dt><dd>' . e((string)$v) . '</dd>';
+        return $o;
     }
     private static function local(string $utc): string
     {
@@ -290,7 +300,7 @@ class AdminController
             $this->flash('ذخیره شد.'); Http::redirect('/admin/inquiries/' . $id);
         }
         $ev = DB::all('SELECT * FROM {p}lead_events WHERE lead_id = ? ORDER BY id', [$id]);
-        $h = '<div class="box"><dl class="kv"><dt>نام</dt><dd>' . e($l['name']) . '</dd><dt>موبایل</dt><dd dir="ltr">' . e($l['mobile']) . '</dd><dt>محصول</dt><dd>' . e($l['product_title']) . ($l['product_id'] ? ' <a href="/admin/products/' . (int)$l['product_id'] . '">(پنل)</a>' : '') . '</dd><dt>برند</dt><dd>' . e($l['brand_name'] ?: '—') . '</dd><dt>نسخه/پیکربندی</dt><dd>' . e((string)($l['config_note'] ?: '—')) . '</dd>'
+        $h = '<div class="box"><dl class="kv"><dt>نام</dt><dd>' . e($l['name']) . '</dd><dt>موبایل</dt><dd dir="ltr">' . e($l['mobile']) . '</dd><dt>محصول</dt><dd>' . e($l['product_title']) . ($l['product_id'] ? ' <a href="/admin/products/' . (int)$l['product_id'] . '">(پنل)</a>' : '') . '</dd><dt>برند</dt><dd>' . e($l['brand_name'] ?: '—') . '</dd><dt>نوع فرم</dt><dd>' . e(self::TYPE_FA[$l['form_type']] ?? $l['form_type']) . ($l['subtype'] !== '' ? ' — ' . e($l['subtype']) : '') . '</dd><dt>نسخه/پیکربندی/توضیح</dt><dd>' . e((string)($l['config_note'] ?: '—')) . '</dd>' . self::extraRows((string)$l['extra'])
             . '<dt>صفحه مبدأ</dt><dd dir="ltr">' . e($l['source_url']) . '</dd><dt>زمان ثبت</dt><dd dir="ltr">' . e(self::local($l['created_at'])) . '</dd><dt>شناسه ثابت (CRM)</dt><dd dir="ltr">' . e($l['public_id']) . '</dd><dt>وضعیت CRM</dt><dd>' . e($l['crm_state']) . ' (ارسال خارجی غیرفعال)</dd></dl></div>'
             . '<form method="post" class="box narrow">' . $this->tok() . '<label>وضعیت پیگیری<select name="status">';
         foreach (self::STATUS_FA as $k => $lbl) $h .= '<option value="' . $k . '"' . ($l['status'] === $k ? ' selected' : '') . '>' . $lbl . '</option>';
@@ -321,7 +331,7 @@ class AdminController
     private function settings(): void
     {
         $fields = ['site_name' => 'نام سایت', 'phone_tel' => 'شماره تماس (برای لینک tel، لاتین)', 'phone_display' => 'شماره تماس (نمایشی)', 'address' => 'نشانی', 'about' => 'متن معرفی فوتر',
-            'metal_cta_label' => 'متن دکمه مشاوره صنعت فلز', 'metal_cta_tel' => 'شماره دکمه مشاوره فلز', 'inquiry_button' => 'متن دکمه استعلام', 'inquiry_ok_message' => 'پیام تأیید ثبت استعلام', 'base_url' => 'آدرس پایه سایت (اختیاری، مثل https://ario.co)'];
+            'metal_cta_label' => 'متن دکمه مشاوره صنعت فلز', 'metal_cta_tel' => 'شماره دکمه مشاوره فلز', 'phone2_tel' => 'تلفن دفتر (برای لینک tel، لاتین)', 'phone2_display' => 'تلفن دفتر (نمایشی)', 'email' => 'ایمیل تماس', 'whatsapp_url' => 'پیوند واتساپ پشتیبانی', 'tour_url' => 'پیوند بازدید مجازی از شوروم', 'hours_1_label' => 'ساعات بازدید ۱: روزها', 'hours_1' => 'ساعات بازدید ۱: ساعت', 'hours_2_label' => 'ساعات بازدید ۲: روزها', 'hours_2' => 'ساعات بازدید ۲: ساعت', 'social_aparat' => 'پیوند آپارات', 'social_linkedin' => 'پیوند لینکدین', 'social_youtube' => 'پیوند یوتیوب', 'social_telegram' => 'پیوند تلگرام', 'social_instagram' => 'پیوند اینستاگرام', 'inquiry_button' => 'متن دکمه استعلام', 'inquiry_ok_message' => 'پیام تأیید ثبت استعلام', 'base_url' => 'آدرس پایه سایت (اختیاری، مثل https://ario.co)'];
         if (Http::method() === 'POST') {
             $this->csrf();
             foreach ($fields as $k => $_) { $v = trim(Http::post($k)); if ($k === 'base_url' && $v !== '' && !preg_match('#^https?://[A-Za-z0-9.\-:]+$#', $v)) { continue; } Settings::set($k, $v); }
@@ -331,7 +341,7 @@ class AdminController
         }
         $s = Settings::all();
         $h = '<form method="post" class="box narrow">' . $this->tok();
-        foreach ($fields as $k => $l) $h .= '<label>' . e($l) . (in_array($k, ['about', 'inquiry_ok_message', 'address'], true) ? '<textarea name="' . $k . '" rows="3">' . e((string)$s[$k]) . '</textarea>' : '<input name="' . $k . '" value="' . e((string)$s[$k]) . '"' . (str_contains($k, 'tel') || $k === 'base_url' ? ' dir="ltr"' : '') . '>') . '</label>';
+        foreach ($fields as $k => $l) $h .= '<label>' . e($l) . (in_array($k, ['about', 'inquiry_ok_message', 'address'], true) ? '<textarea name="' . $k . '" rows="3">' . e((string)$s[$k]) . '</textarea>' : '<input name="' . $k . '" value="' . e((string)$s[$k]) . '"' . (str_contains($k, 'tel') || str_contains($k, 'url') || str_contains($k, 'social_') || $k === 'email' ? ' dir="ltr"' : '') . '>') . '</label>';
         $h .= '<label><input type="checkbox" name="robots_index" value="1"' . ($s['robots_index'] === '1' ? ' checked' : '') . '> اجازه ایندکس به موتورهای جست‌وجو (روی نسخه پیش‌نمایش خاموش بماند)</label><button class="primary">ذخیره</button></form>';
         $this->page('تنظیمات', $h);
     }
@@ -489,24 +499,52 @@ class AdminController
         foreach ($rows as $r) $t .= '<tr><td><a href="/admin/pages/' . $r['id'] . '">' . e($r['title']) . '</a></td><td dir="ltr">' . e((string)$r['path']) . '</td><td>' . ($r['status'] === 'published' ? 'منتشر' : 'پیش‌نویس') . '</td></tr>';
         $this->page('صفحه‌ها', $t . '</tbody></table><p>مسیر هر صفحه همان مقدار خام وردپرس است و از این‌جا تغییر نمی‌کند.</p>');
     }
+    /** پاک‌سازی HTML ویرایشگر: بدون اسکریپت/iframe/فرم/رویداد/javascript: */
+    public static function cleanPageHtml(string $html): string
+    {
+        $html = preg_replace('#<(script|iframe|object|embed|form|style)\b.*?</\1>#is', '', $html) ?? $html;
+        $html = preg_replace('#<(script|iframe|object|embed|form|style)\b[^>]*/?>#i', '', $html) ?? $html;
+        $html = preg_replace('/\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $html) ?? $html;
+        $html = preg_replace('/(href|src)\s*=\s*(["\'])\s*javascript:[^"\']*\2/i', '$1=$2#$2', $html) ?? $html;
+        return trim($html);
+    }
+
     private function pageEdit(int $id): void
     {
         $pg = DB::one("SELECT * FROM {p}pages WHERE id = ? AND template = 'page'", [$id]);
         if (!$pg) $this->page('پیدا نشد', '<p>صفحه وجود ندارد.</p>', 404);
         $bid = (int)DB::val("SELECT id FROM {p}page_blocks WHERE page_id = ? AND type = 'html_static' ORDER BY position LIMIT 1", [$id]);
         $blk = $bid ? json_decode((string)DB::val('SELECT data FROM {p}page_blocks WHERE id = ?', [$bid]), true) : ['html' => ''];
+        if (!DB::val('SELECT COUNT(*) FROM {p}page_revisions WHERE page_id = ?', [$id])) \Ario\Revisions::snapshot($id, 'نسخه اولیه (پیش از اولین ویرایش)');
+        $canon = (string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$id]);
         if (Http::method() === 'POST') {
             $this->csrf();
+            $act = Http::post('act');
+            if (str_starts_with($act, 'restore:')) {
+                if (\Ario\Revisions::restore($id, (int)substr($act, 8))) { Auth::audit('page.restore', 'page', (string)$id, $act); $this->flash('نسخه بازیابی شد.'); } else $this->flash('نسخه پیدا نشد.');
+                Http::redirect('/admin/pages/' . $id);
+            }
+            $html = self::cleanPageHtml((string)($_POST['html'] ?? ''));
+            if ($act === 'preview') {                                    // پیش‌نمایش ذخیره‌نشده؛ هیچ چیز نوشته نمی‌شود
+                $draft = array_merge($pg, ['title' => trim(Http::post('title')) ?: $pg['title'], 'seo_title' => trim(Http::post('seo_title')) ?: null, 'seo_description' => trim(Http::post('seo_description')) ?: null]);
+                header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store');
+                echo (new PageController())->render($draft, $html, $canon, true); exit;
+            }
             DB::update('pages', ['title' => trim(Http::post('title')) ?: $pg['title'], 'seo_title' => trim(Http::post('seo_title')) ?: null, 'seo_description' => trim(Http::post('seo_description')) ?: null, 'status' => Http::post('status') === 'draft' ? 'draft' : 'published', 'updated_at' => DB::now()], 'id = ?', [$id]);
-            $html = (string)($_POST['html'] ?? '');
-            $html = preg_replace('#<(script|iframe|object|embed|form)\b.*?</\1>#is', '', $html) ?? $html;     // اسکریپت/iframe/فرم در متن صفحه مجاز نیست
-            $html = preg_replace('/\son[a-z]+\s*=\s*("[^"]*"|\'[^\']*\')/i', '', $html) ?? $html;
             if ($bid) DB::update('page_blocks', ['data' => json_encode(['html' => $html], JSON_UNESCAPED_UNICODE)], 'id = ?', [$bid]);
+            \Ario\Revisions::snapshot($id, trim(Http::post('note')) ?: 'ذخیره از پنل');
             Auth::audit('page.update', 'page', (string)$id); \Ario\Cache::bump(); \Ario\Search::reindex();
             $this->flash('ذخیره شد.'); Http::redirect('/admin/pages/' . $id);
         }
-        $h = '<form method="post" class="box">' . $this->tok() . '<div class="grid2"><label>عنوان<input name="title" value="' . e($pg['title']) . '"></label><label>وضعیت<select name="status"><option value="published"' . ($pg['status'] === 'published' ? ' selected' : '') . '>منتشر</option><option value="draft"' . ($pg['status'] !== 'published' ? ' selected' : '') . '>پیش‌نویس</option></select></label><label>عنوان سئو<input name="seo_title" value="' . e((string)$pg['seo_title']) . '"></label><label>توضیح متا<input name="seo_description" value="' . e((string)$pg['seo_description']) . '"></label></div>'
-            . '<label>محتوای صفحه (HTML؛ توکن‌ها: {{phone_tel}}، {{phone_display}}، {{address}}؛ script/iframe/form هنگام ذخیره حذف می‌شود)<textarea dir="ltr" name="html" rows="18">' . e((string)($blk['html'] ?? '')) . '</textarea></label><button class="primary">ذخیره</button> <a href="/admin/pages">بازگشت</a></form>';
+        $url = Text::urlFromPath($canon);
+        $h = '<form method="post" class="box" id="page-form">' . $this->tok() . '<div class="grid2"><label>عنوان<input name="title" value="' . e($pg['title']) . '"></label><label>وضعیت<select name="status"><option value="published"' . ($pg['status'] === 'published' ? ' selected' : '') . '>منتشر</option><option value="draft"' . ($pg['status'] !== 'published' ? ' selected' : '') . '>پیش‌نویس</option></select></label><label>عنوان سئو<input name="seo_title" value="' . e((string)$pg['seo_title']) . '"></label><label>توضیح متا<input name="seo_description" value="' . e((string)$pg['seo_description']) . '"></label></div>'
+            . '<p class="meta">نشانی عمومی: <bdi dir="ltr">' . e($url) . '</bdi>' . ($pg['status'] === 'published' ? ' · <a target="_blank" rel="noopener" href="' . e($url) . '">مشاهده در سایت ↗</a>' : ' · <a target="_blank" rel="noopener" href="' . e($url) . '?preview=1">پیش‌نمایش خصوصی ↗</a>') . '</p>'
+            . '<div class="wys" data-wys><div class="wys-bar" role="toolbar" aria-label="ابزار ویرایش"></div><div class="wys-area" contenteditable="true" role="textbox" aria-multiline="true" aria-label="متن صفحه" dir="rtl"></div><textarea dir="ltr" name="html" rows="22" hidden>' . e((string)($blk['html'] ?? '')) . '</textarea></div>'
+            . '<p class="meta">توکن‌های سایت مثل <code dir="ltr">{{phone_display}}</code>، <code dir="ltr">{{address}}</code>، <code dir="ltr">{{form_service}}</code> (فرم)، <code dir="ltr">{{catalog_library}}</code> را دست نزنید؛ همان‌جا اطلاعات واقعی جایگزین می‌شود. script، iframe و فرم هنگام ذخیره حذف می‌شود.</p>'
+            . '<label>یادداشت نسخه (اختیاری)<input name="note" maxlength="200"></label><button class="primary">ذخیره</button> <button class="ghost" name="act" value="preview" formtarget="_blank">پیش‌نمایش (بدون ذخیره)</button> <a href="/admin/pages">بازگشت</a></form>';
+        $h .= '<h2>نسخه‌های قبلی</h2><form method="post">' . $this->tok() . '<table><thead><tr><th>نسخه</th><th>زمان (UTC)</th><th>یادداشت</th><th></th></tr></thead><tbody>';
+        foreach (DB::all('SELECT * FROM {p}page_revisions WHERE page_id = ? ORDER BY version DESC LIMIT 15', [$id]) as $r) $h .= '<tr><td>' . e(Text::faDigits((string)$r['version'])) . '</td><td dir="ltr">' . e($r['created_at']) . '</td><td>' . e($r['note']) . '</td><td><button class="ghost" name="act" value="restore:' . (int)$r['version'] . '" onclick="return confirm(\'این نسخه بازیابی شود؟\')">بازیابی</button></td></tr>';
+        $h .= '</tbody></table></form>';
         $this->page('ویرایش صفحه: ' . $pg['title'], $h);
     }
 }

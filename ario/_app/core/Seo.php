@@ -19,8 +19,7 @@ final class Seo
             'logo' => self::abs('/assets/media/ario.png'),
             'telephone' => '+98' . ltrim(preg_replace('/\D/', '', (string)$s['phone_tel']), '0'),
             'address' => ['@type' => 'PostalAddress', 'streetAddress' => $s['address'], 'addressCountry' => 'IR'],
-            'sameAs' => ['https://www.aparat.com/ariowood', 'https://www.linkedin.com/company/ario-machine-jam-industrial-group',
-                'https://www.youtube.com/channel/UCRNPlmDo4CQ2fvZulJ9f-NA', 'https://t.me/ariochoob', 'https://www.instagram.com/ariowood/'],
+            'sameAs' => array_values(array_filter(array_map(fn($k) => preg_match('#^https?://#', (string)$s[$k]) ? (string)$s[$k] : null, ['social_aparat', 'social_linkedin', 'social_youtube', 'social_telegram', 'social_instagram']))),
         ];
     }
     public static function website(): array

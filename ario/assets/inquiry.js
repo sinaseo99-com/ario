@@ -1,18 +1,30 @@
 /* استعلام: یک دیالوگ مشترک؛ هر دکمه [data-inquire] محصول را مشخص می‌کند. ثبت واقعی در سرور؛ هر باز کردن یک کلید یکتا دارد. */
-/* فرم خدمات (صفحه تعمیر و نگهداری) */
+/* فرم‌های صفحه‌ای (خدمات، مشاوره، عاملیت، مشاوره صنعت): ثبت واقعی با کلید یکتا؛ موفقیت فقط پس از ذخیره در سرور نمایش داده می‌شود */
 (() => {
-  const f = document.querySelector('[data-service-form]'); if (!f) return;
-  const out = f.querySelector('output'), btn = f.querySelector('button[type=submit]'); f.key.value = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Math.random().toString(16).slice(2) + Date.now().toString(16));
-  const fa = s => s.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)); let busy = false;
-  f.addEventListener('submit', async e => {
-    e.preventDefault(); if (busy) return; f.querySelectorAll('[aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
-    if (!/^(?:\+?98|0)?9\d{9}$/.test(fa(f.mobile.value.trim()).replace(/[\s\-]/g, ''))) { f.mobile.setAttribute('aria-invalid', 'true'); out.className = 'bad'; out.textContent = 'شماره موبایل معتبر نیست (نمونه: 09123456789).'; f.mobile.focus(); return; }
-    busy = true; btn.disabled = true; out.className = ''; out.textContent = 'در حال ثبت…';
-    try { const r = await fetch(f.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(f), credentials: 'same-origin' }); const d = await r.json().catch(() => ({}));
-      if (r.ok && d.ok) { out.className = 'ok'; out.textContent = d.message + (d.ref ? ' کد پیگیری: ' + d.ref : ''); f.querySelectorAll('input:not([type=hidden]),textarea,button').forEach(i => i.disabled = true); }
-      else { out.className = 'bad'; out.textContent = d.message || 'ثبت انجام نشد.'; for (const k of Object.keys(d.fields || {})) f.querySelector('[name=' + k + ']')?.setAttribute('aria-invalid', 'true'); btn.disabled = false; }
-    } catch { out.className = 'bad'; out.textContent = 'اتصال برقرار نشد. دوباره بزنید؛ درخواست تکراری ثبت نمی‌شود.'; btn.disabled = false; } finally { busy = false; }
+  const fa = s => s.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const newKey = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Math.random().toString(16).slice(2) + Date.now().toString(16));
+  document.querySelectorAll('[data-service-form],[data-live-form]').forEach(f => {
+    const out = f.querySelector('output'), btn = f.querySelector('button[type=submit]'); let busy = false; f.key.value = newKey();
+    const bad = (m, el) => { out.className = 'bad'; out.textContent = m; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } };
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); if (busy) return; f.querySelectorAll('[aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
+      if (!f.checkValidity()) { const first = f.querySelector(':invalid'); if (first && first.name !== 'mobile') { bad('فیلدهای ضروری را کامل کنید.', first); return; } }
+      if (!/^(?:\+?98|0)?9\d{9}$/.test(fa(f.mobile.value.trim()).replace(/[\s\-]/g, ''))) return bad('شماره موبایل معتبر نیست (نمونه: 09123456789).', f.mobile);
+      busy = true; btn.disabled = true; out.className = ''; out.textContent = 'در حال ثبت…';
+      try {
+        const r = await fetch(f.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(f), credentials: 'same-origin' }); const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok) { out.className = 'ok'; out.textContent = d.message + (d.ref ? ' کد پیگیری: ' + d.ref : ''); f.querySelectorAll('input:not([type=hidden]),textarea,select,button').forEach(i => i.disabled = true); }
+        else { out.className = 'bad'; out.textContent = d.message || 'ثبت انجام نشد.'; for (const k of Object.keys(d.fields || {})) f.querySelector('[name=' + k + ']')?.setAttribute('aria-invalid', 'true'); btn.disabled = false; }
+      } catch { out.className = 'bad'; out.textContent = 'اتصال برقرار نشد. دوباره بزنید؛ درخواست تکراری ثبت نمی‌شود.'; btn.disabled = false; } finally { busy = false; }
+    });
   });
+  /* کارت‌های «نوع خدمت»: انتخاب کارت، نوع خدمت فرم را تعیین می‌کند */
+  const sel = document.querySelector('[data-live-form=service] select[name=service]');
+  if (sel) {
+    const pick = t => { const o = [...sel.options].find(x => x.textContent.trim() === t.trim()); if (o) sel.value = o.value || o.textContent; };
+    document.querySelectorAll('.seven-cards a[href="#request"]').forEach(a => a.addEventListener('click', () => { pick(a.querySelector('h3')?.textContent || ''); setTimeout(() => sel.focus({ preventScroll: true }), 400); }));
+    const want = new URLSearchParams(location.search).get('service'); if (want) pick(want);
+  }
 })();
 
 (() => {
