@@ -16,7 +16,7 @@ final class Catalog
         if (!$m) return null;
         // فایل هنوز دانلود نشده: همان آدرس اصلی سایت آریو (مثل طرح تحویلی)؛ در سایت نهایی همان دامنه است
         if (empty($m['path'])) return (!empty($m['source_url']) && str_starts_with($m['source_url'], 'https://ario.co/')) ? $m['source_url'] : null;
-        return ($m['storage'] === 'assets' ? '/assets/' : '/uploads/') . ltrim($m['path'], '/');
+        return ($m['storage'] === 'assets' ? '/assets/' : ($m['storage'] === 'legacy' ? '/wp-content/uploads/' : '/uploads/')) . ltrim($m['path'], '/');
     }
     public static function productUrl(int $productId): ?string
     {

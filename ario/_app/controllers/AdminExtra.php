@@ -1,0 +1,343 @@
+<?php
+declare(strict_types=1);
+namespace Ario\Controllers;
+
+use Ario\{Auth, Backup, Cache, DB, Http, Landing, Media, Plp, Revisions, Search, Settings, Text};
+
+/** پنل: صفحه‌های ورود (صنعت/برند/دسته) با بلوک‌ساز، نسخه‌ها، رسانه، ریدایرکت، بکاپ و به‌روزرسانی. */
+final class AdminExtra extends AdminController
+{
+    public function route(string $first, array $seg): void
+    {
+        match ($first) {
+            'landings' => $this->landings($seg),
+            'media' => $this->mediaLibrary(),
+            'redirects' => $this->redirects(),
+            'backups' => $this->backups($seg),
+            'media-import' => $this->mediaImport(),
+            'enrichment' => $this->enrichment($seg),
+            'showcase' => $this->showcase(),
+            default => $this->page('پیدا نشد', '<p>صفحه پنل پیدا نشد.</p>', 404),
+        };
+    }
+
+    // ───────── صفحه‌های ورود ─────────
+    private function landings(array $seg): void
+    {
+        $this->need('blocks');
+        $id = isset($seg[1]) && ctype_digit($seg[1]) ? (int)$seg[1] : 0;
+        if (($seg[1] ?? '') === 'new') { $this->createLanding(); return; }
+        if ($id) { $this->landingEdit($id); return; }
+        $rows = DB::all("SELECT pg.*, (SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = pg.id AND is_canonical = 1 LIMIT 1) path FROM {p}pages pg WHERE pg.template = 'landing' ORDER BY pg.industry, pg.id");
+        $t = '<table><thead><tr><th>صفحه</th><th>نوع</th><th>صنعت</th><th>مسیر</th><th>وضعیت</th></tr></thead><tbody>';
+        foreach ($rows as $r) $t .= '<tr><td><a href="/admin/landings/' . $r['id'] . '">' . e($r['title']) . '</a></td><td>' . e($r['owner_type'] === 'brand' ? 'برند' : ($r['owner_type'] === 'category' ? 'دسته' : 'صنعت')) . '</td><td>' . e($r['industry'] === 'metal' ? 'فلز' : 'چوب') . '</td><td dir="ltr">' . e((string)($r['path'] ?: ($r['owner_type'] === 'brand' ? self::brandUrl((int)$r['owner_id']) : self::catUrl((int)$r['owner_id'])))) . '</td><td>' . e(self::statusFa($r['status'])) . '</td></tr>';
+        $t .= '</tbody></table>';
+        // برند/دسته‌هایی که صفحه ویرایش‌پذیر ندارند (قالب پیش‌فرض عمومی دارند)
+        $t .= '<h2>ساخت صفحهٔ ویرایش‌پذیر</h2><div class="box"><form method="post" action="/admin/landings/new" class="filters">' . $this->tok() . '<select name="owner"><option value="">— انتخاب برند یا دسته —</option>';
+        foreach (DB::all("SELECT b.id, b.name_fa FROM {p}brands b WHERE b.kind = 'brand' AND NOT EXISTS (SELECT 1 FROM {p}pages p WHERE p.owner_type = 'brand' AND p.owner_id = b.id) ORDER BY b.name_fa") as $b) $t .= '<option value="brand:' . $b['id'] . '">برند: ' . e($b['name_fa']) . '</option>';
+        foreach (DB::all("SELECT c.* FROM {p}categories c WHERE c.public_path IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {p}pages p WHERE p.owner_type = 'category' AND p.owner_id = c.id) ORDER BY c.id") as $c) $t .= '<option value="category:' . $c['id'] . '">دسته: ' . e(Plp::familyLabel($c)) . '</option>';
+        $t .= '</select><button class="primary">ساخت از قالب پیش‌فرض</button></form><p class="meta">دسته‌هایی که مسیر تأییدشده ندارند اینجا نیستند؛ تا تأیید نگاشت، فقط در فیلتر «خانواده محصول» دیده می‌شوند.</p></div>';
+        $this->page('صفحه‌های ورود', $t);
+    }
+    private static function statusFa(string $s): string { return ['published' => 'منتشر', 'draft' => 'پیش‌نویس', 'scheduled' => 'زمان‌بندی‌شده'][$s] ?? $s; }
+    private static function brandUrl(int $id): string { $b = DB::one('SELECT slug, filter_value FROM {p}brands WHERE id = ?', [$id]); return $b ? ($b['filter_value'] ? '/product/?filter_brand=' . $b['filter_value'] : '/brand/' . $b['slug'] . '/') : ''; }
+    private static function catUrl(int $id): string { $p = DB::val('SELECT public_path FROM {p}categories WHERE id = ?', [$id]); return $p ? '/' . trim((string)$p, '/') . '/' : ''; }
+
+    private function createLanding(): void
+    {
+        if (Http::method() !== 'POST') Http::redirect('/admin/landings');
+        $this->csrf();
+        [$kind, $oid] = array_pad(explode(':', Http::post('owner')), 2, '0'); $oid = (int)$oid;
+        if ($kind === 'brand' && ($b = DB::one('SELECT * FROM {p}brands WHERE id = ?', [$oid]))) { $blocks = LandingController::defaultBrandBlocks($b); $title = 'محصولات ' . $b['name_fa']; $key = 'brand-' . $b['slug']; }
+        elseif ($kind === 'category' && ($c = DB::one('SELECT * FROM {p}categories WHERE id = ? AND public_path IS NOT NULL', [$oid]))) { $label = Plp::familyLabel($c); $blocks = LandingController::defaultCategoryBlocks($label); $title = $label; $key = 'category-' . $oid; }
+        else { $this->flash('برند یا دسته نامعتبر است.'); Http::redirect('/admin/landings'); }
+        $pid = DB::insert('pages', ['page_key' => $key, 'locale' => 'fa', 'template' => 'landing', 'industry' => 'wood', 'owner_type' => $kind, 'owner_id' => $oid, 'title' => $title, 'status' => 'draft', 'updated_at' => DB::now()]);
+        foreach ($blocks as $i => $b) DB::insert('page_blocks', ['page_id' => $pid, 'position' => ($i + 1) * 10, 'block_key' => $b['type'] . '-' . ($i + 1), 'type' => $b['type'], 'label' => Landing::SCHEMA[$b['type']][0], 'enabled' => 1, 'data' => json_encode($b['data'], JSON_UNESCAPED_UNICODE), 'schema_version' => 1]);
+        Revisions::snapshot($pid, 'ساخته‌شده از قالب پیش‌فرض'); Auth::audit('landing.create', 'page', (string)$pid);
+        $this->flash('صفحه به‌صورت پیش‌نویس ساخته شد؛ پس از ویرایش منتشر کنید.'); Http::redirect('/admin/landings/' . $pid);
+    }
+
+    private function landingEdit(int $id): void
+    {
+        $pg = DB::one("SELECT * FROM {p}pages WHERE id = ? AND template = 'landing'", [$id]);
+        if (!$pg) $this->page('پیدا نشد', '<p>صفحه وجود ندارد.</p>', 404);
+        $errors = [];
+        if (Http::method() === 'POST') {
+            $this->csrf(); $act = Http::post('act', 'save');
+            if (str_starts_with($act, 'restore:')) {
+                if (Revisions::restore($id, (int)substr($act, 8))) { Auth::audit('landing.restore', 'page', (string)$id, 'نسخه ' . substr($act, 8)); $this->flash('نسخه بازیابی شد.'); } else $this->flash('نسخه پیدا نشد.');
+                Http::redirect('/admin/landings/' . $id);
+            }
+            $status = in_array(Http::post('status'), ['draft', 'published', 'scheduled'], true) ? Http::post('status') : $pg['status'];
+            $publishAt = null;
+            if ($status === 'scheduled') {
+                $raw = trim(Http::post('publish_at'));
+                try { $publishAt = $raw !== '' ? (new \DateTimeImmutable(Text::latinDigits($raw), new \DateTimeZone('Asia/Tehran')))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s') : null; } catch (\Throwable) { $publishAt = null; }
+                if (!$publishAt) { $errors[] = 'برای زمان‌بندی، تاریخ و ساعت معتبر (مثل 2026-12-20 09:30) لازم است.'; $status = $pg['status']; }
+            }
+            $og = Landing::cleanImage(Http::post('og_image'));
+            DB::update('pages', ['title' => trim(Http::post('title')) ?: $pg['title'], 'seo_title' => trim(Http::post('seo_title')) ?: null, 'seo_description' => trim(Http::post('seo_description')) ?: null, 'og_image' => $og ?: null,
+                'robots' => in_array(Http::post('robots'), ['index,follow', 'noindex,follow', 'noindex,nofollow'], true) ? Http::post('robots') : null, 'status' => $status, 'publish_at' => $publishAt, 'updated_at' => DB::now()], 'id = ?', [$id]);
+            foreach ((array)($_POST['b'] ?? []) as $bid => $in) {
+                $bid = (int)$bid; $blk = DB::one('SELECT * FROM {p}page_blocks WHERE id = ? AND page_id = ?', [$bid, $id]); if (!$blk || !is_array($in)) continue;
+                if (isset($_POST['del'][$bid])) { DB::exec('DELETE FROM {p}page_blocks WHERE id = ?', [$bid]); continue; }
+                [$data, $errs] = Landing::sanitize($blk['type'], $in); foreach ($errs as $er) $errors[] = $blk['label'] . ': ' . $er;
+                DB::update('page_blocks', ['data' => json_encode($data, JSON_UNESCAPED_UNICODE), 'enabled' => isset($_POST['on'][$bid]) ? 1 : 0, 'position' => (int)($_POST['pos'][$bid] ?? $blk['position'])], 'id = ?', [$bid]);
+            }
+            if (str_starts_with($act, 'dup:') && ($src = DB::one('SELECT * FROM {p}page_blocks WHERE id = ? AND page_id = ?', [(int)substr($act, 4), $id]))) DB::insert('page_blocks', ['page_id' => $id, 'position' => (int)$src['position'] + 1, 'block_key' => $src['type'] . '-' . bin2hex(random_bytes(3)), 'type' => $src['type'], 'label' => $src['label'], 'enabled' => $src['enabled'], 'data' => $src['data'], 'schema_version' => 1]);
+            if (str_starts_with($act, 'add:') && isset(Landing::SCHEMA[substr($act, 4)])) { $t = substr($act, 4); DB::insert('page_blocks', ['page_id' => $id, 'position' => (int)DB::val('SELECT COALESCE(MAX(position),0)+10 FROM {p}page_blocks WHERE page_id = ?', [$id]), 'block_key' => $t . '-' . bin2hex(random_bytes(3)), 'type' => $t, 'label' => Landing::SCHEMA[$t][0], 'enabled' => 1, 'data' => json_encode(Landing::defaultData($t), JSON_UNESCAPED_UNICODE), 'schema_version' => 1]); }
+            // نظم‌دهی مجدد موقعیت‌ها (۱۰، ۲۰، …)
+            $n = 10; foreach (DB::all('SELECT id FROM {p}page_blocks WHERE page_id = ? ORDER BY position, id', [$id]) as $r) { DB::update('page_blocks', ['position' => $n], 'id = ?', [$r['id']]); $n += 10; }
+            $v = Revisions::snapshot($id, 'ویرایش از پنل'); Auth::audit('landing.update', 'page', (string)$id, 'نسخه ' . $v);
+            Cache::bump(); Search::reindex();
+            if (!$errors) { $this->flash('ذخیره شد (نسخه ' . Text::faDigits((string)$v) . ').'); Http::redirect('/admin/landings/' . $id . (str_starts_with($act, 'add:') ? '#blocks' : '')); }
+            $pg = DB::one('SELECT * FROM {p}pages WHERE id = ?', [$id]);
+        }
+        $this->page('ویرایش: ' . $pg['title'], $this->landingForm($pg, $errors));
+    }
+
+    private function landingForm(array $pg, array $errors): string
+    {
+        $id = (int)$pg['id'];
+        $url = $pg['owner_type'] === 'brand' ? self::brandUrl((int)$pg['owner_id']) : ($pg['owner_type'] === 'category' ? self::catUrl((int)$pg['owner_id']) : '/' . trim((string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$id]), '/') . '/');
+        $h = ''; foreach ($errors as $er) $h .= '<p class="flash err" role="alert">' . e($er) . '</p>';
+        $h .= '<form method="post" class="box">' . $this->tok() . '<p class="meta">مسیر ثابت: <bdi dir="ltr">' . e($url) . '</bdi> · <a target="_blank" rel="noopener" href="' . e($url . (str_contains($url, '?') ? '&' : '?') . 'preview=1') . '">پیش‌نمایش خصوصی ↗</a>' . ($pg['status'] === 'published' ? ' · <a target="_blank" rel="noopener" href="' . e($url) . '">مشاهده در سایت ↗</a>' : '') . '</p>';
+        $sel = fn($v, $c) => $v === $c ? ' selected' : '';
+        $h .= '<div class="grid2"><label>عنوان صفحه<input name="title" value="' . e($pg['title']) . '"></label><label>وضعیت<select name="status"><option value="draft"' . $sel('draft', $pg['status']) . '>پیش‌نویس</option><option value="published"' . $sel('published', $pg['status']) . '>منتشر</option><option value="scheduled"' . $sel('scheduled', $pg['status']) . '>زمان‌بندی‌شده</option></select></label>'
+            . '<label>زمان انتشار (به وقت تهران، برای «زمان‌بندی‌شده»)<input dir="ltr" name="publish_at" placeholder="2026-12-20 09:30" value="' . e($pg['publish_at'] ? (new \DateTimeImmutable($pg['publish_at'], new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('Asia/Tehran'))->format('Y-m-d H:i') : '') . '"></label>'
+            . '<label>عنوان سئو<input name="seo_title" value="' . e((string)$pg['seo_title']) . '"></label><label>توضیح متا<input name="seo_description" value="' . e((string)$pg['seo_description']) . '"></label><label>تصویر اشتراک‌گذاری (مسیر رسانه)<input dir="ltr" name="og_image" value="' . e((string)$pg['og_image']) . '"></label>'
+            . '<label>ایندکس<select name="robots"><option value="">پیش‌فرض (ایندکس؛ فیلتر و صفحه‌بندی noindex)</option>' . implode('', array_map(fn($v) => '<option value="' . $v . '"' . $sel($v, (string)$pg['robots']) . '>' . $v . '</option>', ['index,follow', 'noindex,follow', 'noindex,nofollow'])) . '</select></label></div>';
+        $h .= '<h2 id="blocks">بلوک‌ها (ترتیب با عدد «ترتیب»)</h2>';
+        foreach (DB::all('SELECT * FROM {p}page_blocks WHERE page_id = ? ORDER BY position, id', [$id]) as $b) {
+            $d = (json_decode((string)$b['data'], true) ?: []) + Landing::defaultData($b['type']); $bid = (int)$b['id'];
+            $h .= '<details class="box blockbox"' . (count($errors) ? ' open' : '') . '><summary><b>' . e($b['label']) . '</b> <small dir="ltr">' . e($b['type']) . '</small>' . ($b['enabled'] ? '' : ' <em>(پنهان)</em>') . '</summary><div class="grid2">'
+                . '<label>ترتیب<input type="number" name="pos[' . $bid . ']" value="' . (int)$b['position'] . '"></label><label><input type="checkbox" name="on[' . $bid . ']" value="1"' . ($b['enabled'] ? ' checked' : '') . '> نمایش در صفحه</label>'
+                . '<label>شناسه لنگر (لاتین)<input dir="ltr" name="b[' . $bid . '][anchor]" value="' . e((string)($d['anchor'] ?? '')) . '"></label><label>عنوان در «دسترسی سریع» (خالی = نمایش داده نشود)<input name="b[' . $bid . '][jump]" value="' . e((string)($d['jump'] ?? '')) . '"></label></div>'
+                . self::fields('b[' . $bid . ']', Landing::SCHEMA[$b['type']][1], $d)
+                . '<p><button class="ghost" name="act" value="dup:' . $bid . '">تکثیر</button> <label style="display:inline"><input type="checkbox" name="del[' . $bid . ']" value="1"> حذف این بلوک هنگام ذخیره</label></p></details>';
+        }
+        $h .= '<p><select name="addtype">';
+        foreach (Landing::SCHEMA as $t => [$l]) $h .= '<option value="' . e($t) . '">' . e($l) . '</option>';
+        $h .= '</select> <button class="ghost" name="act" value="add:folio" onclick="this.value=\'add:\'+this.form.addtype.value">+ افزودن بلوک</button></p>';
+        $h .= '<button class="primary" name="act" value="save">ذخیره</button> <a href="/admin/landings">بازگشت</a></form>';
+        $h .= '<h2>تاریخچه نسخه‌ها</h2><form method="post" class="box">' . $this->tok() . '<table><thead><tr><th>نسخه</th><th>زمان</th><th>یادداشت</th><th></th></tr></thead><tbody>';
+        foreach (DB::all('SELECT * FROM {p}page_revisions WHERE page_id = ? ORDER BY version DESC LIMIT 15', [$id]) as $r) $h .= '<tr><td>' . e(Text::faDigits((string)$r['version'])) . '</td><td dir="ltr">' . e($r['created_at']) . '</td><td>' . e($r['note']) . '</td><td><button class="ghost" name="act" value="restore:' . (int)$r['version'] . '" onclick="return confirm(\'این نسخه بازیابی شود؟\')">بازیابی</button></td></tr>';
+        return $h . '</tbody></table></form>';
+    }
+
+    /** فرم شمادار: متن، چندخطی، آدرس، تصویر، انتخاب، فهرست‌های تکرارشونده (با یک ردیف خالی برای افزودن) */
+    private static function fields(string $prefix, array $schema, array $data): string
+    {
+        $h = '';
+        $labels = ['variant' => 'سبک', 'kicker' => 'عنوان کوچک', 'title' => 'عنوان', 'title_latin' => 'نام لاتین', 'text' => 'متن', 'cta_label' => 'متن دکمه', 'cta_url' => 'آدرس دکمه', 'image' => 'تصویر (مسیر رسانه)', 'image_alt' => 'متن جایگزین تصویر', 'brandmark' => 'لوگوی برند (مسیر رسانه)',
+            'items' => 'ردیف‌ها', 'url' => 'آدرس', 'limit' => 'حداکثر تعداد', 'more_label' => 'متن «مشاهده همه»', 'more_url' => 'آدرس «مشاهده همه»', 'source' => 'منبع محصولات', 'industry' => 'صنعت', 'brand_slug' => 'اسلاگ برند', 'manual_ids' => 'شناسه محصول‌ها (با کاما)',
+            'mode' => 'حالت', 'slugs' => 'اسلاگ برندها (با کاما)', 'paragraphs' => 'پاراگراف‌ها (هر خط یک پاراگراف)', 'peek' => 'خط محو اول (peek)', 'sections' => 'بخش‌های بازشونده', 'heading' => 'سرتیتر', 'q' => 'پرسش', 'a' => 'پاسخ', 'links' => 'پیوندها', 'label' => 'برچسب',
+            'columns' => 'ستون‌ها', 'link_label' => 'متن پیوند', 'link_url' => 'آدرس پیوند', 'kind' => 'نوع', 'source_name' => 'منبع', 'intro' => 'مقدمه', 'note_label' => 'برچسب فیلد توضیح', 'html' => 'HTML'];
+        foreach ($schema as $k => $t) {
+            $name = $prefix . '[' . $k . ']'; $lab = $labels[$k] ?? $k;
+            if (is_array($t)) {
+                $rows = (array)($data[$k] ?? []); $rows[] = array_fill_keys(array_keys($t[1]), '');
+                $h .= '<fieldset><legend>' . e($lab) . '</legend>';
+                foreach ($rows as $i => $row) $h .= '<div class="listrow">' . self::fields($name . '[' . $i . ']', $t[1], (array)$row) . '</div>';
+                $h .= '<small>برای حذف یک ردیف، همه فیلدهایش را خالی کنید. یک ردیف خالی پایین برای افزودن است.</small></fieldset>'; continue;
+            }
+            $v = (string)($data[$k] ?? '');
+            if ($t === 'textarea' || $t === 'lines') $h .= '<label>' . e($lab) . '<textarea name="' . e($name) . '" rows="' . ($t === 'lines' ? 4 : 3) . '">' . e($v) . '</textarea></label>';
+            elseif (str_starts_with($t, 'select:')) { $h .= '<label>' . e($lab) . '<select name="' . e($name) . '">'; foreach (explode(',', substr($t, 7)) as $o) $h .= '<option value="' . e($o) . '"' . ($v === $o ? ' selected' : '') . '>' . e($o) . '</option>'; $h .= '</select></label>'; }
+            elseif ($t === 'int') $h .= '<label>' . e($lab) . '<input type="number" min="1" max="48" name="' . e($name) . '" value="' . e($v) . '"></label>';
+            else $h .= '<label>' . e($lab) . '<input' . ($t === 'url' || $t === 'image' ? ' dir="ltr"' : '') . ' name="' . e($name) . '" value="' . e($v) . '"></label>';
+        }
+        return $h;
+    }
+
+    // ───────── کتابخانه رسانه ─────────
+    private function mediaLibrary(): void
+    {
+        $this->need('media');
+        $err = '';
+        if (Http::method() === 'POST') {
+            $this->csrf();
+            try { $ids = Media::saveUploads('files'); foreach ($ids as $mid) if (($alt = trim(Http::post('alt')))) DB::update('media', ['alt' => mb_substr($alt, 0, 255)], 'id = ?', [$mid]); Auth::audit('media.upload', 'media', implode(',', $ids)); $this->flash(count($ids) . ' فایل بارگذاری شد.'); Http::redirect('/admin/media'); }
+            catch (\RuntimeException $e) { $err = $e->getMessage(); }
+        }
+        $rows = DB::all("SELECT * FROM {p}media WHERE path IS NOT NULL ORDER BY id DESC LIMIT 120");
+        $h = ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . '<form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<label>بارگذاری تصویر (JPG/PNG/WebP تا ۶MB)<input type="file" name="files[]" multiple accept="image/jpeg,image/png,image/webp" required></label><label>متن جایگزین (برای همه)<input name="alt"></label><button class="primary">بارگذاری</button></form>';
+        $h .= '<p>مسیر داخل فیلد «تصویر» صفحه‌ها و بلوک‌ها را از ستون مسیر کپی کنید.</p><table><thead><tr><th>پیش‌نمایش</th><th>مسیر</th><th>ابعاد</th><th>متن جایگزین</th><th>منبع</th></tr></thead><tbody>';
+        foreach ($rows as $r) { $p = ($r['storage'] === 'assets' ? 'assets/' : 'uploads/') . $r['path']; $h .= '<tr><td><img class="thumb" alt="" loading="lazy" src="/' . e($p) . '"></td><td dir="ltr"><code>' . e($p) . '</code></td><td dir="ltr">' . (int)$r['width'] . '×' . (int)$r['height'] . '</td><td>' . e($r['alt']) . '</td><td>' . ($r['source_url'] ? 'سایت قدیم' : ($r['storage'] === 'assets' ? 'بسته طراحی' : 'بارگذاری')) . '</td></tr>'; }
+        $this->page('رسانه', $h . '</tbody></table>');
+    }
+
+    // ───────── ریدایرکت‌ها (فقط مدیریت؛ هیچ ریدایرکت گروهی ساخته نمی‌شود) ─────────
+    private function redirects(): void
+    {
+        $this->need('settings');
+        $err = [];
+        if (Http::method() === 'POST') {
+            $this->csrf();
+            if (Http::post('del')) { DB::exec('DELETE FROM {p}redirects WHERE id = ?', [(int)Http::post('del')]); Cache::bump(); $this->flash('حذف شد.'); Http::redirect('/admin/redirects'); }
+            [$ok, $msg] = self::validateRedirect(Http::post('from'), Http::post('to'), (int)Http::post('code', '301'));
+            if ($ok) { Auth::audit('redirect.add', 'redirect', Http::post('from')); Cache::bump(); $this->flash('ریدایرکت ثبت شد.'); Http::redirect('/admin/redirects'); }
+            $err[] = $msg;
+        }
+        $h = ''; foreach ($err as $x) $h .= '<p class="flash err" role="alert">' . e($x) . '</p>';
+        $h .= '<form method="post" class="box filters">' . $this->tok() . '<input dir="ltr" name="from" placeholder="/مسیر-قدیم/" required><input dir="ltr" name="to" placeholder="/مسیر-جدید/ یا https://…" required><select name="code"><option>301</option><option>302</option><option>307</option><option>308</option></select><button class="primary">افزودن</button></form>';
+        $h .= '<p class="meta">اعتبارسنجی: مقصد باید مسیر موجود یا https باشد؛ حلقه و زنجیره رد می‌شود؛ مسیر دارای محتوای زنده قابل ریدایرکت نیست. جدول به‌صورت پیش‌فرض خالی است.</p><table><thead><tr><th>از</th><th>به</th><th>کد</th><th>بازدید</th><th></th></tr></thead><tbody>';
+        foreach (DB::all('SELECT * FROM {p}redirects ORDER BY id DESC LIMIT 200') as $r) $h .= '<tr><td dir="ltr">' . e($r['from_path']) . '</td><td dir="ltr">' . e($r['to_path']) . '</td><td>' . (int)$r['code'] . '</td><td>' . (int)$r['hits'] . '</td><td><form method="post">' . $this->tok() . '<button class="ghost" name="del" value="' . $r['id'] . '">حذف</button></form></td></tr>';
+        $this->page('ریدایرکت‌ها', $h . '</tbody></table>');
+    }
+    /** @return array{0:bool,1:string} */
+    public static function validateRedirect(string $from, string $to, int $code): array
+    {
+        $from = '/' . trim(rawurldecode(trim($from)), '/') . '/'; $to = trim($to);
+        if ($from === '//' || $from === '/') return [false, 'مسیر مبدأ نامعتبر است.'];
+        if (!in_array($code, [301, 302, 307, 308], true)) return [false, 'کد نامعتبر است.'];
+        $internal = !preg_match('#^https?://#i', $to);
+        if ($internal) { if ($to === '' || $to[0] !== '/') return [false, 'مقصد داخلی باید با / شروع شود.']; $to = '/' . trim(rawurldecode($to), '/') . '/'; }
+        elseif (!preg_match('#^https://[^\s"<>]+$#', $to)) return [false, 'مقصد خارجی باید https معتبر باشد.'];
+        $kf = Text::pathHash($from);
+        if ($internal && Text::pathHash($to) === $kf) return [false, 'مبدأ و مقصد یکی است (حلقه).'];
+        if (DB::val('SELECT id FROM {p}redirects WHERE from_hash = ?', [$kf])) return [false, 'برای این مسیر ریدایرکت وجود دارد.'];
+        if (DB::val('SELECT id FROM {p}permalinks WHERE path_hash = ?', [$kf])) return [false, 'این مسیر محتوای زنده دارد؛ ریدایرکت آن را از دسترس خارج می‌کند.'];
+        if ($internal && DB::val('SELECT id FROM {p}redirects WHERE from_hash = ?', [Text::pathHash($to)])) return [false, 'زنجیره: مقصد خودش ریدایرکت است.'];
+        if (DB::val('SELECT id FROM {p}redirects WHERE to_path = ?', [$from])) return [false, 'زنجیره: ریدایرکت دیگری به این مبدأ اشاره می‌کند.'];
+        if ($internal && !DB::val('SELECT id FROM {p}permalinks WHERE path_hash = ?', [Text::pathHash($to)]) && !in_array(trim($to, '/'), ['', 'product', 'blog', 'all-posts', 'wood', 'metal'], true)) return [false, 'مقصد داخلی پیدا نشد (مسیر ثبت‌شده در CMS نیست).'];
+        DB::insert('redirects', ['from_hash' => $kf, 'from_path' => mb_substr($from, 0, 700), 'to_path' => mb_substr($to, 0, 700), 'code' => $code, 'created_at' => DB::now()]);
+        return [true, ''];
+    }
+
+    // ───────── بکاپ، بازیابی، به‌روزرسانی ─────────
+    private function backups(array $seg): void
+    {
+        $this->need('settings');
+        if (Http::method() === 'POST') {
+            $this->csrf(); $act = Http::post('act');
+            try {
+                if ($act === 'backup') { $r = Backup::run('manual'); $this->flash($r['ok'] ? 'بکاپ ساخته و اعتبارسنجی شد: ' . $r['file'] : 'بکاپ ناموفق: ' . $r['detail']); }
+                elseif ($act === 'restore') { $r = Backup::restore((int)Http::post('id')); $this->flash($r[1]); }
+                elseif ($act === 'upload_restore') {
+                    $f = $_FILES['bak'] ?? null; if (!$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) throw new \RuntimeException('فایل بکاپ انتخاب نشد.');
+                    $name = 'uploaded-' . gmdate('Ymd-His') . '.zip'; move_uploaded_file($f['tmp_name'], ARIO_STORAGE . '/backups/' . $name);
+                    $bid = DB::insert('backups', ['file' => $name, 'kind' => 'manual', 'size_bytes' => (int)filesize(ARIO_STORAGE . '/backups/' . $name), 'sha256' => hash_file('sha256', ARIO_STORAGE . '/backups/' . $name), 'state' => 'ok', 'detail' => 'بارگذاری‌شده', 'created_at' => DB::now()]);
+                    $r = Backup::restore($bid); $this->flash($r[1]);
+                } elseif ($act === 'update') {
+                    $f = $_FILES['pkg'] ?? null; if (!$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) throw new \RuntimeException('بسته به‌روزرسانی انتخاب نشد.');
+                    $r = Backup::update($f['tmp_name']); $this->flash($r[1]);
+                }
+            } catch (\Throwable $e) { $this->flash('خطا: ' . $e->getMessage()); }
+            Http::redirect('/admin/backups');
+        }
+        $h = '<div class="cards"><div class="stat"><b>' . e(ARIO_VERSION) . '</b><span>نسخه نصب‌شده</span></div><div class="stat"><b>' . (int)DB::val("SELECT COUNT(*) FROM {p}backups WHERE state = 'ok'") . '</b><span>بکاپ سالم (حداکثر ۴ نگه داشته می‌شود)</span></div></div>';
+        $h .= '<form method="post" class="box">' . $this->tok() . '<button class="primary" name="act" value="backup">ساخت بکاپ اکنون</button> <small>بکاپ هفتگی خودکار: cron پنل هاست باید هر ساعت این آدرس را باز کند: <bdi dir="ltr">' . e(Http::baseUrl()) . '/cron/run?token=' . e(Backup::cronToken()) . '</bdi></small></form>';
+        $h .= '<table><thead><tr><th>#</th><th>فایل</th><th>نوع</th><th>حجم</th><th>وضعیت</th><th>زمان</th><th></th></tr></thead><tbody>';
+        foreach (DB::all('SELECT * FROM {p}backups ORDER BY id DESC LIMIT 30') as $b) $h .= '<tr><td>' . $b['id'] . '</td><td dir="ltr">' . e($b['file']) . '</td><td>' . e($b['kind']) . '</td><td dir="ltr">' . e(number_format($b['size_bytes'] / 1024, 0)) . ' KB</td><td>' . e($b['state']) . ' <small>' . e($b['detail']) . '</small></td><td dir="ltr">' . e($b['created_at']) . '</td><td>' . ($b['state'] === 'ok' ? '<form method="post" onsubmit="return confirm(\'سایت با این بکاپ بازیابی شود؟ ابتدا یک بکاپ پیش‌از‌بازیابی گرفته می‌شود.\')">' . $this->tok() . '<input type="hidden" name="id" value="' . $b['id'] . '"><button class="ghost" name="act" value="restore">بازیابی</button> <a href="/admin/backups/download/' . $b['id'] . '">دانلود</a></form>' : '') . '</td></tr>';
+        $h .= '</tbody></table><form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<h2>انتقال به نصب تازه / بازیابی از فایل</h2><label>فایل بکاپ (zip)<input type="file" name="bak" accept=".zip"></label><button class="ghost" name="act" value="upload_restore">بارگذاری و بازیابی</button></form>';
+        $h .= '<form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<h2>به‌روزرسانی</h2><p class="meta">بسته باید امضای معتبر داشته باشد. پیش از ارتقا بکاپ گرفته می‌شود و در صورت شکست، فایل‌ها و دیتابیس برمی‌گردند.</p><label>بسته به‌روزرسانی (zip)<input type="file" name="pkg" accept=".zip"></label><button class="primary" name="act" value="update">پیش‌بررسی و ارتقا</button></form>';
+        if (($seg[1] ?? '') === 'download' && isset($seg[2])) {
+            $b = DB::one("SELECT * FROM {p}backups WHERE id = ? AND state = 'ok'", [(int)$seg[2]]); $f = $b ? ARIO_STORAGE . '/backups/' . basename($b['file']) : '';
+            if ($b && is_file($f)) { Auth::audit('backup.download', 'backup', (string)$b['id']); header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="' . basename($b['file']) . '"'); header('Content-Length: ' . filesize($f)); readfile($f); exit; }
+        }
+        $this->page('بکاپ و به‌روزرسانی', $h);
+    }
+
+    // ───────── انتقال مرحله‌ای رسانه ─────────
+    private function mediaImport(): void
+    {
+        $this->need('settings');
+        if (!is_dir(ARIO_STORAGE . '/imports')) @mkdir(ARIO_STORAGE . '/imports', 0750, true);
+        if (Http::method() === 'POST') {
+            $this->csrf(); $act = Http::post('act');
+            if ($act === 'chunk') {                                    // یک قطعه؛ مرورگر تا پایان تکرار می‌کند (قابل توقف/ادامه)
+                $run = (int)Http::post('run'); $fp = fopen(ARIO_STORAGE . '/imports/media-' . $run . '.lock', 'c');
+                if (!$fp || !flock($fp, LOCK_EX | LOCK_NB)) Http::json(['ok' => false, 'message' => 'این انتقال در حال اجراست'], 409);
+                try { $r = \Ario\MediaImporter::runChunk($run, 6); Http::json(['ok' => true] + $r); } catch (\Throwable $e) { Http::json(['ok' => false, 'message' => $e->getMessage()], 500); } finally { flock($fp, LOCK_UN); fclose($fp); }
+            }
+            if ($act === 'start') { $id = \Ario\MediaImporter::start(Auth::user()['id']); Auth::audit('media.import.start', 'import', (string)$id); Http::redirect('/admin/media-import?run=' . $id); }
+            if ($act === 'retry') { \Ario\MediaImporter::retry((int)Http::post('run')); Http::redirect('/admin/media-import?run=' . (int)Http::post('run')); }
+            if ($act === 'hosts') { Settings::set('media_hosts', preg_replace('/[^a-z0-9.,\-]/', '', strtolower(Http::post('hosts')))); $this->flash('میزبان‌های مجاز ذخیره شد.'); Http::redirect('/admin/media-import'); }
+        }
+        if (Http::get('export') === '1') {                              // فهرست فایل‌های باقی‌مانده
+            header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="media-remaining.csv"'); echo "\xEF\xBB\xBFmedia_id,source_url\n";
+            foreach (DB::all('SELECT id, source_url FROM {p}media WHERE path IS NULL AND source_url IS NOT NULL ORDER BY id') as $r) echo $r['id'] . ',"' . str_replace('"', '""', $r['source_url']) . "\"\n";
+            exit;
+        }
+        $pending = \Ario\MediaImporter::pending(); $total = (int)DB::val('SELECT COUNT(*) FROM {p}media WHERE source_url IS NOT NULL');
+        $runId = (int)Http::get('run'); $run = $runId ? DB::one('SELECT * FROM {p}import_runs WHERE id = ? AND source = \'media\'', [$runId]) : null;
+        $h = '<div class="cards"><div class="stat"><b>' . Text::faDigits((string)$total) . '</b><span>رسانه با آدرس سایت قدیم</span></div><div class="stat"><b>' . Text::faDigits((string)($total - $pending)) . '</b><span>منتقل‌شده به فضای محلی</span></div><div class="stat"><b>' . Text::faDigits((string)$pending) . '</b><span>باقی‌مانده</span></div></div>';
+        $h .= '<form method="post" class="box">' . $this->tok() . '<p>فایل‌ها در <bdi dir="ltr">wp-content/uploads/…</bdi> با همان مسیر سایت قدیم ذخیره می‌شوند تا URL تصویرها پس از انتقال دامنه معتبر بماند. فقط تصویر، فقط میزبان مجاز، تکراری‌ها (sha256) دوباره نوشته نمی‌شوند.</p><label>میزبان‌های مجاز (با کاما)<input dir="ltr" name="hosts" value="' . e((string)Settings::get('media_hosts', 'ario.co')) . '"></label><button class="ghost" name="act" value="hosts">ذخیره میزبان‌ها</button> <button class="primary" name="act" value="start"' . ($pending ? '' : ' disabled') . '>شروع انتقال</button> <a href="/admin/media-import?export=1">فهرست باقی‌مانده (CSV)</a></form>';
+        if ($run) {
+            $h .= '<div class="box"><p>اجرا #' . (int)$run['id'] . ' · وضعیت: <b id="m-state">' . e($run['state']) . '</b></p><progress id="m-bar" max="' . max(1, (int)$run['total_rows']) . '" value="0"></progress> <span id="m-text"></span><p><button class="primary" id="m-go" data-run="' . (int)$run['id'] . '" data-csrf="' . e(\Ario\Csrf::session()) . '">' . ($run['cursor_pos'] > 0 ? 'ادامه' : 'اجرا') . '</button> <button class="ghost" id="m-stop">توقف</button></p>';
+            $cnt = DB::all('SELECT action, COUNT(*) c FROM {p}import_rows WHERE run_id = ? GROUP BY action', [$run['id']]);
+            $h .= '<table><thead><tr><th>نتیجه</th><th>تعداد</th></tr></thead><tbody>'; foreach ($cnt as $c) $h .= '<tr><td>' . e($c['action']) . '</td><td>' . (int)$c['c'] . '</td></tr>'; $h .= '</tbody></table>';
+            $errs = DB::all("SELECT * FROM {p}import_rows WHERE run_id = ? AND action = 'error' ORDER BY id DESC LIMIT 30", [$run['id']]);
+            if ($errs) { $h .= '<h2>خطاها</h2><table><tbody>'; foreach ($errs as $x) $h .= '<tr><td dir="ltr">' . e($x['legacy_id']) . '</td><td>' . e($x['message']) . '</td></tr>'; $h .= '</tbody></table><form method="post">' . $this->tok() . '<input type="hidden" name="run" value="' . (int)$run['id'] . '"><button class="ghost" name="act" value="retry">تلاش مجدد خطاها (و ادامه)</button></form>'; }
+            $h .= '</div><script>(()=>{const g=document.getElementById("m-go"),bar=document.getElementById("m-bar"),t=document.getElementById("m-text");let stop=false;document.getElementById("m-stop").onclick=()=>stop=true;g.onclick=async()=>{stop=false;g.disabled=true;let n=0;for(;;){const fd=new FormData();fd.append("act","chunk");fd.append("run",g.dataset.run);fd.append("_csrf",g.dataset.csrf);let d;try{d=await(await fetch("/admin/media-import",{method:"POST",body:fd,credentials:"same-origin"})).json()}catch(e){t.textContent="اتصال قطع شد؛ «ادامه» بزنید.";g.disabled=false;return}if(!d.ok){t.textContent=d.message;g.disabled=false;return}n+=d.processed;bar.max=Math.max(bar.max,n+d.remaining);bar.value=n;t.textContent=n+" پردازش شد، "+d.remaining+" باقی‌مانده";if(d.done||stop){g.disabled=false;if(d.done)location.reload();return}}}})();</script>';
+        }
+        $this->page('انتقال رسانه از سایت قدیم', $h);
+    }
+
+    // ───────── صف غنی‌سازی از سازنده (دریافت و ترجمه مرحله بعد؛ اینجا مدیریت منبع، متن اصلی/فارسی و تأیید) ─────────
+    private function enrichment(array $seg): void
+    {
+        $this->need('products');
+        if (Http::method() === 'POST') {
+            $this->csrf(); $act = Http::post('act');
+            if ($act === 'import') {
+                $f = $_FILES['csv'] ?? null; if (!$f || $f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) { $this->flash('فایل انتخاب نشد.'); Http::redirect('/admin/enrichment'); }
+                $n = 0; $skip = 0;
+                foreach (\Ario\Importer::readCsv($f['tmp_name']) as $r) {
+                    $pid = (int)DB::val('SELECT id FROM {p}products WHERE legacy_id = ?', [(int)($r['ario_id'] ?? 0)]); if (!$pid) { $skip++; continue; }
+                    $ex = DB::one('SELECT id, review_status, hand_edited FROM {p}enrichment_items WHERE product_id = ?', [$pid]);
+                    $urls = trim((string)($r['manufacturer_url_or_candidates'] ?? ''));
+                    if ($ex) { if ($ex['review_status'] === 'approved' || (int)$ex['hand_edited'] === 1) { $skip++; continue; } DB::update('enrichment_items', ['source_status' => (string)($r['status'] ?? 'find_source'), 'source_url' => $urls ?: null, 'updated_at' => DB::now()], 'id = ?', [$ex['id']]); }
+                    else DB::insert('enrichment_items', ['product_id' => $pid, 'source_status' => (string)($r['status'] ?? 'find_source'), 'source_url' => $urls ?: null, 'updated_at' => DB::now()]);
+                    $n++;
+                }
+                Auth::audit('enrichment.import', 'enrichment', '', $n . ' ردیف'); $this->flash($n . ' ردیف وارد شد؛ ' . $skip . ' ردیف (تأییدشده/ویرایش‌دستی/بدون محصول) دست‌نخورده ماند.'); Http::redirect('/admin/enrichment');
+            }
+            if ($act === 'save') {
+                $id = (int)Http::post('id'); $rev = in_array(Http::post('review_status'), ['queue', 'in_review', 'approved', 'rejected'], true) ? Http::post('review_status') : 'queue'; $u = trim(Http::post('source_url'));
+                if ($u !== '' && !preg_match('#^https?://[^\s"<>]+$#', $u)) { $this->flash('آدرس منبع نامعتبر است.'); Http::redirect('/admin/enrichment/' . $id); }
+                DB::update('enrichment_items', ['source_url' => $u ?: null, 'source_brand' => trim(Http::post('source_brand')) ?: null, 'source_model' => trim(Http::post('source_model')) ?: null, 'original_text' => Http::post('original_text') ?: null, 'fa_text' => Http::post('fa_text') ?: null,
+                    'source_status' => in_array(Http::post('source_status'), ['find_source', 'verify_candidate', 'matched_partial', 'matched', 'rejected'], true) ? Http::post('source_status') : 'find_source', 'review_status' => $rev, 'approved_at' => $rev === 'approved' ? DB::now() : null, 'fetched_at' => Http::post('original_text') ? DB::now() : null,
+                    'notes' => mb_substr(trim(Http::post('notes')), 0, 500), 'hand_edited' => 1, 'updated_at' => DB::now()], 'id = ?', [$id]);
+                Auth::audit('enrichment.update', 'enrichment', (string)$id, $rev); $this->flash('ذخیره شد. تا تأیید مدیر هیچ متن سازنده‌ای منتشر نمی‌شود.'); Http::redirect('/admin/enrichment/' . $id);
+            }
+        }
+        if (isset($seg[1]) && ctype_digit($seg[1])) {
+            $it = DB::one('SELECT e.*, p.title FROM {p}enrichment_items e JOIN {p}products p ON p.id = e.product_id WHERE e.id = ?', [(int)$seg[1]]);
+            if (!$it) $this->page('پیدا نشد', '<p>مورد وجود ندارد.</p>', 404);
+            $opt = fn(array $o, string $c) => implode('', array_map(fn($v) => '<option value="' . $v . '"' . ($c === $v ? ' selected' : '') . '>' . $v . '</option>', $o));
+            $h = '<form method="post" class="box">' . $this->tok() . '<input type="hidden" name="act" value="save"><input type="hidden" name="id" value="' . $it['id'] . '"><p>محصول: <a href="/admin/products/' . $it['product_id'] . '">' . e($it['title']) . '</a></p><div class="grid2"><label>آدرس صفحه رسمی همین مدل<input dir="ltr" name="source_url" value="' . e((string)$it['source_url']) . '"></label><label>وضعیت منبع<select name="source_status">' . $opt(['find_source', 'verify_candidate', 'matched_partial', 'matched', 'rejected'], $it['source_status']) . '</select></label><label>برند منبع<input name="source_brand" value="' . e((string)$it['source_brand']) . '"></label><label>مدل/نسخه منبع<input dir="ltr" name="source_model" value="' . e((string)$it['source_model']) . '"></label><label>وضعیت بازبینی<select name="review_status">' . $opt(['queue', 'in_review', 'approved', 'rejected'], $it['review_status']) . '</select></label></div>'
+                . '<label>متن اصلی (با تاریخ دریافت: ' . e((string)($it['fetched_at'] ?: '—')) . ')<textarea dir="ltr" name="original_text" rows="6">' . e((string)$it['original_text']) . '</textarea></label><label>ترجمه فارسی (پیش‌نمایش؛ تا «تأییدشده» منتشر نمی‌شود)<textarea name="fa_text" rows="6">' . e((string)$it['fa_text']) . '</textarea></label><label>یادداشت (مثلاً تفاوت ولتاژ/بازار/نسخه)<input name="notes" value="' . e($it['notes']) . '"></label><button class="primary">ذخیره</button> <a href="/admin/enrichment">بازگشت</a></form>';
+            $this->page('غنی‌سازی: ' . $it['title'], $h); return;
+        }
+        $st = Http::get('s'); $w = ''; $par = []; if (in_array($st, ['find_source', 'verify_candidate', 'matched_partial', 'matched', 'rejected'], true)) { $w = ' WHERE e.source_status = ?'; $par = [$st]; }
+        $rows = DB::all('SELECT e.*, p.title, p.legacy_id FROM {p}enrichment_items e JOIN {p}products p ON p.id = e.product_id' . $w . ' ORDER BY e.id LIMIT 100', $par);
+        $sum = DB::all('SELECT source_status, COUNT(*) c FROM {p}enrichment_items GROUP BY source_status');
+        $h = '<p>' . implode(' · ', array_map(fn($r) => '<a href="/admin/enrichment?s=' . e($r['source_status']) . '">' . e($r['source_status']) . ' ' . (int)$r['c'] . '</a>', $sum)) . '</p>';
+        $h .= '<form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<label>CSV صف بازبینی سازنده‌ها (ستون‌ها: ario_id، status، manufacturer_url_or_candidates)<input type="file" name="csv" accept=".csv" required></label><button class="ghost" name="act" value="import">ورود به صف</button><p class="meta">ردیف تأییدشده یا دستی‌ویرایش‌شده با ورود مجدد بازنویسی نمی‌شود. تطبیق مبهم در صف می‌ماند. محصول پیش‌نویس بعد از غنی‌سازی پیش‌نویس می‌ماند.</p></form>';
+        $h .= '<table><thead><tr><th>محصول</th><th>وضعیت منبع</th><th>منبع/نامزد</th><th>بازبینی</th></tr></thead><tbody>';
+        foreach ($rows as $r) $h .= '<tr><td><a href="/admin/enrichment/' . $r['id'] . '">' . e($r['title']) . '</a> <small dir="ltr">#' . (int)$r['legacy_id'] . '</small></td><td>' . e($r['source_status']) . '</td><td dir="ltr">' . e((string)$r['source_url']) . '</td><td>' . e($r['review_status']) . '</td></tr>';
+        $this->page('صف غنی‌سازی از سازنده', $h . '</tbody></table>' . ($rows ? '' : '<p>صف خالی است.</p>'));
+    }
+
+    // ───────── ترتیب ویترین خانه ─────────
+    private function showcase(): void
+    {
+        $this->need('blocks');
+        if (Http::method() === 'POST') {
+            $this->csrf();
+            foreach ((array)($_POST['ord'] ?? []) as $pid => $o) DB::update('products', ['home_order' => (int)$o, 'home_showcase' => isset($_POST['on'][$pid]) ? 1 : 0, 'home_family' => in_array($_POST['fam'][$pid] ?? '', ['edge', 'cut', 'cnc', 'other'], true) ? $_POST['fam'][$pid] : null], 'id = ?', [(int)$pid]);
+            $add = (int)Http::post('add'); if ($add && DB::val("SELECT id FROM {p}products WHERE id = ? AND status = 'published'", [$add])) DB::update('products', ['home_showcase' => 1, 'home_order' => 999], 'id = ?', [$add]);
+            Auth::audit('showcase.update', 'products'); Cache::bump(); $this->flash('ترتیب ویترین ذخیره شد.'); Http::redirect('/admin/showcase');
+        }
+        $h = '<form method="post" class="box">' . $this->tok() . '<p>عدد کوچک‌تر زودتر نمایش داده می‌شود. فقط محصول منتشرشده و قابل‌مشاهده در ویترین می‌آید؛ ۴ کارت اول در شبکه و بقیه در «مشاهده سایر دستگاه‌ها».</p><table><thead><tr><th>محصول</th><th>ترتیب</th><th>گروه فیلتر</th><th>نمایش</th></tr></thead><tbody>';
+        foreach (DB::all('SELECT id, title, home_order, home_family, status FROM {p}products WHERE home_showcase = 1 AND deleted_at IS NULL ORDER BY home_order, id') as $r) {
+            $h .= '<tr><td>' . e($r['title']) . ($r['status'] !== 'published' ? ' <em>(پیش‌نویس؛ نمایش داده نمی‌شود)</em>' : '') . '</td><td><input type="number" name="ord[' . $r['id'] . ']" value="' . (int)$r['home_order'] . '" style="width:6rem"></td><td><select name="fam[' . $r['id'] . ']">';
+            foreach (['' => '—', 'edge' => 'لبه‌چسبانی', 'cut' => 'برش و دورکن', 'cnc' => 'سی‌ان‌سی', 'other' => 'سایر'] as $k => $l) $h .= '<option value="' . $k . '"' . ((string)$r['home_family'] === (string)$k ? ' selected' : '') . '>' . $l . '</option>';
+            $h .= '</select></td><td><input type="checkbox" name="on[' . $r['id'] . ']" value="1" checked></td></tr>';
+        }
+        $h .= '</tbody></table><label>افزودن محصول با شناسه داخلی<input type="number" name="add" style="width:10rem"></label><button class="primary">ذخیره</button></form>';
+        $this->page('ترتیب ویترین خانه', $h);
+    }
+}

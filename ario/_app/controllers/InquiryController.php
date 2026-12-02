@@ -47,7 +47,7 @@ final class InquiryController
         $srcUrl = Text::urlFromPath((string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'product' AND target_id = ? LIMIT 1", [$product['id']]));
         try {
             DB::tx(function () use ($public, $idem, $product, $brand, $name, $mobile, $srcUrl, $config) {
-                $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => 'product', 'product_id' => $product['id'],
+                $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => 'product', 'industry' => $product['industry'] ?: 'wood', 'product_id' => $product['id'],
                     'product_title' => $product['title'], 'product_model' => $product['model'], 'brand_name' => $brand['name_fa'] ?? '',
                     'config_note' => $config !== '' ? $config : null, 'name' => $name, 'mobile' => $mobile, 'source_url' => mb_substr($srcUrl, 0, 700), 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
                 DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => 'ثبت از صفحه محصول', 'created_at' => DB::now()]);
@@ -71,22 +71,24 @@ final class InquiryController
         if (!$this->rateOk()) $fail('تعداد درخواست‌ها از این شبکه زیاد است. چند دقیقه بعد دوباره تلاش کنید.', 429);
         $clean = fn(string $v, int $n) => mb_substr(trim(preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/u', ' ', $v) ?? ''), 0, $n);
         $name = $clean(Http::post('name'), 120); $mobile = Text::mobile(Http::post('mobile')); $model = $clean(Http::post('model'), 160); $issue = $clean(Http::post('issue'), 1000);
+        $type = Http::post('type') === 'consult' ? 'consult' : 'service';
+        $industry = Http::post('industry') === 'metal' ? 'metal' : 'wood';
         $errors = [];
         if (mb_strlen($name) < 2) $errors['name'] = 'نام را بنویسید.';
         if ($mobile === null) $errors['mobile'] = 'شماره موبایل معتبر نیست (نمونه: 09123456789).';
-        if ($model === '') $errors['model'] = 'مدل دستگاه را بنویسید.';
+        if ($type === 'service' && $model === '') $errors['model'] = 'مدل دستگاه را بنویسید.';
         if (mb_strlen($issue) < 3) $errors['issue'] = 'شرح ایراد یا سرویس را بنویسید.';
         if ($errors) $fail('لطفاً موارد مشخص‌شده را اصلاح کنید.', 422, $errors);
         $keyIn = preg_match('/^[A-Za-z0-9\-]{8,64}$/', Http::post('key')) ? Http::post('key') : bin2hex(random_bytes(16));
-        $idem = hash('sha256', $keyIn . '|service');
-        $ex = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]) ?? DB::one("SELECT public_id FROM {p}leads WHERE form_type = 'service' AND mobile = ? AND product_model = ? AND created_at > ? LIMIT 1", [$mobile, $model, gmdate('Y-m-d H:i:s', time() - self::WINDOW_DEDUPE)]);
+        $idem = hash('sha256', $keyIn . '|' . $type);
+        $ex = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]) ?? DB::one("SELECT public_id FROM {p}leads WHERE form_type = ? AND mobile = ? AND product_model = ? AND industry = ? AND created_at > ? LIMIT 1", [$type, $mobile, $model, $industry, gmdate('Y-m-d H:i:s', time() - self::WINDOW_DEDUPE)]);
         if ($ex) $this->ok(true, $ex['public_id'], true);
         $public = Text::ulid();
         try {
-            DB::tx(function () use ($public, $idem, $name, $mobile, $model, $issue) {
-                $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => 'service', 'product_id' => null, 'product_title' => 'درخواست خدمات', 'product_model' => $model, 'brand_name' => '',
-                    'config_note' => $issue, 'name' => $name, 'mobile' => $mobile, 'source_url' => '/service', 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
-                DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => 'ثبت از فرم خدمات', 'created_at' => DB::now()]);
+            DB::tx(function () use ($public, $idem, $name, $mobile, $model, $issue, $type, $industry) {
+                $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => $type, 'industry' => $industry, 'product_id' => null, 'product_title' => $type === 'consult' ? ($industry === 'metal' ? 'مشاوره صنعت فلز' : 'مشاوره صنعت چوب') : 'درخواست خدمات', 'product_model' => $model, 'brand_name' => '',
+                    'config_note' => $issue, 'name' => $name, 'mobile' => $mobile, 'source_url' => mb_substr((string)parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH), 0, 700) ?: '/service', 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
+                DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => $type === 'consult' ? 'ثبت از فرم مشاوره صنعت' : 'ثبت از فرم خدمات', 'created_at' => DB::now()]);
             });
         } catch (\PDOException $e) { if ($e->getCode() === '23000' && ($a = DB::one('SELECT public_id FROM {p}leads WHERE idempotency_key = ?', [$idem]))) $this->ok(true, $a['public_id'], true); throw $e; }
         $this->ok(true, $public, false);

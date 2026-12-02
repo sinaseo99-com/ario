@@ -14,6 +14,7 @@ final class PageController
         $block = DB::one("SELECT data FROM {p}page_blocks WHERE page_id = ? AND enabled = 1 AND type = 'html_static' ORDER BY position LIMIT 1", [$page['id']]);
         $html = (string)(json_decode((string)($block['data'] ?? ''), true)['html'] ?? '');
         $main = Tpl::fill($html);
+        if (($page['template'] ?? 'page') === 'landing') { (new LandingController())->industry($page, $canonicalPath); return; }
         $isPublished = $page['status'] === 'published';
         if (!$isPublished) \Ario\App::notFound();
         $url = Text::urlFromPath($canonicalPath);

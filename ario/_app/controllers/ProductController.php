@@ -46,7 +46,7 @@ final class ProductController
         $docs = DB::all("SELECT * FROM {p}product_documents WHERE product_id = ? AND status = 'published' ORDER BY position, id", [$id]);
         $cat = Catalog::primaryCategory($id);
         [$left, $latin] = self::splitTitle($p['title']);
-        $crumbs = [['name' => 'آریو', 'url' => '/'], ['name' => $p['industry'] === 'metal' ? 'صنعت فلز' : 'صنعت چوب', 'url' => null, 'href' => '/#' . ($p['industry'] === 'metal' ? 'metal' : 'wood')]];
+        $crumbs = [['name' => 'آریو', 'url' => '/'], ['name' => $p['industry'] === 'metal' ? 'صنعت فلز' : 'صنعت چوب', 'url' => $p['industry'] === 'metal' ? '/metal/' : '/wood/']];
         if ($cat) $crumbs[] = ['name' => Plp::familyLabel($cat), 'url' => $cat['public_path'] ? '/' . trim($cat['public_path'], '/') . '/' : null];
         $crumbs[] = ['name' => $latin ?: $p['title'], 'url' => Text::urlFromPath($p['_path_raw'])];
         $feedback = DB::all("SELECT * FROM {p}feedback WHERE product_id = ? AND status = 'published' ORDER BY created_at DESC", [$id]);

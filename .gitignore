@@ -17,3 +17,6 @@ ario/uploads/*
 .work/
 tests/shots/*.png
 tests/shots*/
+ario/wp-content/uploads/*
+!ario/wp-content/uploads/.htaccess
+!ario/wp-content/uploads/index.html

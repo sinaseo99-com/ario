@@ -7,9 +7,9 @@ OUT="dist/ario-cms-${VER}.zip"
 STAGE=$(mktemp -d)
 mkdir -p dist
 rsync -a --exclude '_storage/config.php' --exclude '_storage/install.lock' --exclude '_storage/sessions/*' --exclude '_storage/logs/*' \
-      --exclude '_storage/cache/*' --exclude '_storage/backups/*' --exclude '_storage/imports/*' --exclude 'uploads/*' \
+      --exclude '_storage/cache/*' --exclude '_storage/backups/*' --exclude '_storage/imports/*' --exclude 'uploads/*' --exclude 'wp-content/uploads/*' \
       --include 'uploads/.htaccess' --include 'uploads/index.html' ario/ "$STAGE/"
-mkdir -p "$STAGE/uploads"; cp ario/uploads/.htaccess ario/uploads/index.html "$STAGE/uploads/"
+mkdir -p "$STAGE/uploads" "$STAGE/wp-content/uploads"; cp ario/uploads/.htaccess ario/uploads/index.html "$STAGE/uploads/"; cp ario/wp-content/uploads/.htaccess ario/wp-content/uploads/index.html "$STAGE/wp-content/uploads/"
 for d in sessions logs cache backups; do mkdir -p "$STAGE/_storage/$d"; : > "$STAGE/_storage/$d/.gitkeep"; done
 cp docs/INSTALL-fa.txt "$STAGE/INSTALL-fa.txt"
 find "$STAGE" -type f -name '*.php' -exec php -l {} \; | grep -v '^No syntax errors' || true

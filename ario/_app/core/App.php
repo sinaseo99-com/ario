@@ -33,11 +33,16 @@ final class App
             case 'search': (new C\SearchController())->page(); return;
             case 'search/suggest': (new C\SearchController())->suggest(); return;
             case 'service-request': $method === 'POST' ? (new C\InquiryController())->service() : self::notFound(); return;
+            case 'cron/run':
+                if (!hash_equals(\Ario\Backup::cronToken(), Http::get('token'))) { http_response_code(403); exit('forbidden'); }
+                Http::json(['ok' => true] + \Ario\Backup::cron()); return;
             case 'compare': (new C\CompareController())->table(); return;
             case 'feedback': $method === 'POST' ? (new C\FeedbackController())->submit() : self::notFound(); return;
         }
+        if ($rd = DB::one('SELECT id, to_path, code FROM {p}redirects WHERE from_hash = ? AND enabled = 1', [Text::pathHash($path)])) { DB::exec('UPDATE {p}redirects SET hits = hits + 1 WHERE id = ?', [$rd['id']]); Http::redirect($rd['to_path'], (int)$rd['code']); }
         if (($cat = DB::one('SELECT * FROM {p}categories WHERE public_path IS NOT NULL AND public_path = ?', [$key])) ||
             ($cat = self::categoryByKey($key))) { (new C\ListingController())->category($cat); return; }
+        if (preg_match('#^brand/([a-z0-9\-]+)$#', $key, $bm) && ($br = DB::one("SELECT * FROM {p}brands WHERE slug = ? AND kind = 'brand' AND filter_value IS NULL", [$bm[1]]))) { (new C\LandingController())->brand($br); return; }
         $link = DB::one('SELECT target_type, target_id, path_raw, is_canonical FROM {p}permalinks WHERE path_hash = ?', [Text::pathHash($path)]);
         if ($link && $link['target_type'] === 'product' && ($p = Catalog::byPath($path))) { (new C\ProductController())->show($p, $path); return; }
         if ($link && $link['target_type'] === 'page' && ($pg = DB::one('SELECT * FROM {p}pages WHERE id = ?', [$link['target_id']]))) {

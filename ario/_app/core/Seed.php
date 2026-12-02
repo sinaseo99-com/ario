@@ -39,6 +39,27 @@ final class Seed
         return $n;
     }
 
+    /** صفحه‌های ورود صنعت/برند/دسته از seed. idempotent؛ صفحه‌ای که قبلاً هست (و شاید ویرایش شده) بازنویسی نمی‌شود. */
+    public static function landings(): int
+    {
+        $n = 0;
+        foreach (json_decode((string)file_get_contents(ARIO_APP . '/seed/landings.json'), true) ?: [] as $key => $L) {
+            if (DB::val("SELECT id FROM {p}pages WHERE page_key = ? AND locale = 'fa'", [$key])) continue;
+            $ownerType = $L['owner_type'] ?? null; $ownerId = null;
+            if ($ownerType === 'brand') $ownerId = DB::val('SELECT id FROM {p}brands WHERE slug = ?', [$L['owner']]);
+            if ($ownerType === 'category') $ownerId = DB::val('SELECT id FROM {p}categories WHERE public_path = ?', [$L['owner_path']]);
+            if ($ownerType && !$ownerId) continue;                          // مالک هنوز ساخته نشده؛ بعد از import دوباره اجرا می‌شود
+            $pid = DB::insert('pages', ['page_key' => $key, 'locale' => 'fa', 'template' => 'landing', 'industry' => $L['industry'] ?? 'wood', 'owner_type' => $ownerType, 'owner_id' => $ownerId ?: null,
+                'title' => $L['title'], 'seo_title' => $L['seo_title'] ?? null, 'seo_description' => $L['seo_description'] ?? null, 'status' => 'published', 'updated_at' => DB::now()]);
+            foreach ($L['blocks'] as $i => $b) DB::insert('page_blocks', ['page_id' => $pid, 'position' => ($i + 1) * 10, 'block_key' => $b['type'] . '-' . ($i + 1), 'type' => $b['type'], 'label' => Landing::SCHEMA[$b['type']][0], 'enabled' => 1,
+                'data' => json_encode($b['data'], JSON_UNESCAPED_UNICODE), 'schema_version' => 1]);
+            if (!empty($L['path'])) DB::insert('permalinks', ['path_hash' => Text::pathHash($L['path']), 'path_key' => Text::pathKey($L['path']), 'path_raw' => $L['path'], 'target_type' => 'page', 'target_id' => $pid, 'is_canonical' => 1, 'created_at' => DB::now()]);
+            Revisions::snapshot($pid, 'نسخه اولیه از طرح');
+            $n++;
+        }
+        return $n;
+    }
+
     /**
      * محصول نمونه برای نصب بدون CSV. داده عمومی همان رکورد 41802 است (بدون هیچ داده شخصی)؛
      * ورود CSV بعدی با legacy_id یکسان همین رکورد را به‌روز می‌کند و دومی نمی‌سازد.

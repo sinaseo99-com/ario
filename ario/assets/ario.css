@@ -65,3 +65,10 @@ body.has-compare main{padding-bottom:110px}
 .pdp .noimage{display:grid;place-items:center;min-height:260px;color:#566574;background:#eef2f4;border-radius:24px}
 .pdp .pdp-related{margin-top:48px}
 .pdp-nav a[aria-current]{background:#fff;color:#192e4b;box-shadow:0 2px 6px #19344a15;border-radius:9px}
+
+/* ── صفحه‌های ورود ── */
+.family-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.family-chips a{padding:6px 14px;border-radius:100px;border:1px solid #d6dbdc;background:#fff;text-decoration:none;color:#192e4b}
+.routes small{color:#566574;display:block}.doc-list{list-style:none;padding:0;display:grid;gap:8px}
+.consult form.service-request{display:grid;gap:10px}.consult form.service-request label{display:grid;gap:4px}.consult form.service-request input,.consult form.service-request textarea{padding:9px 11px;border:1px solid #b9c2c6;border-radius:9px;font:inherit}
+.consult output.ok{color:#14532d}.consult output.bad{color:#8a1c1c}
+.guide-wood .folio-photo img,.guide-metal .folio-photo img{object-fit:cover}

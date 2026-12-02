@@ -51,6 +51,8 @@ def norm(html):
     html = re.sub(r'((?:src|href|data-source|poster)=")(media/|editions/)', r"\1/assets/\2", html)
     html = re.sub(r'(srcset=")(media/)', r"\1/assets/\2", html)
     html = html.replace("url(media/", "url(/assets/media/")
+    # ورودی‌های صنعت به صفحه‌های ورود اختصاصی می‌روند (نه لنگر خانه)
+    html = html.replace('href="#metal"', 'href="/metal/"').replace('href="#wood"', 'href="/wood/"')
     # توکن‌های قابل ویرایش از پنل
     html = html.replace('href="tel:02191009124">تماس با مشاور فلز ←', 'href="tel:{{metal_cta_tel}}">{{metal_cta_label}}')
     html = html.replace("tel:02191009124", "tel:{{phone_tel}}")

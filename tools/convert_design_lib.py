@@ -5,8 +5,8 @@ FALLBACK = {  # فقط وقتی data-original-href نبود
     "product.html": K945S,
     "category.html": "https://ario.co/category/woodmain/sliding-table-saw/",
     "brand.html": "https://ario.co/product/?filter_brand=felder",
-    "wood.html": "/#wood",
-    "metal.html": "/#metal",
+    "wood.html": "/wood/",
+    "metal.html": "/metal/",
 }
 
 A_TAG = re.compile(r"<a\b[^>]*>", re.S)

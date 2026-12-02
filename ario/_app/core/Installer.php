@@ -104,7 +104,8 @@ final class Installer
             Rich::defaultFaqs();
             (new Importer())->seedBrands();
             $log[] = 'برندها (Felder Group ← Felder/Hammer و دیگر برندها) ساخته شد';
-            if ($in['demo']) { $n = Seed::demoProduct(); $log[] = 'محصول نمونه K945S (شناسه منبع 41802) از seed عمومی ساخته شد'; }
+            Seed::landings();
+            if ($in['demo']) { $n = Seed::demoProduct(); Seed::landings(); $log[] = 'محصول نمونه K945S (شناسه منبع 41802) از seed عمومی ساخته شد'; }
             Search::reindex(); Cache::bump();
             file_put_contents(ARIO_STORAGE . '/install.lock', gmdate('c') . "\n");
             $log[] = 'قفل نصب ایجاد شد';

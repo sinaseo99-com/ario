@@ -299,4 +299,30 @@ final class Plp
         }
         return $h . '</tbody></table>';
     }
+
+    /** بخش کامل «فهرست + فیلتر + مقایسه» (shop-list) برای صفحه فهرست، برند و دسته */
+    public static function section(array $res, string $base, array $keep, string $title = 'محصولات', string $id = 'results'): string
+    {
+        $h = '<section class="shop-list" id="' . e($id) . '"><div class="line"><h2 tabindex="-1">' . e($title) . '</h2><output aria-live="polite" class="count">' . e(Text::faDigits((string)$res['total'])) . ' محصول</output></div>';
+        $h .= '<div class="catalog-layout"><div class="sidebar-slot"><aside aria-labelledby="facet-title" class="facet-sidebar"><div class="facet-heading"><h3 id="facet-title">فیلتر محصولات</h3></div>';
+        $h .= '<div class="facets" data-facets>' . self::facetsHtml($res, $base) . '</div>' . self::chipsHtml($res, $base) . '</aside></div>';
+        $h .= '<div class="catalog-results"><form class="tools" method="get" action="' . e($base) . '" role="search">';
+        foreach ($keep as $k => $v) $h .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+        foreach ((array)($_GET['f'] ?? []) as $fk => $fv) foreach ((array)$fv as $x) if (is_string($x)) $h .= '<input type="hidden" name="f[' . e((string)$fk) . '][]" value="' . e($x) . '">';
+        foreach ((array)($_GET['r'] ?? []) as $rk => $rv) if (is_string($rv)) $h .= '<input type="hidden" name="r[' . e((string)$rk) . ']" value="' . e($rv) . '">';
+        $h .= '<button aria-controls="mobile-filters" aria-haspopup="dialog" class="open-filters" type="button" data-open-filters>فیلتر محصولات</button>'
+            . '<label>جست‌وجوی مدل<input class="search" name="q" placeholder="نام یا کد مدل" type="search" value="' . e($res['q']) . '"></label>'
+            . '<label>ترتیب نمایش<select class="sort" name="sort"><option value="">ترتیب کاتالوگ</option><option value="az"' . (($_GET['sort'] ?? '') === 'az' ? ' selected' : '') . '>نام محصول</option></select></label>'
+            . '<noscript><button class="action" type="submit">اعمال</button></noscript></form>';
+        $h .= '<div class="compare-bar" hidden data-compare-bar><button class="compare" type="button" disabled data-compare-open>' . self::icon('compare') . 'مقایسه مدل‌ها</button><output aria-live="polite" class="selection" data-compare-status></output><button type="button" class="clear-choices" data-compare-clear>پاک کردن انتخاب‌ها</button></div>';
+        if ($res['ids']) { $h .= '<div class="units">'; foreach ($res['ids'] as $pid) $h .= self::card($res['rows'][$pid]); $h .= '</div>'; }
+        else $h .= '<p class="empty">محصولی با این مشخصات پیدا نشد. <a class="reset" href="' . e($base . ($keep ? '?' . http_build_query($keep) : '')) . '">پاک کردن فیلترها</a> · <a href="tel:' . e(preg_replace('/[^0-9+]/', '', (string)Settings::get('phone_tel'))) . '">مشاوره با آریو</a></p>';
+        $h .= self::pagerHtml($res, $base) . '</div></div>';
+        $h .= '<dialog aria-label="فیلتر محصولات" class="filter-drawer" id="mobile-filters"><button aria-label="بستن" class="icon-dismiss" data-close-filters title="بستن" type="button">' . self::icon('close') . '</button><div class="drawer-slot"></div><button class="apply-filters" data-close-filters type="button">مشاهده نتایج</button></dialog></section>';
+        return $h;
+    }
+    public static function compareDialog(): string
+    {
+        return '<dialog aria-labelledby="comparison-title" class="choice-dialog" id="comparison"><header><h2 id="comparison-title">مقایسه محصولات</h2><button aria-label="بستن" class="icon-dismiss" data-close title="بستن" type="button">' . self::icon('close') . '</button></header><label class="diff-toggle"><input id="differences" type="checkbox"> فقط تفاوت‌ها</label><div class="table-wrap" data-compare-body></div></dialog>';
+    }
 }

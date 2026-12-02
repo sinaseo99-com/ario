@@ -5,7 +5,7 @@ namespace Ario\Controllers;
 use Ario\{Auth, Catalog, Csrf, DB, Http, Importer, Media, Registry, Sanitizer, Settings, Text, Units};
 
 /** پنل مدیریت فارسی RTL. هر عملیات: ورود → مجوز نقش → CSRF → اعتبارسنجی → ثبت رویداد مدیریتی. */
-final class AdminController
+class AdminController
 {
     private const STATUS_FA = ['new' => 'جدید', 'contacted' => 'تماس گرفته شد', 'closed' => 'بسته', 'spam' => 'هرزنامه'];
 
@@ -31,29 +31,31 @@ final class AdminController
             case 'import': $this->need('import'); $this->import($seg[1] ?? ''); return;
             case 'review': $this->need('products'); $this->review(); return;
             case 'feedback': $this->need('products'); $this->feedback(); return;
+            case 'landings': case 'media': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase':
+                (new AdminExtra())->route($first, $seg); return;
             case 'pages': $this->need('settings'); isset($seg[1]) ? $this->pageEdit((int)$seg[1]) : $this->pages(); return;
         }
         $this->page('۴۰۴', '<p>صفحه پنل پیدا نشد.</p>', 404);
     }
 
     // ───────── زیرساخت ─────────
-    private function need(string $perm): void
+    protected function need(string $perm): void
     {
         if (!Auth::can($perm)) $this->page('دسترسی ندارید', '<p>نقش شما اجازه این بخش را ندارد.</p>', 403);
     }
-    private function csrf(): void
+    protected function csrf(): void
     {
         if (!Csrf::verifySession(Http::post('_csrf'))) $this->page('نشست منقضی شد', '<p>صفحه را تازه کنید و دوباره تلاش کنید.</p>', 400);
     }
-    private function tok(): string { return '<input type="hidden" name="_csrf" value="' . e(Csrf::session()) . '">'; }
-    private function flash(string $msg = ''): string
+    protected function tok(): string { return '<input type="hidden" name="_csrf" value="' . e(Csrf::session()) . '">'; }
+    protected function flash(string $msg = ''): string
     {
         Auth::start();
         if ($msg !== '') { $_SESSION['flash'] = $msg; return ''; }
         $m = $_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
         return $m ? '<p class="flash" role="status">' . e($m) . '</p>' : '';
     }
-    private function page(string $title, string $body, int $code = 200): never
+    protected function page(string $title, string $body, int $code = 200): never
     {
         http_response_code($code);
         header('Content-Type: text/html; charset=utf-8');
@@ -61,7 +63,7 @@ final class AdminController
         $nav = '';
         if ($u) {
             $items = ['dashboard' => ['داشبورد', 'inquiries.view'], 'inquiries' => ['استعلام‌ها', 'inquiries'], 'products' => ['محصولات', 'products'], 'brands' => ['برندها', 'brands'], 'blocks' => ['بلوک‌های خانه', 'blocks'],
-                'import' => ['ورود داده (import)', 'import'], 'review' => ['موارد برای بازبینی', 'products'], 'feedback' => ['دیدگاه و پرسش‌ها', 'products'], 'pages' => ['صفحه‌ها', 'settings'], 'settings' => ['تنظیمات', 'settings']];
+                'import' => ['ورود داده (import)', 'import'], 'review' => ['موارد برای بازبینی', 'products'], 'feedback' => ['دیدگاه و پرسش‌ها', 'products'], 'landings' => ['صفحه‌های ورود (صنعت/برند/دسته)', 'blocks'], 'media' => ['رسانه', 'media'], 'redirects' => ['ریدایرکت‌ها', 'settings'], 'backups' => ['بکاپ و به‌روزرسانی', 'settings'], 'media-import' => ['انتقال رسانه', 'settings'], 'enrichment' => ['غنی‌سازی از سازنده', 'products'], 'showcase' => ['ترتیب ویترین خانه', 'blocks'], 'pages' => ['صفحه‌ها', 'settings'], 'settings' => ['تنظیمات', 'settings']];
             foreach ($items as $k => [$lbl, $perm]) if (Auth::can($perm)) $nav .= '<a href="/admin/' . $k . '">' . e($lbl) . '</a>';
             $nav .= '<a href="/" target="_blank" rel="noopener">مشاهده سایت ↗</a><form method="post" action="/admin/logout">' . $this->tok() . '<button>خروج (' . e($u['display_name'] ?: $u['username']) . ')</button></form>';
         }
@@ -260,12 +262,13 @@ final class AdminController
     {
         $st = Http::get('status'); $q = trim(Http::get('q')); $w = ['1=1']; $par = [];
         if (isset(self::STATUS_FA[$st])) { $w[] = 'status = ?'; $par[] = $st; }
+        $ind = Http::get('industry'); if (in_array($ind, ['wood', 'metal'], true)) { $w[] = 'industry = ?'; $par[] = $ind; }
         if ($q !== '') { $w[] = '(name LIKE ? OR mobile LIKE ? OR product_title LIKE ?)'; $par = array_merge($par, ['%' . $q . '%', '%' . Text::latinDigits($q) . '%', '%' . $q . '%']); }
         $rows = DB::all('SELECT * FROM {p}leads WHERE ' . implode(' AND ', $w) . ' ORDER BY id DESC LIMIT 100', $par);
         $t = '<form class="filters" method="get"><input name="q" placeholder="نام، موبایل یا محصول" value="' . e($q) . '"><select name="status"><option value="">همه</option>';
         foreach (self::STATUS_FA as $k => $l) $t .= '<option value="' . $k . '"' . ($st === $k ? ' selected' : '') . '>' . $l . '</option>';
-        $t .= '</select><button>فیلتر</button></form><table><thead><tr><th>زمان</th><th>نام</th><th>موبایل</th><th>محصول</th><th>برند</th><th>وضعیت</th></tr></thead><tbody>';
-        foreach ($rows as $r) $t .= '<tr><td dir="ltr">' . e(self::local($r['created_at'])) . '</td><td><a href="/admin/inquiries/' . $r['id'] . '">' . e($r['name']) . '</a></td><td dir="ltr">' . e($r['mobile']) . '</td><td>' . e($r['product_title']) . '</td><td>' . e($r['brand_name']) . '</td><td>' . e(self::STATUS_FA[$r['status']] ?? $r['status']) . '</td></tr>';
+        $t .= '</select><select name="industry"><option value="">همه صنعت‌ها</option><option value="wood"' . ($ind === 'wood' ? ' selected' : '') . '>چوب</option><option value="metal"' . ($ind === 'metal' ? ' selected' : '') . '>فلز</option></select><button>فیلتر</button></form><table><thead><tr><th>زمان</th><th>نام</th><th>موبایل</th><th>محصول/موضوع</th><th>برند</th><th>صنعت</th><th>نوع</th><th>وضعیت</th></tr></thead><tbody>';
+        foreach ($rows as $r) $t .= '<tr><td dir="ltr">' . e(self::local($r['created_at'])) . '</td><td><a href="/admin/inquiries/' . $r['id'] . '">' . e($r['name']) . '</a></td><td dir="ltr">' . e($r['mobile']) . '</td><td>' . e($r['product_title']) . '</td><td>' . e($r['brand_name']) . '</td><td>' . ($r['industry'] === 'metal' ? '<b>فلز</b>' : 'چوب') . '</td><td>' . e(['product' => 'استعلام محصول', 'service' => 'خدمات', 'consult' => 'مشاوره'][$r['form_type']] ?? $r['form_type']) . '</td><td>' . e(self::STATUS_FA[$r['status']] ?? $r['status']) . '</td></tr>';
         $this->page('استعلام‌ها', $t . '</tbody></table>' . ($rows ? '' : '<p>هنوز استعلامی ثبت نشده است.</p>'));
     }
     private static function local(string $utc): string

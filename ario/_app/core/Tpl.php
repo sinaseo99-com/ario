@@ -44,6 +44,19 @@ final class Tpl
             . '<button class="action" type="submit">ثبت درخواست</button><small>کارشناسان خدمات آریو پس از ثبت با شما تماس می‌گیرند.</small><output aria-live="polite"></output></form>';
     }
 
+    /** فرم مشاوره صنعت (ثبت واقعی با برچسب صنعت) */
+    public static function consultForm(string $industry, string $noteLabel = ''): string
+    {
+        $industry = $industry === 'metal' ? 'metal' : 'wood';
+        $label = $noteLabel !== '' ? $noteLabel : ($industry === 'metal' ? 'جنس و ضخامت ورق، ابعاد قطعه و کاربرد موردنظر' : 'نوع کار و دستگاه موردنظر');
+        return '<form class="service-request" method="post" action="/service-request" data-service-form novalidate><input type="hidden" name="csrf" value="' . e(Csrf::public('service')) . '"><input type="hidden" name="key" value=""><input type="hidden" name="type" value="consult"><input type="hidden" name="industry" value="' . $industry . '">'
+            . '<div class="hp" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div>'
+            . '<label>نام و نام خانوادگی<input autocomplete="name" name="name" required maxlength="120"></label>'
+            . '<label>موبایل<input autocomplete="tel" dir="ltr" inputmode="tel" name="mobile" pattern="[0۰٠][9۹٩][0-9۰-۹٠-٩]{9}" required type="tel"></label>'
+            . '<label>' . e($label) . '<textarea name="issue" required rows="3" maxlength="1000"></textarea></label>'
+            . '<button class="action" type="submit">ثبت درخواست مشاوره</button><small>کارشناسان آریو پس از ثبت با شما تماس می‌گیرند.</small><output aria-live="polite"></output></form>';
+    }
+
     /** قالب PHP پنل/صفحات؛ متغیرها به‌صورت محلی در دسترس‌اند */
     public static function php(string $name, array $vars = []): string
     {

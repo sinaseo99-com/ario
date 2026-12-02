@@ -125,7 +125,7 @@ final class Importer
                 $this->resolveCategoryPaths();
                 $rp = DB::val('SELECT id FROM {p}products WHERE legacy_id = 41802 AND admin_locked = 0');
                 if ($rp && !DB::val('SELECT COUNT(*) FROM {p}product_blocks WHERE product_id = ?', [$rp])) Rich::applyFile((int)$rp, ARIO_APP . '/seed/product-41802-rich.json');
-                Rich::defaultFaqs(); Search::reindex(); Cache::bump();
+                Rich::defaultFaqs(); Seed::landings(); Search::reindex(); Cache::bump();
             }
             $sum = DB::all('SELECT action, COUNT(*) c FROM {p}import_rows WHERE run_id = ? GROUP BY action', [$runId]);
             DB::update('import_runs', ['summary' => json_encode(array_column($sum, 'c', 'action'), JSON_UNESCAPED_UNICODE)], 'id = ?', [$runId]);

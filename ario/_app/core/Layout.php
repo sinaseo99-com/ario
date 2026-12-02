@@ -13,6 +13,7 @@ final class Layout
         $extra = match ($kind) {
             'plp' => ['catalog', 'catalog-guides', 'catalog-choices', 'catalog-icons', 'publication'],
             'pdp' => ['catalog', 'catalog-choices', 'catalog-icons', 'pdp', 'publication'],
+            'landing' => ['catalog', 'catalog-guides', 'catalog-choices', 'industries', 'catalog-icons', 'publication'],
             'publication' => ['catalog-guides', 'industries', 'catalog-icons', 'publication'],
             'home' => ['industries'],
             default => [],
