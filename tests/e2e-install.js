@@ -15,6 +15,7 @@ const log = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok)
   await page.click('#t'); await page.waitForFunction(() => document.getElementById('tr').textContent.length > 3 && document.getElementById('tr').textContent !== '…');
   const tr = await page.textContent('#tr'); log(tr.includes('موفقیت'), 'آزمون اتصال: ' + tr);
   // گذرواژه کوتاه باید رد شود (اعتبارسنجی مرورگر)
+  await page.check('[name=demo]');
   await page.fill('[name=admin_user]', 'admin'); await page.fill('[name=admin_pass]', 'Adm1n-Secret-77'); await page.fill('[name=admin_pass2]', 'Adm1n-Secret-77');
   await page.screenshot({ path: __dirname + '/shots/install-form.png', fullPage: true });
   await Promise.all([page.waitForLoadState('load'), page.click('button[type=submit]')]);
