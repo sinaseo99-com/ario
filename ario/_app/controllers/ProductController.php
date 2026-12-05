@@ -190,8 +190,6 @@ final class ProductController
         $videos = array_values(array_filter($d['docs'], fn($x) => $x['kind'] === 'video' && self::embed($x['url'])));
         if ($videos) $secs[] = ['video', 'ویدئوی محصول', self::videoSection($videos)];
         $cat = self::catalogue($d); if ($cat !== '') $secs[] = ['catalogue', 'کاتالوگ', $cat];
-        $secs[] = ['reviews', 'نقد و نظرات', self::reviews($d)];
-        $secs[] = ['qa', 'پرسش و پاسخ', self::qa($d)];
         $ico = $fxIco + ['overview' => 'doc', 'specs' => 'specs', 'video' => 'play', 'catalogue' => 'catalog', 'reviews' => 'star', 'qa' => 'help'];
         $h .= '<div class="detail-reading pdp-tabs" data-pdp-tabs><nav aria-label="بخش‌های این دستگاه" class="pdp-nav" data-pdp-nav role="tablist">';
         foreach ($secs as [$sid, $lbl]) $h .= '<a href="#' . $sid . '" role="tab" aria-controls="' . $sid . '">' . Plp::icon($ico[$sid] ?? 'doc') . '<span>' . e($lbl) . '</span></a>';
@@ -201,6 +199,7 @@ final class ProductController
 
         // ── مرتبط‌ها (خارج از محدوده چسبندگی نوار)
         if ($d['similar']) $h .= self::rail('similar', 'مدل‌های مشابه', $d['similar'], $d['cat'] && $d['cat']['public_path'] ? '/' . trim($d['cat']['public_path'], '/') . '/' : '/product/');
+        $h .= '<div class="pdp-after">' . self::qa($d) . self::reviews($d) . '</div>';
         if ($d['related']) $h .= self::rail('related', 'محصولات مرتبط', $d['related'], null);
         if ($d['accessories']) $h .= self::rail('accessories', 'لوازم سازگار', $d['accessories'], null);
         $h .= '<button class="action quote-mobile" type="button" hidden ' . $inq . '>' . $btn . '</button>';

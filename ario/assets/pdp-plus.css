@@ -272,3 +272,11 @@
 .fx-cards{align-items:stretch}.fx-card>div{display:flex;flex-direction:column;flex:1}.fx-tz{margin:0 0 14px;color:#41566b;font-size:14.5px;line-height:1.95}
 .fx-more{margin-top:auto;color:var(--blue);font-weight:650;font-size:14px}.fx-more:hover{text-decoration:underline}
 .fx-var h3,.fx-card h3,.fx-gh,.fx-maker h3,.fx-usp h3{font-family:inherit}
+
+/* دکمهٔ استعلام: بزرگ و تمام‌عرض ستون خرید */
+main .pdp-buy #inquire.cta-big{display:flex;flex:1 1 auto;width:100%;max-width:none;box-sizing:border-box;align-items:center;justify-content:center;gap:18px;height:auto;min-height:92px;padding:22px 32px;margin-top:14px;font-size:23px;line-height:1.4;border-radius:20px;white-space:normal}
+.pdp .pdp-buy .cta-big .cta-label{display:block;line-height:1.4;font-weight:800}
+.pdp .pdp-buy .cta-big .cta-ico{flex:none;width:48px;height:48px;border-radius:15px}.pdp .pdp-buy .cta-big .cta-ico svg{width:26px;height:26px}
+.pdp .pdp-buy .cta-big .cta-arrow{flex:none;font-size:30px;line-height:1}
+@media(max-width:720px){main .pdp-buy #inquire.cta-big{min-height:80px;font-size:20px;padding:18px 20px}}
+.pdp-after{display:grid;gap:28px;margin:34px 0}.pdp-after>section{margin:0}
