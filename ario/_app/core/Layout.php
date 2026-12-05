@@ -17,6 +17,7 @@ final class Layout
             'publication' => ['catalog-guides', 'industries', 'catalog-icons', 'publication'],
             'seven' => ['catalog', 'catalog-guides', 'industries', 'catalog-icons', 'publication', 'seven', 'company-edition'],
             'home' => ['catalog-icons', 'publication', 'atlas'],
+            'journal' => ['catalog-guides', 'industries', 'catalog-icons', 'publication', 'magazine', 'journal-edition', 'journal-layout', 'journal-discovery', 'journal-site'],
             default => [],
         };
         return array_merge(self::BASE_CSS, $extra, ['shared-navigation', 'ario']);
@@ -41,7 +42,7 @@ final class Layout
         $title = e($m['title']);
         $desc = e($m['description'] ?? '');
         $canon = !empty($m['canonical']) ? Seo::abs($m['canonical']) : '';
-        $og = !empty($m['og_image']) ? Seo::abs($m['og_image']) : Seo::abs((string)Settings::get('default_og_image'));
+        $og = !empty($m['og_image']) ? Seo::mediaAbs($m['og_image']) : Seo::abs((string)Settings::get('default_og_image'));
         $h = '<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
         $h .= '<title>' . $title . '</title>';
         if ($desc !== '') $h .= '<meta name="description" content="' . $desc . '">';

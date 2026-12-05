@@ -55,13 +55,15 @@ final class ArticleImporter
         $data = ['title' => mb_substr($title, 0, 400), 'excerpt' => trim((string)($r['Excerpt'] ?? '')) ?: null, 'body_html' => $body ?: null, 'status' => $status, 'source_status' => $r['Status'] ?? null,
             'source_date' => $date, 'date_flag' => str_starts_with($date, '1970-') ? 'date_1970' : null, 'category_names' => mb_substr($cats, 0, 500), 'tag_names' => mb_substr(str_replace('|', '، ', (string)($r['برچسب‌ها'] ?? '')), 0, 500),
             'author_name' => $author !== '' ? mb_substr($author, 0, 120) : null, 'image_url' => $imgs[0] ?? null, 'image_alt' => mb_substr(trim((string)($r['Image Alt Text'] ?? '')), 0, 1000) ?: null,
-            'video_urls' => $videos ? json_encode($videos) : null, 'is_video' => $isVideo, 'updated_at' => DB::now()];
+            'video_urls' => $videos ? json_encode($videos) : null, 'is_video' => $isVideo, 'updated_at' => DB::now(),
+            'author_wp_id' => ((int)($r['Author ID'] ?? 0)) ?: null, 'modified_source' => mb_substr(trim((string)($r['Post Modified Date'] ?? $r['Modified Date'] ?? '')), 0, 30) ?: null];
         $existing = DB::one('SELECT id FROM {p}articles WHERE legacy_id = ?', [$legacy]);
         if ($dry) return [$existing ? 'updated' : 'created', $existing ? (int)$existing['id'] : null, 'dry-run'];
         return DB::tx(function () use ($existing, $legacy, $data, $uri, $r) {
             if ($existing) { $id = (int)$existing['id']; DB::update('articles', $data, 'id = ?', [$id]); $act = 'updated'; }
             else { $id = DB::insert('articles', $data + ['legacy_id' => $legacy, 'created_at' => DB::now()]); $act = 'created'; }
             $this->path($uri, $id, true);
+            Journal::syncArticle($id);
             $perm = (string)(parse_url((string)($r['Permalink'] ?? ''), PHP_URL_PATH) ?? '');
             if ($perm !== '' && !preg_match('/[?&]p=/', (string)($r['Permalink'] ?? '')) && Text::pathKey($perm) !== Text::pathKey($uri)) $this->path(trim(rawurldecode($perm), '/'), $id, false);
             if ($data['date_flag']) DB::exec('INSERT INTO {p}review_flags (entity_type, entity_id, code, detail, created_at) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE detail = VALUES(detail)', ['article', (string)$legacy, 'date_1970', 'تاریخ منبع: ' . $data['source_date'], DB::now()]);

@@ -1,0 +1,73 @@
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "logo": "https://ario.co/sina/assets/media/ario.png",
+   "telephone": "+982191009124",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "نشانی آزمایشی ۱۲۳",
+    "addressCountry": "IR"
+   },
+   "sameAs": [
+    "https://www.aparat.com/ariowood",
+    "https://www.linkedin.com/company/ario-machine-jam-industrial-group",
+    "https://www.youtube.com/channel/UCRNPlmDo4CQ2fvZulJ9f-NA",
+    "https://t.me/test_ario",
+    "https://www.instagram.com/ariowood/"
+   ],
+   "@id": "https://ario.co/sina/#organization"
+  },
+  {
+   "@type": "WebSite",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "inLanguage": "fa-IR",
+   "@id": "https://ario.co/sina/#website",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "SearchResultsPage",
+   "@id": "https://ario.co/sina/blog/search/?q=%D8%B2%D8%B2%D8%B2%D9%82%D9%82%D9%82#webpage",
+   "url": "https://ario.co/sina/blog/search/?q=%D8%B2%D8%B2%D8%B2%D9%82%D9%82%D9%82",
+   "name": "جست‌وجوی «زززققق»",
+   "inLanguage": "fa-IR",
+   "isPartOf": {
+    "@id": "https://ario.co/sina/#website"
+   },
+   "description": "نتیجه جست‌وجوی «زززققق» در مقاله‌های مجله آریو.",
+   "breadcrumb": {
+    "@id": "https://ario.co/sina/blog/search/?q=%D8%B2%D8%B2%D8%B2%D9%82%D9%82%D9%82#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "آریو",
+     "item": "https://ario.co/sina/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "مجله آریو",
+     "item": "https://ario.co/sina/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "جست‌وجوی مقالات",
+     "item": "https://ario.co/sina/blog/search/"
+    }
+   ],
+   "@id": "https://ario.co/sina/blog/search/?q=%D8%B2%D8%B2%D8%B2%D9%82%D9%82%D9%82#breadcrumb"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+/* مجلهٔ آریو: افزوده‌های اتصال به داده واقعی (فرم دیدگاه، خبرنامه، فهرست دیدگاه‌ها، حالت‌های خالی و دسترس‌پذیری) */
+.zjournal .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.zjournal .zletter-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.zjournal .zletter-form input[type=email]{flex:1 1 180px;min-width:0;font:inherit;border:1px solid #bbccd7;border-radius:10px;padding:8px 11px;background:#fff;color:#192f50}
+.zjournal .zletter-form button{font:inherit;font-weight:650;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;background:#fff;color:#205ba4}
+.zjournal .form-note{margin:8px 0;padding:8px 12px;border-radius:10px;font-size:.92rem;line-height:1.8}
+.zjournal .form-note.ok,.zjournal .zletter .form-note[role=status]{background:#e8f4ee;color:#16513a}
+.zjournal .form-note.err,.zjournal .form-note[role=alert]{background:#fdecec;color:#8c2222}
+.zjournal .mag-empty{padding:22px;border:1px dashed #b9c9dc;border-radius:14px;background:#f6f9fe;display:grid;gap:12px;justify-items:start;line-height:1.9}
+.zjournal .comment-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.zjournal .comment-list .comment-list{margin-top:10px;padding-inline-start:18px;border-inline-start:2px solid #d5e0ee}
+.zjournal .comment-item{padding:12px 14px;border:1px solid #d5e0ee;border-radius:12px;background:#fff}
+.zjournal .comment-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:#516580;font-size:.88rem}
+.zjournal .comment-meta b{color:#192f50}
+.zjournal .comment-item p{margin:6px 0 0;line-height:2;overflow-wrap:anywhere}
+.zjournal .comment-rate{color:#b7791f;letter-spacing:1px}
+.zjournal .comment-score{display:grid;justify-items:center;gap:2px}
+.zjournal .comment-score b{font-size:2rem;color:#192f50}
+.zjournal .rating-choices{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:2px}
+.zjournal .rating-choices label{position:relative;display:block;font-size:1.7rem;line-height:1;cursor:pointer;color:#c3cfdd}
+.zjournal .rating-choices input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.zjournal .rating-choices label:hover,.zjournal .rating-choices label:hover~label,.zjournal .rating-choices input:checked+span,.zjournal .rating-choices label:has(input:checked)~label{color:#e0a323}
+.zjournal .rating-choices label:has(input:checked){color:#e0a323}
+.zjournal .rating-choices label:has(input:focus-visible){outline:3px solid #205ba4;outline-offset:2px;border-radius:4px}
+.zjournal .reader-feedback textarea:focus-visible,.zjournal .reader-feedback input:focus-visible,.zjournal .zletter-form :is(input,button):focus-visible,.zjournal .journal-search :is(input,button):focus-visible,.zjournal .mag-pager a:focus-visible,.zjournal summary:focus-visible,.zjournal .zshare :is(a,button):focus-visible,.zjournal .mag-pill:focus-visible{outline:3px solid #205ba4;outline-offset:2px}
+.zjournal .profile-picture{object-fit:cover;aspect-ratio:4/3}
+.zjournal .empty-note{padding:20px;color:#516580}
+.zjournal .zshare input[readonly]{font:inherit;direction:ltr;max-width:100%;border:1px solid #bbccd7;border-radius:8px;padding:6px 8px}
+@media (prefers-reduced-motion:reduce){.zjournal *,.zjournal *::before,.zjournal *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.zjournal .journal-enter{opacity:1!important;transform:none!important}}

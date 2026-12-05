@@ -1,0 +1,92 @@
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "logo": "https://ario.co/sina/assets/media/ario.png",
+   "telephone": "+982191009124",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "نشانی آزمایشی ۱۲۳",
+    "addressCountry": "IR"
+   },
+   "sameAs": [
+    "https://www.aparat.com/ariowood",
+    "https://www.linkedin.com/company/ario-machine-jam-industrial-group",
+    "https://www.youtube.com/channel/UCRNPlmDo4CQ2fvZulJ9f-NA",
+    "https://t.me/test_ario",
+    "https://www.instagram.com/ariowood/"
+   ],
+   "@id": "https://ario.co/sina/#organization"
+  },
+  {
+   "@type": "WebSite",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "inLanguage": "fa-IR",
+   "@id": "https://ario.co/sina/#website",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "ProfilePage",
+   "@id": "https://ario.co/sina/author/osta-mortazavi/#webpage",
+   "url": "https://ario.co/sina/author/osta-mortazavi/",
+   "name": "اوستا مرتضوی | نویسندهٔ مجله آریو",
+   "inLanguage": "fa-IR",
+   "isPartOf": {
+    "@id": "https://ario.co/sina/#website"
+   },
+   "description": "اوستا مرتضوی در مجلهٔ آریو دربارهٔ ابزار چوب، چسب‌های صنعتی و ماشین‌آلات نجاری نوشته است. در کنار معرفی تجهیزات، گزارش‌های او از… ۱۰۵ مقاله در مجله آریو.",
+   "mainEntity": {
+    "@id": "https://ario.co/sina/author/osta-mortazavi/#author"
+   },
+   "breadcrumb": {
+    "@id": "https://ario.co/sina/author/osta-mortazavi/#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "آریو",
+     "item": "https://ario.co/sina/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "مجله آریو",
+     "item": "https://ario.co/sina/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "اوستا مرتضوی",
+     "item": "https://ario.co/sina/author/osta-mortazavi/"
+    }
+   ],
+   "@id": "https://ario.co/sina/author/osta-mortazavi/#breadcrumb"
+  },
+  {
+   "@type": "Blog",
+   "@id": "https://ario.co/sina/blog/#blog",
+   "name": "مجله آریو",
+   "url": "https://ario.co/sina/blog/",
+   "inLanguage": "fa-IR",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://ario.co/sina/author/osta-mortazavi/#author",
+   "name": "اوستا مرتضوی",
+   "url": "https://ario.co/sina/author/osta-mortazavi/"
+  }
+ ]
+}

@@ -40,6 +40,9 @@ final class App
 
         if ($key === '' && (isset($_GET['s']) && is_string($_GET['s']))) { (new C\SearchController())->page(); return; }
         if ($key === '') { (new \Ario\Controllers\HomeController())->index(); return; }
+        if (preg_match('#^blog/page/(\d+)$#', $key, $m)) { (int)$m[1] === 1 ? Http::redirect('/blog/', 301) : (new C\JournalController())->home((int)$m[1]); return; }
+        if (preg_match('#^cat/([a-z0-9\-]+)(?:/page/(\d+))?$#', $key, $m) && \Ario\Journal::topicBySlug($m[1])) { $pn = isset($m[2]) ? (int)$m[2] : 1; $pn === 1 && isset($m[2]) ? Http::redirect(\Ario\Journal::topicUrl($m[1]), 301) : (new C\JournalController())->topic($m[1], $pn); return; }
+        if (preg_match('#^author/([a-z0-9\-]+)$#', $key, $m) && \Ario\Journal::authorBySlug($m[1])) { (new C\JournalController())->author($m[1]); return; }
         if (preg_match('#^admin(/|$)#', $key)) { (new \Ario\Controllers\AdminController())->dispatch(substr($key, 5)); return; }
         switch ($key) {
             case 'robots.txt': (new C\SeoController())->robots(); return;
@@ -55,6 +58,11 @@ final class App
                 Http::json(['ok' => true] + \Ario\Backup::cron()); return;
             case 'compare': (new C\CompareController())->table(); return;
             case 'feedback': $method === 'POST' ? (new C\FeedbackController())->submit() : self::notFound(); return;
+            case 'blog': (new C\JournalController())->home(1); return;
+            case 'all-posts': (new C\JournalController())->home(1, true); return;
+            case 'blog/search': (new C\JournalController())->search(); return;
+            case 'blog/comment': $method === 'POST' ? (new C\JournalController())->comment() : self::notFound(); return;
+            case 'blog/newsletter': $method === 'POST' ? (new C\JournalController())->newsletter() : Http::redirect('/blog/#newsletter', 301); return;
         }
         if ($rd = DB::one('SELECT id, to_path, code FROM {p}redirects WHERE from_hash = ? AND enabled = 1', [Text::pathHash($path)])) { DB::exec('UPDATE {p}redirects SET hits = hits + 1 WHERE id = ?', [$rd['id']]); Http::redirect($rd['to_path'], (int)$rd['code']); }
         if (($cat = DB::one('SELECT * FROM {p}categories WHERE public_path IS NOT NULL AND public_path = ?', [$key])) ||
@@ -70,7 +78,6 @@ final class App
             $canon = (string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'article' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$a['id']]);
             (new C\ArticleController())->show($a, $canon ?: $link['path_raw']); return;
         }
-        if (in_array($key, ['blog', 'all-posts'], true)) { (new C\ArticleController())->archive(); return; }
         self::notFound();
     }
 

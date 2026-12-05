@@ -33,7 +33,7 @@ final class Links
             $v = rawurldecode($bm[1]);
             return (bool)DB::val('SELECT id FROM {p}brands WHERE filter_value = ? OR slug = ? OR name_fa = ? OR name_latin = ?', [$v, $v, $v, $v]);
         }
-        if (preg_match('#^/(assets|uploads|wp-content|admin|install|search|compare|feedback|service-request|product|brand|blog|all-posts|sitemap\.xml|robots\.txt)(/|$)#', $path)) return true;
+        if (preg_match('#^/(assets|uploads|wp-content|admin|install|search|compare|feedback|service-request|brand|blog|cat|author|all-posts|sitemap\.xml|robots\.txt)(/|$)#', $path) || preg_match('#^/product/?$#', $path)) return true;
         $k = self::known();
         return isset($k[Text::pathKey(preg_replace('#/{2,}#', '/', rawurldecode($path)))]) || isset($k[Text::pathKey(preg_replace('#/{2,}#', '/', $path))]);
     }

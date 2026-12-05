@@ -10,6 +10,13 @@ final class Seo
         return preg_match('#^https?://#', $path) ? $path : Http::baseUrl() . $path;
     }
 
+    /** نشانی مطلق تصویر برای متاتگ/اسکیما: فایل کپی‌شدهٔ uploads روی همین نصب → آدرس مطلق همین نصب؛ وگرنه آدرس اصلی (هرگز مسیر نسبی) */
+    public static function mediaAbs(string $u): string
+    {
+        if (preg_match('#^https?://(?:www\.)?([^/]+)(/wp-content/uploads/[^?\#]*)#i', $u, $m) && in_array(strtolower($m[1]), array_merge(['ario.co'], Base::hosts() ?: []), true) && is_file(ARIO_ROOT . rawurldecode($m[2]))) return Http::baseUrl() . $m[2];
+        return self::abs($u);
+    }
+
     /** canonical ذخیره‌شده از منبع؛ اگر به دامنهٔ خود سایت اشاره کند، به مسیر نسبی (با مسیر پایهٔ فعلی) تبدیل می‌شود */
     public static function canon(?string $stored, string $default): string
     {

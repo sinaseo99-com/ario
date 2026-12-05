@@ -481,6 +481,11 @@ class AdminController
     {
         if (Http::method() === 'POST') {
             $this->csrf(); $fid = (int)Http::post('id'); $act = Http::post('act');
+            if (Http::post('kind') === 'article') {
+                $map = ['approved' => 'approved', 'rejected' => 'rejected', 'hold' => 'hold'];
+                if (isset($map[$act])) DB::update('comments', ['status' => $map[$act]], "id = ? AND target_type = 'article'", [$fid]);
+                Auth::audit('comment.' . $act, 'comment', (string)$fid); \Ario\Cache::bump(); $this->flash('ذخیره شد.'); Http::redirect('/admin/feedback');
+            }
             if (in_array($act, ['published', 'rejected', 'pending'], true)) DB::update('feedback', ['status' => $act, 'answer' => trim(Http::post('answer')) ?: null, 'answered_at' => trim(Http::post('answer')) !== '' ? DB::now() : null], 'id = ?', [$fid]);
             Auth::audit('feedback.' . $act, 'feedback', (string)$fid); \Ario\Cache::bump();
             $this->flash('ذخیره شد.'); Http::redirect('/admin/feedback');
@@ -488,7 +493,12 @@ class AdminController
         $rows = DB::all('SELECT f.*, p.title FROM {p}feedback f JOIN {p}products p ON p.id = f.product_id ORDER BY (f.status = \'pending\') DESC, f.id DESC LIMIT 100');
         $t = '<table><thead><tr><th>محصول</th><th>نوع</th><th>متن</th><th>وضعیت و اقدام</th></tr></thead><tbody>';
         foreach ($rows as $r) $t .= '<tr><td>' . e($r['title']) . '</td><td>' . ($r['kind'] === 'review' ? 'دیدگاه' : 'پرسش') . ($r['rating'] ? ' · امتیاز ' . (int)$r['rating'] : '') . '</td><td>' . e($r['name'] ? $r['name'] . ': ' : '') . e($r['body']) . '</td><td><form method="post">' . $this->tok() . '<input type="hidden" name="id" value="' . $r['id'] . '"><textarea name="answer" rows="2" placeholder="پاسخ (برای پرسش)">' . e((string)$r['answer']) . '</textarea><select name="act"><option value="pending"' . ($r['status'] === 'pending' ? ' selected' : '') . '>در انتظار بازبینی</option><option value="published"' . ($r['status'] === 'published' ? ' selected' : '') . '>منتشر</option><option value="rejected"' . ($r['status'] === 'rejected' ? ' selected' : '') . '>رد</option></select> <button class="ghost">ثبت</button></form></td></tr>';
-        $this->page('دیدگاه و پرسش‌ها', $t . '</tbody></table>' . ($rows ? '' : '<p>دیدگاه یا پرسشی ثبت نشده است. فقط موارد «منتشر» در صفحه محصول و در شمارش/امتیاز می‌آیند.</p>'));
+        $ac = DB::all("SELECT c.*, a.title FROM {p}comments c JOIN {p}articles a ON a.id = c.target_id WHERE c.target_type = 'article' AND c.origin = 'site' ORDER BY (c.status = 'hold') DESC, c.id DESC LIMIT 100");
+        $t2 = '<h2>دیدگاه مقاله‌های مجله</h2><table><thead><tr><th>مقاله</th><th>دیدگاه</th><th>وضعیت و اقدام</th></tr></thead><tbody>';
+        foreach ($ac as $r) $t2 .= '<tr><td>' . e($r['title']) . '</td><td>' . e($r['author_name'] ? $r['author_name'] . ': ' : '') . e($r['body']) . ($r['rating'] ? ' · امتیاز ' . (int)$r['rating'] : '') . '</td><td><form method="post">' . $this->tok() . '<input type="hidden" name="kind" value="article"><input type="hidden" name="id" value="' . $r['id'] . '"><select name="act"><option value="hold"' . ($r['status'] === 'hold' ? ' selected' : '') . '>در انتظار بازبینی</option><option value="approved"' . ($r['status'] === 'approved' ? ' selected' : '') . '>منتشر</option><option value="rejected"' . ($r['status'] === 'rejected' ? ' selected' : '') . '>رد</option></select> <button class="ghost">ثبت</button></form></td></tr>';
+        $t2 .= '</tbody></table>' . ($ac ? '' : '<p>دیدگاهی برای مقاله‌ها ثبت نشده است. فقط موارد «منتشر» در صفحهٔ مقاله می‌آیند.</p>');
+        $nl = (int)DB::val('SELECT COUNT(*) FROM {p}newsletter');
+        $this->page('دیدگاه و پرسش‌ها', $t . '</tbody></table>' . ($rows ? '' : '<p>دیدگاه یا پرسشی ثبت نشده است. فقط موارد «منتشر» در صفحه محصول و در شمارش/امتیاز می‌آیند.</p>') . $t2 . '<p>درخواست‌های عضویت خبرنامه: ' . $nl . ' (در جدول newsletter ذخیره می‌شود؛ ارسال ایمیل در نسخهٔ آزمایشی خاموش است).</p>');
     }
 
     // ───────── صفحه‌های CMS (درباره، تماس، خدمات …) ─────────

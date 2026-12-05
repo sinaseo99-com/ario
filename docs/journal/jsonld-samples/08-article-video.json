@@ -1,0 +1,148 @@
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "logo": "https://ario.co/sina/assets/media/ario.png",
+   "telephone": "+982191009124",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "نشانی آزمایشی ۱۲۳",
+    "addressCountry": "IR"
+   },
+   "sameAs": [
+    "https://www.aparat.com/ariowood",
+    "https://www.linkedin.com/company/ario-machine-jam-industrial-group",
+    "https://www.youtube.com/channel/UCRNPlmDo4CQ2fvZulJ9f-NA",
+    "https://t.me/test_ario",
+    "https://www.instagram.com/ariowood/"
+   ],
+   "@id": "https://ario.co/sina/#organization"
+  },
+  {
+   "@type": "WebSite",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "inLanguage": "fa-IR",
+   "@id": "https://ario.co/sina/#website",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://ario.co/sina/narmafzar-cnc-choob/#webpage",
+   "url": "https://ario.co/sina/narmafzar-cnc-choob/",
+   "name": "آموزش نرم افزار سی ان سی CNC چوب",
+   "inLanguage": "fa-IR",
+   "isPartOf": {
+    "@id": "https://ario.co/sina/#website"
+   },
+   "description": "نرم افزار سی ان سی چوب یکی از ستون‌های اصلی ماشین آلات صنایع چوب است و سوال مرسوم در زمان خرید این است که چگونه اطلاعات از کامپیوتر به ماشین آلات منتقل و…",
+   "mainEntity": {
+    "@id": "https://ario.co/sina/narmafzar-cnc-choob/#article"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://ario.co/sina/wp-content/uploads/2022/04/WOODWOP-%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%D9%86%D8%B1%D9%85-%D8%A7%D9%81%D8%B2%D8%A7%D8%B1-%D8%B3%DB%8C-%D8%A7%D9%86-%D8%B3%DB%8C-CNC-%DA%86%D9%88%D8%A8-%D8%A8%D8%A7.jpg"
+   },
+   "breadcrumb": {
+    "@id": "https://ario.co/sina/narmafzar-cnc-choob/#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "آریو",
+     "item": "https://ario.co/sina/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "مجله آریو",
+     "item": "https://ario.co/sina/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "آموزش صنعت چوب",
+     "item": "https://ario.co/sina/cat/wood-industry-training/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "name": "آموزش نرم افزار سی ان سی CNC چوب",
+     "item": "https://ario.co/sina/narmafzar-cnc-choob/"
+    }
+   ],
+   "@id": "https://ario.co/sina/narmafzar-cnc-choob/#breadcrumb"
+  },
+  {
+   "@type": "Blog",
+   "@id": "https://ario.co/sina/blog/#blog",
+   "name": "مجله آریو",
+   "url": "https://ario.co/sina/blog/",
+   "inLanguage": "fa-IR",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "Person",
+   "@id": "https://ario.co/sina/author/osta-mortazavi/#author",
+   "name": "اوستا مرتضوی",
+   "url": "https://ario.co/sina/author/osta-mortazavi/"
+  },
+  {
+   "@type": "BlogPosting",
+   "@id": "https://ario.co/sina/narmafzar-cnc-choob/#article",
+   "headline": "آموزش نرم افزار سی ان سی CNC چوب",
+   "description": "نرم افزار سی ان سی چوب یکی از ستون‌های اصلی ماشین آلات صنایع چوب است و سوال مرسوم در زمان خرید این است که چگونه اطلاعات از کامپیوتر به ماشین آلات منتقل و…",
+   "url": "https://ario.co/sina/narmafzar-cnc-choob/",
+   "inLanguage": "fa-IR",
+   "mainEntityOfPage": {
+    "@id": "https://ario.co/sina/narmafzar-cnc-choob/#webpage"
+   },
+   "isPartOf": {
+    "@id": "https://ario.co/sina/blog/#blog"
+   },
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   },
+   "datePublished": "2022-04-22",
+   "dateModified": "2023-10-16",
+   "image": [
+    "https://ario.co/sina/wp-content/uploads/2022/04/WOODWOP-%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%D9%86%D8%B1%D9%85-%D8%A7%D9%81%D8%B2%D8%A7%D8%B1-%D8%B3%DB%8C-%D8%A7%D9%86-%D8%B3%DB%8C-CNC-%DA%86%D9%88%D8%A8-%D8%A8%D8%A7.jpg"
+   ],
+   "articleSection": [
+    "آموزش صنعت چوب"
+   ],
+   "author": {
+    "@type": "Person",
+    "@id": "https://ario.co/sina/author/osta-mortazavi/#author",
+    "name": "اوستا مرتضوی",
+    "url": "https://ario.co/sina/author/osta-mortazavi/"
+   }
+  },
+  {
+   "@type": "VideoObject",
+   "@id": "https://ario.co/sina/narmafzar-cnc-choob/#video",
+   "name": "آموزش نرم افزار سی ان سی CNC چوب",
+   "description": "نرم افزار سی ان سی چوب یکی از ستون‌های اصلی ماشین آلات صنایع چوب است و سوال مرسوم در زمان خرید این است که چگونه اطلاعات از کامپیوتر به ماشین آلات منتقل و…",
+   "thumbnailUrl": [
+    "https://ario.co/sina/wp-content/uploads/2022/04/WOODWOP-%D8%A2%D9%85%D9%88%D8%B2%D8%B4-%D9%86%D8%B1%D9%85-%D8%A7%D9%81%D8%B2%D8%A7%D8%B1-%D8%B3%DB%8C-%D8%A7%D9%86-%D8%B3%DB%8C-CNC-%DA%86%D9%88%D8%A8-%D8%A8%D8%A7.jpg"
+   ],
+   "uploadDate": "2022-04-22",
+   "embedUrl": "https://www.aparat.com/video/video/embed/videohash/Crzxy/vt/frame",
+   "inLanguage": "fa-IR",
+   "isPartOf": {
+    "@id": "https://ario.co/sina/narmafzar-cnc-choob/#webpage"
+   }
+  }
+ ]
+}

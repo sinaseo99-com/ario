@@ -1,0 +1,106 @@
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "logo": "https://ario.co/sina/assets/media/ario.png",
+   "telephone": "+982191009124",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "نشانی آزمایشی ۱۲۳",
+    "addressCountry": "IR"
+   },
+   "sameAs": [
+    "https://www.aparat.com/ariowood",
+    "https://www.linkedin.com/company/ario-machine-jam-industrial-group",
+    "https://www.youtube.com/channel/UCRNPlmDo4CQ2fvZulJ9f-NA",
+    "https://t.me/test_ario",
+    "https://www.instagram.com/ariowood/"
+   ],
+   "@id": "https://ario.co/sina/#organization"
+  },
+  {
+   "@type": "WebSite",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "inLanguage": "fa-IR",
+   "@id": "https://ario.co/sina/#website",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "SearchResultsPage",
+   "@id": "https://ario.co/sina/blog/search/?q=%DA%86%D8%B3%D8%A8#webpage",
+   "url": "https://ario.co/sina/blog/search/?q=%DA%86%D8%B3%D8%A8",
+   "name": "جست‌وجوی «چسب»",
+   "inLanguage": "fa-IR",
+   "isPartOf": {
+    "@id": "https://ario.co/sina/#website"
+   },
+   "description": "نتیجه جست‌وجوی «چسب» در مقاله‌های مجله آریو.",
+   "mainEntity": {
+    "@id": "https://ario.co/sina/blog/search/?q=%DA%86%D8%B3%D8%A8#itemlist"
+   },
+   "breadcrumb": {
+    "@id": "https://ario.co/sina/blog/search/?q=%DA%86%D8%B3%D8%A8#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "آریو",
+     "item": "https://ario.co/sina/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "مجله آریو",
+     "item": "https://ario.co/sina/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "جست‌وجوی مقالات",
+     "item": "https://ario.co/sina/blog/search/"
+    }
+   ],
+   "@id": "https://ario.co/sina/blog/search/?q=%DA%86%D8%B3%D8%A8#breadcrumb"
+  },
+  {
+   "@type": "ItemList",
+   "@id": "https://ario.co/sina/blog/search/?q=%DA%86%D8%B3%D8%A8#itemlist",
+   "name": "نتایج جست‌وجو",
+   "itemListOrder": "https://schema.org/ItemListOrderDescending",
+   "numberOfItems": 12,
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "url": "https://ario.co/sina/%DA%86%D8%B3%D8%A8-%D8%B5%D9%86%D8%B9%D8%AA%DB%8C-%DA%86%DB%8C%D8%B3%D8%AA-%D8%A7%D9%86%D9%88%D8%A7%D8%B9-%D9%88-%DA%A9%D8%A7%D8%B1%D8%A8%D8%B1%D8%AF%D9%87%D8%A7%DB%8C-%D8%A2%D9%86/",
+     "name": "چسب صنعتی چیست؟ انواع و کاربردهای آن"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "url": "https://ario.co/sina/%DA%86%D8%B3%D8%A8-%D9%86%D8%AC%D8%A7%D8%B1%DB%8C-%DA%86%DB%8C%D8%B3%D8%AA-%DA%86%DA%AF%D9%88%D9%86%D9%87-%D9%85%DB%8C%D8%AA%D9%88%D8%A7%D9%86-%DA%86%D8%B3%D8%A8-%D9%85%D9%86%D8%A7/",
+     "name": "چسب نجاری چیست؟ آشنایی با انواع چسب چوب"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "url": "https://ario.co/sina/%D8%A8%D8%B1%D8%B1%D8%B3%DB%8C-%D9%85%D8%B2%D8%A7%DB%8C%D8%A7-%D9%88-%D9%85%D8%B9%D8%A7%DB%8C%D8%A8-%D8%A7%D9%86%D9%88%D8%A7%D8%B9-%DA%86%D8%B3%D8%A8%D9%87%D8%A7%DB%8C-%D9%85%D9%88%D8%B1/",
+     "name": "بررسی مزایا و معایب انواع چسب‌های مورد استفاده در نجاری​"
+    },
+    {
+     "…": "سایر آیتم‌ها برای کوتاه‌شدن نمونه حذف شد"
+    }
+   ]
+  }
+ ]
+}

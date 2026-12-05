@@ -1,0 +1,162 @@
+published in DB: 235
+— خانه و صفحه‌بندی
+  OK  blog/ 200
+  OK  صفحه ۱: ۹ کارت آرشیو
+  OK  ترتیب ۹ کارت = DB (تاریخ نزولی، سپس شناسه نزولی)
+  OK  صفحه 2: 12 کارت از offset 9
+  OK  صفحه 3: 12 کارت از offset 21
+  OK  صفحه 20: 10 کارت از offset 225
+  OK  مجموع صفحه‌ها 235 = 235 بدون تکرار/افتادگی
+  OK  صفحه 21 → 404 واقعی
+  OK  page/1 → 301 به /blog/
+  OK  page/0 → 404
+  OK  /all-posts/ با canonical /blog/
+— موضوع‌ها
+  OK  wood-industry-training: 96 نوشته، صفحه ۱ = 12 کارت مطابق DB
+  OK  wood-industry-training: صفحه ۲ مستقل با canonical خودش
+  OK  wood-industry-training: شمارش نمایشی 96
+  OK  woodworking-machinery: 37 نوشته، صفحه ۱ = 12 کارت مطابق DB
+  OK  woodworking-machinery: صفحه ۲ مستقل با canonical خودش
+  OK  woodworking-machinery: شمارش نمایشی 37
+  OK  wood-industry-news: 36 نوشته، صفحه ۱ = 12 کارت مطابق DB
+  OK  wood-industry-news: صفحه ۲ مستقل با canonical خودش
+  OK  wood-industry-news: شمارش نمایشی 36
+  OK  buying-guide: 22 نوشته، صفحه ۱ = 12 کارت مطابق DB
+  OK  buying-guide: صفحه ۲ مستقل با canonical خودش
+  OK  buying-guide: شمارش نمایشی 22
+  OK  review-wood-industry: 23 نوشته، صفحه ۱ = 12 کارت مطابق DB
+  OK  review-wood-industry: صفحه ۲ مستقل با canonical خودش
+  OK  review-wood-industry: شمارش نمایشی 23
+  OK  tools-adhesives-parts: 20 نوشته، صفحه ۱ = 12 کارت مطابق DB
+  OK  tools-adhesives-parts: صفحه ۲ مستقل با canonical خودش
+  OK  tools-adhesives-parts: شمارش نمایشی 20
+  OK  wood-industry-brands: 2 نوشته، صفحه ۱ = 2 کارت مطابق DB
+  OK  wood-industry-brands: شمارش نمایشی 2
+  OK  video: 8 نوشته، صفحه ۱ = 8 کارت مطابق DB
+  OK  video: شمارش نمایشی 8
+  OK  دستهٔ آموزش صفحهٔ ۹۹ → 404
+— نویسنده‌ها
+  OK  ario: 123 مقاله (DB=123)
+  OK  ario: لینک‌های یکتا=123؛ جمع قفسه‌ها=124 (مقالهٔ چنددسته‌ای فقط یک‌بار در مجموع)
+  OK  osta-mortazavi: 105 مقاله (DB=105)
+  OK  osta-mortazavi: لینک‌های یکتا=105؛ جمع قفسه‌ها=113 (مقالهٔ چنددسته‌ای فقط یک‌بار در مجموع)
+  OK  farshid-fallah: 5 مقاله (DB=5)
+  OK  farshid-fallah: لینک‌های یکتا=5؛ جمع قفسه‌ها=5 (مقالهٔ چنددسته‌ای فقط یک‌بار در مجموع)
+  OK  mehdi-mohebi: 1 مقاله (DB=1)
+  OK  mehdi-mohebi: لینک‌های یکتا=1؛ جمع قفسه‌ها=1 (مقالهٔ چنددسته‌ای فقط یک‌بار در مجموع)
+  OK  editor: 1 مقاله (DB=1)
+  OK  editor: لینک‌های یکتا=1؛ جمع قفسه‌ها=1 (مقالهٔ چنددسته‌ای فقط یک‌بار در مجموع)
+  OK  تیم: لینک سازمانی با برچسب و عکس
+  OK  اوستا: نشان نام بدون لینک شخصی
+  OK  نشانی قدیمی /author/ariowood/ → 301
+— جست‌وجو
+  OK  «چسب»: 12 نتیجه در صفحهٔ ۱ + noindex
+  OK  ي/ی یکسان
+  OK  جست‌وجوی لاتین بدون حساسیت به حروف
+  OK  ارقام فارسی = لاتین
+  OK  نیم‌فاصله/فاصله یکسان
+  OK  فیلتر موضوع
+  OK  همهٔ نتایج فیلتر داخل موضوع‌اند
+  OK  نتیجهٔ خالی با پیام
+  OK  جست‌وجوی بدون عبارت
+  OK  «دورکن» نتیجه دارد
+  OK  نتیجه‌ها: ۱۳۳ نتیجه برای «چسب»
+  OK  صفحهٔ ۲ جست‌وجو با حفظ عبارت
+  OK  صفحهٔ خارج از محدودهٔ جست‌وجو → 404
+  OK  پیش‌نویس‌ها در نتایج نیستند
+  OK  نتایج فقط منتشرشده‌اند
+— اسکیما
+  OK  خانه: یک اسکریپت JSON-LD
+  OK  خانه: @idها یکتا
+  OK  خانه: ItemList ۹ کارت از ۱
+  OK  خانه: CollectionPage.mainEntity → ItemList
+  OK  خانه صفحه ۲: position از ۱۰، ۱۲ مورد
+  OK  دسته صفحه ۲: position از ۱۳
+  OK  دسته: about=Thing
+  OK  BreadcrumbList: از ۱ و URL مطلق
+  OK  جست‌وجو: SearchResultsPage بدون SearchAction
+  OK  جست‌وجو: ItemList فقط نتایج نمایش‌داده‌شده
+  OK  نویسنده تیمی: ProfilePage→Organization با sameAs/image
+  OK  نویسنده شخصی بدون عکس/لینک تأییدنشده: بدون image/sameAs
+  OK  مقاله: WebPage↔BlogPosting
+  OK  BlogPosting: فیلدهای ضروری
+  OK  تاریخ‌های ISO واقعی
+  OK  تصویر مقاله، نه تصویر پیش‌فرض
+  OK  author @id مقاله = mainEntity پروفایل
+  OK  بدون Product/Offer/Review/AggregateRating/FAQPage
+  OK  متاهای canonical/og
+  OK  مقالهٔ ویدئویی: VideoObject با embedUrl/uploadDate
+  OK  مقالهٔ با بدنهٔ خالی: noindex
+— دیدگاه و خبرنامه
+  OK  CSRF نامعتبر رد می‌شود
+  OK  متن کوتاه رد می‌شود
+  OK  لینک در متن رد می‌شود
+  OK  دیدگاه بدون نام/امتیاز ثبت می‌شود
+  OK  ارسال تکراری ثبت دوباره نمی‌شود
+  OK  وضعیت: در انتظار تأیید
+  OK  دیدگاه تأییدنشده عمومی نیست
+  OK  honeypot چیزی ثبت نمی‌کند
+  OK  پس از تأیید: در صفحه و اسکیما (فقط تأییدشده)
+  OK  پربحث‌ترین از دیدگاه تأییدشده
+  OK  خبرنامه: ثبت و بازگشت
+  OK  خبرنامه: ایمیل نامعتبر رد
+— حالت تولید (robots_index=1 موقتاً) و نقشهٔ سایت
+  OK  تولید /blog/: robots=index,follow
+  OK  تولید /blog/page/2/: robots=index,follow
+  OK  تولید /cat/wood-industry-training/: robots=index,follow
+  OK  تولید /cat/wood-industry-training/page/2/: robots=index,follow
+  OK  تولید /author/ario/: robots=index,follow
+  OK  تولید /blog/search/?q=%DA%86%D8%B3%D8%A8: robots=noindex,follow
+  OK  تولید /blog/search/: robots=noindex,follow
+  OK  تولید: مقاله index
+  OK  تولید: مقاله با ?comment=sent → noindex
+  OK  نقشه: 499 آدرس، بدون جست‌وجو/کوئری/صفحه‌بندی
+  OK  نقشه: خانهٔ مجله، موضوع و نویسنده
+  OK  نقشه: lastmod فقط تاریخ واقعی
+  OK  نقشه: مقالهٔ بدنه‌خالی نیست
+  OK  آزمایشی /sina: meta و هدر X-Robots-Tag روی noindex
+— مرورگر
+  OK  390px home: بدون اسکرول افقی صفحه
+  OK  390px home2: بدون اسکرول افقی صفحه
+  OK  390px category: بدون اسکرول افقی صفحه
+  OK  390px author: بدون اسکرول افقی صفحه
+  OK  390px authorP: بدون اسکرول افقی صفحه
+  OK  390px search: بدون اسکرول افقی صفحه
+  OK  390px empty: بدون اسکرول افقی صفحه
+  OK  390px مقاله: بدون اسکرول افقی
+  OK  390px: بدون خطای JS ()
+  OK  768px home: بدون اسکرول افقی صفحه
+  OK  768px home2: بدون اسکرول افقی صفحه
+  OK  768px category: بدون اسکرول افقی صفحه
+  OK  768px author: بدون اسکرول افقی صفحه
+  OK  768px authorP: بدون اسکرول افقی صفحه
+  OK  768px search: بدون اسکرول افقی صفحه
+  OK  768px empty: بدون اسکرول افقی صفحه
+  OK  768px مقاله: بدون اسکرول افقی
+  OK  768px: بدون خطای JS ()
+  OK  1440px home: بدون اسکرول افقی صفحه
+  OK  1440px home2: بدون اسکرول افقی صفحه
+  OK  1440px category: بدون اسکرول افقی صفحه
+  OK  1440px author: بدون اسکرول افقی صفحه
+  OK  1440px authorP: بدون اسکرول افقی صفحه
+  OK  1440px search: بدون اسکرول افقی صفحه
+  OK  1440px empty: بدون اسکرول افقی صفحه
+  OK  1440px مقاله: بدون اسکرول افقی
+  OK  ستون کناری sticky و بدون اسکرول داخلی
+  OK  وسط متن: ستون کناری روی صفحه می‌ماند (top=-1183)
+  OK  انتهای متن: ستون کناری با پایان بدنه آزاد می‌شود و از آن جلوتر نمی‌رود (rail=8417، grid=8417، body=8405)
+  OK  فهرست مطالب: بخش جاری علامت می‌خورد
+  OK  فوکوس صفحه‌کلید (outline: solid)
+  OK  1440px: بدون خطای JS ()
+  OK  reduced-motion: بخش‌ها بدون انیمیشن و کاملاً دیده می‌شوند
+  OK  بدون JS = با JS (/blog/) · 29 کارت
+  OK  بدون JS = با JS (/blog/page/2/) · 12 کارت
+  OK  بدون JS = با JS (/cat/wood-industry-training/) · 28 کارت
+  OK  بدون JS = با JS (/author/ario/) · 124 کارت
+  OK  بدون JS = با JS (/author/osta-mortazavi/) · 113 کارت
+  OK  بدون JS = با JS (/blog/search/?q=%DA%86%D8%B3%D8%A8) · 12 کارت
+  OK  بدون JS = با JS (/blog/search/?q=%D8%B2%D8%B2%D8%B2%D9%82%D9%82%D9%82) · 0 کارت
+  OK  مقاله بدون JS: متن، فهرست و فرم دیدگاه حاضرند
+  OK  فرم دیدگاه بدون JS: ثبت و پیام
+
+نتیجه: 151 موفق، 0 ناموفق

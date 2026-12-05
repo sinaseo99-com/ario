@@ -1,0 +1,126 @@
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "logo": "https://ario.co/sina/assets/media/ario.png",
+   "telephone": "+982191009124",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "نشانی آزمایشی ۱۲۳",
+    "addressCountry": "IR"
+   },
+   "sameAs": [
+    "https://www.aparat.com/ariowood",
+    "https://www.linkedin.com/company/ario-machine-jam-industrial-group",
+    "https://www.youtube.com/channel/UCRNPlmDo4CQ2fvZulJ9f-NA",
+    "https://t.me/test_ario",
+    "https://www.instagram.com/ariowood/"
+   ],
+   "@id": "https://ario.co/sina/#organization"
+  },
+  {
+   "@type": "WebSite",
+   "name": "گروه صنعتی آریو",
+   "url": "https://ario.co/sina/",
+   "inLanguage": "fa-IR",
+   "@id": "https://ario.co/sina/#website",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "CollectionPage",
+   "@id": "https://ario.co/sina/cat/wood-industry-training/page/2/#webpage",
+   "url": "https://ario.co/sina/cat/wood-industry-training/page/2/",
+   "name": "آموزش صنعت چوب، صفحه ۲",
+   "inLanguage": "fa-IR",
+   "isPartOf": {
+    "@id": "https://ario.co/sina/#website"
+   },
+   "description": "صفحه ۲ از ۸ مقاله‌های آموزش صنعت چوب در مجله آریو.",
+   "about": {
+    "@type": "Thing",
+    "name": "آموزش صنعت چوب"
+   },
+   "mainEntity": {
+    "@id": "https://ario.co/sina/cat/wood-industry-training/page/2/#itemlist"
+   },
+   "breadcrumb": {
+    "@id": "https://ario.co/sina/cat/wood-industry-training/page/2/#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "آریو",
+     "item": "https://ario.co/sina/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "مجله آریو",
+     "item": "https://ario.co/sina/blog/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "آموزش صنعت چوب",
+     "item": "https://ario.co/sina/cat/wood-industry-training/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 4,
+     "name": "صفحه ۲",
+     "item": "https://ario.co/sina/cat/wood-industry-training/page/2/"
+    }
+   ],
+   "@id": "https://ario.co/sina/cat/wood-industry-training/page/2/#breadcrumb"
+  },
+  {
+   "@type": "Blog",
+   "@id": "https://ario.co/sina/blog/#blog",
+   "name": "مجله آریو",
+   "url": "https://ario.co/sina/blog/",
+   "inLanguage": "fa-IR",
+   "publisher": {
+    "@id": "https://ario.co/sina/#organization"
+   }
+  },
+  {
+   "@type": "ItemList",
+   "@id": "https://ario.co/sina/cat/wood-industry-training/page/2/#itemlist",
+   "name": "آموزش صنعت چوب، صفحه ۲",
+   "itemListOrder": "https://schema.org/ItemListOrderDescending",
+   "numberOfItems": 12,
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 13,
+     "url": "https://ario.co/sina/%D9%86%DA%A9%D8%A7%D8%AA-%DA%A9%D9%84%DB%8C%D8%AF%DB%8C-%D8%AF%D8%B1-%D8%A7%D8%B3%D8%AA%D9%81%D8%A7%D8%AF%D9%87-%D8%A7%D8%B2-%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%D8%A7%D9%84%DB%8C%D8%AA-%D8%B2%D9%86/",
+     "name": "نکات کلیدی در استفاده از دستگاه الیت زن برای اتصالات دقیق​"
+    },
+    {
+     "@type": "ListItem",
+     "position": 14,
+     "url": "https://ario.co/sina/%D8%B1%D8%A7%D9%87%D9%86%D9%85%D8%A7%DB%8C-%D8%A7%D8%B3%D8%AA%D9%81%D8%A7%D8%AF%D9%87-%D8%A7%D8%B2-%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%DA%A9%D9%85-%DA%A9%D9%86-%D9%86%D8%AC%D8%A7%D8%B1%DB%8C-%D8%A8/",
+     "name": "راهنمای استفاده از دستگاه کم کن نجاری برای کاهش ضخامت​"
+    },
+    {
+     "@type": "ListItem",
+     "position": 15,
+     "url": "https://ario.co/sina/%DA%86%DA%AF%D9%88%D9%86%D9%87-%D8%A7%D8%B2-%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%D9%BE%D9%86%D8%AC%DA%A9%D8%A7%D8%B1%D9%87-%D9%86%D8%AC%D8%A7%D8%B1%DB%8C-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%A7/",
+     "name": "چگونه از دستگاه پنج‌کاره نجاری برای افزایش بهره‌وری استفاده کنیم؟​"
+    },
+    {
+     "…": "سایر آیتم‌ها برای کوتاه‌شدن نمونه حذف شد"
+    }
+   ]
+  }
+ ]
+}

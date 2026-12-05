@@ -1,0 +1,154 @@
+/* Journal masthead and navigation */
+.zjournal {--page-navy:#192f50;--page-blue:#205ba4;--page-rule:#d5e0ee;--page-muted:#4b617c;--page-pale:#eff5fd}
+.zjournal .edition-mast {display:flex;align-items:center;justify-content:space-between;gap:24px;padding:clamp(20px,3vw,40px) 0;border-block:1px solid var(--page-rule)}
+.edition-title {border-inline-start:5px solid var(--page-blue);padding-inline-start:18px}
+.edition-title :is(h1,.zsite-title){margin:0;color:var(--page-navy);font-size:clamp(1.7rem,3vw,2.7rem);line-height:1.55}
+.zjournal .edition-mast .journal-search {width:min(46%,485px);margin:0}
+.edition-mast .journal-search label {font-size:.8rem;color:var(--page-muted)}
+.zjournal .mag-crumb {font-size:.79rem;line-height:1.75;color:var(--page-muted)}
+.zjournal .mag-topics {gap:8px;margin-block:24px}
+.zjournal .mag-topics a {font-size:.87rem;border-radius:20px;padding:8px 15px}
+.zjournal .mag-topics a[aria-current],.zjournal .mag-pager a[aria-current]{background:var(--page-navy)}
+/* Front-page feature */
+.zjournal .zhome {gap:18px;margin-block:26px 36px}
+.zjournal .zlead {min-height:clamp(370px,33vw,470px);align-items:end;border-radius:20px;overflow:hidden;background:var(--page-navy)}
+.zjournal .zlead>img {width:100%;height:100%;inset:0;border-radius:0;z-index:0}
+.zjournal .zlead>a {position:relative;display:grid;align-content:end;align-self:stretch;width:100%;padding:clamp(18px,3vw,38px);border:0;border-radius:0;background:linear-gradient(0deg,#101f39 0%,rgba(16,31,57,.95) 24%,rgba(16,31,57,.72) 48%,transparent 86%);box-shadow:none}
+.zjournal .zlead h2 {max-width:31ch;color:white;margin:.4em 0;font-size:clamp(1.45rem,2.35vw,2.25rem);line-height:1.55}
+.zjournal .zlead :is(p,small,b){color:#f1f5ff}
+.zjournal .zlead p {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:57ch}
+.zjournal .zlead .zi {filter:brightness(0) invert(1)}
+.zjournal .zstack {gap:16px;grid-template-rows:1fr 1fr}
+.zjournal :is(.zlearn,.zletter) {display:grid;align-content:center;justify-items:start;border-radius:18px;padding:clamp(18px,2.2vw,30px)}
+.zjournal .zletter {border:1px solid var(--page-rule);background:#f3f7fd}
+.zjournal .zlearn h2,.zjournal .zletter h2 {font-size:1.16rem}
+.zjournal .zlearn b,.zjournal .zletter a {color:var(--page-blue);border-radius:8px}
+.zjournal .zs {padding-block:clamp(24px,3.8vw,48px)}
+.zjournal .zs:nth-of-type(even){background:transparent;box-shadow:none;clip-path:none}
+.zjournal .zs-head {align-items:center;border-bottom:1px solid var(--page-rule);margin-bottom:20px;padding-bottom:13px}
+.zjournal .zs-head h2 {font-size:clamp(1.15rem,1.8vw,1.65rem);gap:10px}
+.zjournal .zs-head h2 .zi,.zjournal .story-rail h2 img {width:30px;height:30px;padding:6px;border-radius:9px;background:#dce9fa;box-sizing:border-box;filter:none}
+.zjournal .magazine .ztile {border-radius:18px}
+.zjournal .magazine .ztile>div {padding:20px clamp(16px,2vw,28px);gap:6px}
+.zjournal .magazine .ztile::after {background:linear-gradient(0deg,#10213b 0%,rgba(16,33,59,.94) 15%,rgba(16,33,59,.78) 27%,transparent 62%)}
+.zjournal .mag-feed .mag-card-copy {flex:1;align-content:start;padding:clamp(16px,1.7vw,22px);gap:7px}
+.zjournal .mag-card-copy h3 {color:var(--page-navy);font-size:1.09rem;line-height:1.7}
+.zjournal .mag-card-copy p {color:var(--page-muted)}
+.zjournal .mag-card-copy small {font-size:.79rem}
+.zjournal .mag-routes {border-top:1px solid var(--page-rule);padding-top:24px}
+.zjournal .mag-paths a,.zjournal .mag-notes {border:1px solid var(--page-rule);border-radius:14px;background:#f4f8fe}
+.zjournal .mag-pager a {width:auto;min-width:40px;min-height:40px;border-radius:9px}
+/* Reading column */
+.zjournal .ztitle {padding-block:clamp(14px,2vw,28px);border-block:1px solid var(--page-rule);line-height:1.55;font-size:clamp(1.6rem,2.9vw,2.65rem)}
+.zjournal .pub-intro .mag-byline {gap:8px 18px;font-size:.81rem;color:var(--page-muted)}
+.zjournal .pub-intro .story-summary {padding:clamp(16px,2vw,26px);border:1px solid #cdddf2;border-inline-start:4px solid var(--page-blue);background:#f1f6fd;border-radius:12px}
+.zjournal .pub-intro .zdeck {color:#273e59;line-height:1.95}
+.zjournal .pub-intro>img {border-radius:16px}
+.zjournal .reader-body {margin-top:24px;color:#293d55}
+.zjournal .reader-body p {line-height:2.08}
+.zjournal .reader-body h2 {margin-block:2em .75em;padding-block-start:.8em;border-block-start:1px solid var(--page-rule);line-height:1.65;color:var(--page-navy);font-size:clamp(1.22rem,1.8vw,1.6rem)}
+.zjournal .reader-body h3 {margin-block:1.55em .5em;color:var(--page-navy)}
+.zjournal .reader-body a {color:#174f98;font-weight:650}
+.zjournal .story-rail :is(.zw,.mag-side,.contents) {border:1px solid var(--page-rule);background:white;border-radius:15px}
+.zjournal .story-rail .contents {background:var(--page-pale)}
+.zjournal .story-rail :is(h2,summary) {color:var(--page-navy);line-height:1.6}
+.zjournal .story-rail nav a {border-radius:8px}
+.zjournal .story-rail .rail-story:hover {background:#f4f8ff}
+.zjournal .zauthor {border:1px solid var(--page-rule);background:#f7faff}
+.zjournal .mag-more {border-block-start:1px solid var(--page-rule);padding-top:22px}
+.zjournal :is(a,button,input,summary):focus-visible {outline:3px solid #2465b4;outline-offset:3px}
+@media(max-width:700px){
+ .zjournal .edition-mast {display:grid;gap:14px}
+ .zjournal .edition-mast .journal-search {width:100%}
+ .zjournal .zlead {min-height:350px}
+ .zjournal .zstack {grid-template-rows:auto auto}
+ .zjournal .ztitle {margin-bottom:18px}
+}
+
+.zjournal .edition-mast {padding-block:clamp(14px,2vw,24px)}
+.edition-mast .journal-search label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.zjournal .edition-mast .journal-search>div {display:flex;align-items:center;min-height:48px;gap:8px;padding:4px 12px 4px 4px;border-radius:12px;background:white;border-color:#becfe4}
+.edition-mast .journal-search input {min-height:0;height:38px;margin:0;padding:4px;font-size:.94rem;box-shadow:none}
+.edition-mast .journal-search button {height:38px;padding:0 16px;font-size:.87rem;font-weight:650;background:#1a3b65}
+.edition-mast .journal-search input::placeholder {color:#576c83;opacity:1}
+.zjournal .magazine>.mag-topics {margin:16px 0 0;padding-top:18px;border-top:1px solid var(--page-rule)}
+.zjournal .story-rail>.journal-catalog-banner {position:relative;display:grid;align-items:end;isolation:isolate;overflow:hidden;min-height:175px;background:#172e50;color:white;border:0;border-radius:15px;padding:18px}
+.journal-catalog-banner>img,.journal-catalog-banner::before {position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover}
+.journal-catalog-banner::before {content:"";z-index:-1;background:linear-gradient(0deg,#102440 1%,rgba(16,36,64,.91) 27%,rgba(16,36,64,.08) 94%)}
+.journal-catalog-banner span {display:grid;gap:6px}
+.journal-catalog-banner strong {color:#fff;font-size:1.18rem;line-height:1.55}
+.journal-catalog-banner small {display:flex;align-items:center;gap:8px;color:#e5efff}
+.journal-catalog-banner small img {width:17px;height:17px;filter:brightness(0) invert(1)}
+.zjournal .mag-notes details>summary {display:flex;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;list-style:none;padding-block:14px}
+.zjournal .mag-notes summary::-webkit-details-marker {display:none}
+.zjournal .mag-notes summary::after {content:"";display:block;width:26px;height:26px;flex:none;border-radius:50%;background:linear-gradient(var(--page-blue),var(--page-blue)) center/11px 2px no-repeat,linear-gradient(var(--page-blue),var(--page-blue)) center/2px 11px no-repeat,#e1edfc}
+.zjournal .mag-notes details[open]>summary::after {background:linear-gradient(var(--page-blue),var(--page-blue)) center/11px 2px no-repeat,#e1edfc}
+@media(max-width:850px){.story-rail>.journal-catalog-banner{order:4}}
+@media(prefers-reduced-motion:no-preference){
+ .journal-enter {animation:journal-enter .46s cubic-bezier(.2,.72,.24,1) both}
+ @keyframes journal-enter {from{opacity:.55;transform:translateY(10px)}to{opacity:1;transform:none}}
+ .journal-catalog-banner>img,.zlead>img {transition:transform .45s ease}
+ .journal-catalog-banner:hover>img,.zlead:hover>img {transform:scale(1.025)}
+ .zjournal :is(.mag-card,.zs-head a,.mag-pager a,.zletter a) {transition:box-shadow .22s ease,border-color .22s ease,background-color .22s ease}
+ .zjournal .mag-card:hover {border-color:#91adcf;box-shadow:0 8px 20px #173a6414}
+ .zjournal .mag-notes details[open]>p {animation:journal-enter .22s ease-out}
+}
+
+/* Editorial covers, using the lead image of each issue. */
+.zjournal .edition-mast.category-cover {
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  position:relative;isolation:isolate;overflow:hidden;padding:0;gap:0;
+  background:#142c4f;color:white;border:0;border-radius:22px;
+}
+.category-copy {padding:clamp(22px,3.8vw,52px);align-self:center;min-width:0}
+.category-cover .edition-title {border:0;padding:0}
+.category-cover .edition-title h1 {color:white;font-size:clamp(1.75rem,3.35vw,3rem);line-height:1.45}
+.category-count {display:inline-flex;align-items:center;gap:8px;margin:9px 0 17px;color:#deebff;font-size:.88rem}
+.category-count::before {content:"";width:20px;height:2px;background:#88b9fc}
+.zjournal .category-copy .journal-search {width:100%;max-width:390px}
+.category-cover .category-photo {width:100%;height:100%;min-height:235px;max-height:330px;object-fit:cover}
+.category-cover::after {content:"";pointer-events:none;position:absolute;inset-block:0;right:51.9%;width:11%;background:linear-gradient(to left,#142c4f,transparent)}
+.category-cover .category-count:is(:hover,:focus-visible) {color:white}
+.zjournal .zhome {grid-template-columns:minmax(0,1.85fr) minmax(245px,1fr)}
+.zjournal .zlead {min-height:clamp(400px,35vw,495px);border-radius:22px}
+.zjournal .zlead>a {padding:clamp(22px,3.4vw,48px)}
+.zjournal .zlead h2 {max-width:25ch;font-size:clamp(1.55rem,2.7vw,2.65rem);line-height:1.47}
+.zjournal .zstack {grid-template-rows:1fr 1fr}
+.zjournal .zstack .zletter {position:relative;background:#f0f5ff;border:1px solid #d5e0f0}
+.zjournal .zletter h2,.zjournal .zlearn h2 {font-size:clamp(1.12rem,1.7vw,1.52rem);line-height:1.55}
+.zjournal .zlearn {position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(112deg,#123660,#204f92)}
+.zlearn::after {content:"";position:absolute;z-index:-1;width:180px;height:180px;left:-88px;bottom:-92px;border:1px solid #ffffff36;border-radius:50%;box-shadow:0 0 0 21px #ffffff08,0 0 0 45px #ffffff08,0 0 0 70px #ffffff08}
+.zjournal .zlearn b {background:#fff;color:#163e73}
+.zjournal .zs-head {align-items:baseline;margin-bottom:clamp(15px,2vw,24px)}
+.zjournal .zs-head h2 {align-items:center;line-height:1.5}
+.zjournal .zs-head a {font-weight:650;color:#214f87;background:#eef4fc;white-space:nowrap}
+.zjournal .mag-card-copy small:first-child {color:#26548b;font-weight:650}
+.zjournal .mag-feed .mag-card-copy small:last-child {margin-top:auto;padding-top:6px;color:#506078}
+.zjournal .mag-feed .mag-card-copy {display:flex;flex-direction:column;align-items:start}
+.zjournal .mag-more .mag-thumb {width:100%;aspect-ratio:1.85;min-height:0}
+.zjournal .mag-more .mag-thumb .mag-real {object-fit:cover}
+.zjournal .mag-more .mag-card-copy {padding:16px}
+.zjournal .ztitle {border-block-start:0;border-block-end:1px solid #cdd9e9;position:relative;padding:10px 0 22px;letter-spacing:normal}
+.zjournal .ztitle::after {content:"";position:absolute;inset-inline-start:0;bottom:-1px;width:62px;height:3px;border-radius:3px;background:#2765a9}
+.zjournal .pub-intro .story-summary {background:linear-gradient(105deg,#fafcff,#eff5fe);padding:clamp(16px,2.2vw,28px)}
+.zjournal .story-summary strong {display:flex;align-items:center;gap:8px;font-size:.93rem}
+.story-summary strong::before {content:"";width:18px;height:18px;background:url("/assets/media/action-document.svg") center/contain no-repeat}
+.zjournal .story-summary .zdeck {margin-top:7px}
+.zjournal .reader-body h2 {border:0;border-inline-start:4px solid #427bbb;padding:.1em .68em;line-height:1.6;margin-block:1.9em .8em}
+.zjournal .reader-body>p {font-size:clamp(1rem,1.14vw,1.12rem);line-height:2.08}
+.zjournal .reader-body>img {display:block;max-width:100%;height:auto;margin:22px auto;border-radius:13px}
+.zjournal .reader-body .pub-links a:focus-visible {outline-color:#2865b0}
+.zjournal .zpicker {border-radius:19px;border:1px solid #cddbeb;padding:clamp(21px,3vw,32px);width:min(92vw,480px);box-shadow:0 24px 80px #10274638}
+.zjournal .zpicker h2 {color:#172e50;font-size:1.55rem;margin:0 0 20px}
+.zjournal .zpicker form:first-child button {display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#edf3fb;color:#213e65;font-size:1.25rem}
+.zjournal .zquery :is(input,select) {width:100%;background:#f8faff;border-color:#c5d5e9}
+.zjournal .zquery label {color:#314d6c;font-size:.91rem}
+.zjournal .zquery button {border:0;margin-top:8px;min-height:44px;background:#1a3b65}
+@media(max-width:700px){
+ .zjournal .edition-mast.category-cover {grid-template-columns:1fr;border-radius:16px}
+ .category-cover .category-photo {grid-row:1;height:clamp(130px,35vw,200px);min-height:0}
+ .category-cover::after {display:none}
+ .category-copy {padding:20px}
+ .zjournal .zhome {grid-template-columns:1fr}
+ .zjournal .zlead {min-height:340px}
+}
