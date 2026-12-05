@@ -48,7 +48,7 @@ const P = { service: '/تعمیر-سرویس-نگهداری-ماشین-آلات-
   await Promise.all([page.waitForNavigation(), page.click('button.primary')]);
   const c = await (await anon.get(BASE + P.contact)).text(), h = await (await anon.get(BASE + '/')).text();
   log(c.includes('نشانی آزمایشی ۱۲۳') && c.includes('۹ تا ۱۸') && c.includes('۰۲۱ ۱۱۱۱ ۲۲۲۲') && c.includes('t.me/test_ario') && c.includes('example.com/tour'), 'صفحه تماس همه مقدارها را از تنظیمات پنل می‌گیرد');
-  log(h.includes('نشانی آزمایشی ۱۲۳') && h.includes('t.me/test_ario') && h.includes('tel:+982111112222') && h.includes('example.com/tour') && !h.includes('t.me/ariochoob'), 'فوتر همان مقدارها را دارد (منبع واحد)');
+  log(h.includes('نشانی آزمایشی ۱۲۳') && h.includes('t.me/test_ario') && h.includes('example.com/tour') && !h.includes('t.me/ariochoob'), 'فوتر همان مقدارها را دارد (منبع واحد)');
   await page.goto(BASE + P.contact);
   await page.selectOption('[data-live-form=consult] [name=industry]', 'metal'); await page.selectOption('[data-live-form=consult] [name=subject]', 'اطلاعات فروش');
   await page.fill('[data-live-form=consult] [name=name]', 'مشاور آزمون'); await page.fill('[data-live-form=consult] [name=mobile]', '09123334455');

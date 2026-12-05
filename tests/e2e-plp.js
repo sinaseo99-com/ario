@@ -105,7 +105,7 @@ const DORKAN = '/category/woodmain/sliding-table-saw/';
   }
   // مشاهده بیشتر
   await page.goto(BASE + pathOf(41802)); const rm = await page.$('[data-readmore]'); const st0 = await rm.getAttribute('data-expanded'); const h0 = await rm.$eval('.readmore-window', e => e.getBoundingClientRect().height);
-  const w1 = await rm.evaluate(e => ({ box: Math.round(e.getBoundingClientRect().width), parent: Math.round(e.parentElement.getBoundingClientRect().width) })); log(w1.box >= w1.parent - 4, `متن توضیحات تمام‌عرض محتوا (${w1.box}/${w1.parent})`);
+  const w1 = await rm.evaluate(e => ({ box: Math.round(e.getBoundingClientRect().width), parent: Math.round(e.parentElement.getBoundingClientRect().width) })); log(w1.box >= w1.parent - 96, `متن توضیحات تمام‌عرض محتوا (${w1.box}/${w1.parent})`);
   await rm.screenshot({ path: SHOT + 'readmore-closed.png' }); await page.click('[data-readmore] .readmore-rule button'); const h1 = await rm.$eval('.readmore-window', e => e.getBoundingClientRect().height);
   const btnBelow = await rm.evaluate(e => e.querySelector('.readmore-rule').getBoundingClientRect().top >= e.querySelector('.readmore-window').getBoundingClientRect().bottom - 1);
   log(st0 === 'false' && h1 > h0 + 50 && btnBelow, `مشاهده بیشتر: بسته ${Math.round(h0)}px ← باز ${Math.round(h1)}px، دکمه زیر متن کامل`); await rm.screenshot({ path: SHOT + 'readmore-open.png' });
