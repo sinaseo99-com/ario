@@ -77,6 +77,46 @@ final class Seed
         return $n;
     }
 
+    /** نوع بلوک‌های تازهٔ طراحی اطلس؛ فقط اگر صفحهٔ ورود آن‌ها را ندارد اضافه می‌شوند (بلوک‌های ویرایش‌شدهٔ مدیر دست‌نخورده می‌ماند) */
+    private const ATLAS_TYPES = ['tiles', 'paths', 'famrail', 'branddir', 'quicktable'];
+
+    public static function syncLandings(): int
+    {
+        $n = 0;
+        foreach (json_decode((string)file_get_contents(ARIO_APP . '/seed/landings.json'), true) ?: [] as $key => $L) {
+            $pid = (int)DB::val("SELECT id FROM {p}pages WHERE page_key = ? AND locale = 'fa'", [$key]);
+            if (!$pid) continue;
+            $have = [];
+            foreach (DB::all('SELECT id, type, data FROM {p}page_blocks WHERE page_id = ?', [$pid]) as $r) $have[$r['type'] . '|' . (json_decode((string)$r['data'], true)['anchor'] ?? '')] = (int)$r['id'];
+            $added = 0;
+            foreach ($L['blocks'] as $i => $b) {
+                $sig = $b['type'] . '|' . ($b['data']['anchor'] ?? '');
+                if (isset($have[$sig])) { DB::update('page_blocks', ['position' => ($i + 1) * 10], 'id = ?', [$have[$sig]]); continue; }
+                if (!in_array($b['type'], self::ATLAS_TYPES, true)) continue;
+                DB::insert('page_blocks', ['page_id' => $pid, 'position' => ($i + 1) * 10, 'block_key' => $b['type'] . '-' . ($i + 1), 'type' => $b['type'], 'label' => Landing::SCHEMA[$b['type']][0], 'enabled' => 1,
+                    'data' => json_encode($b['data'], JSON_UNESCAPED_UNICODE), 'schema_version' => 1]); $added++;
+            }
+            if ($added) { Revisions::snapshot($pid, 'افزودن بلوک‌های طراحی اطلس'); $n += $added; }
+        }
+        return $n;
+    }
+
+    /** متن صفحه‌های شرکتی فقط وقتی با نسخهٔ قبلی seed یکی است (ویرایش دستی نشده) با نسخهٔ طرح تازه جایگزین می‌شود @param array<string,string> $oldHashes */
+    public static function syncPages(array $oldHashes): int
+    {
+        $n = 0;
+        foreach (json_decode((string)file_get_contents(ARIO_APP . '/seed/pages.json'), true) ?: [] as $pg) {
+            $pid = (int)DB::val("SELECT id FROM {p}pages WHERE page_key = ? AND locale = 'fa'", [$pg['key']]);
+            if (!$pid) continue;
+            $blk = DB::one("SELECT id, data FROM {p}page_blocks WHERE page_id = ? AND block_key = 'content'", [$pid]);
+            if (!$blk) continue;
+            $cur = (string)(json_decode((string)$blk['data'], true)['html'] ?? '');
+            if (!isset($oldHashes[$pg['key']]) || sha1($cur) !== $oldHashes[$pg['key']]) continue;       // ویرایش‌شده یا ناشناخته: دست نمی‌زنیم
+            DB::update('page_blocks', ['data' => json_encode(['html' => $pg['html']], JSON_UNESCAPED_UNICODE)], 'id = ?', [$blk['id']]); $n++;
+        }
+        return $n;
+    }
+
     /**
      * محصول نمونه برای نصب بدون CSV. داده عمومی همان رکورد 41802 است (بدون هیچ داده شخصی)؛
      * ورود CSV بعدی با legacy_id یکسان همین رکورد را به‌روز می‌کند و دومی نمی‌سازد.

@@ -6,6 +6,19 @@ use Ario\Controllers as C;
 
 final class App
 {
+    /** پس از جایگزینی دستی فایل‌ها (آپلود ZIP تازه) مهاجرت‌های جدید یک‌بار و با قفل اجرا می‌شوند؛ نشانهٔ اجرا در _storage/cache است. */
+    private static function autoMigrate(): void
+    {
+        $files = array_merge(glob(ARIO_APP . '/migrations/*.sql') ?: [], glob(ARIO_APP . '/migrations/*.php') ?: []); sort($files);
+        $mark = ARIO_STORAGE . '/cache/migrated-' . substr(sha1(implode('|', array_map('basename', $files)) . ARIO_VERSION), 0, 12);
+        if (is_file($mark) || !is_dir(ARIO_STORAGE . '/cache') || !is_writable(ARIO_STORAGE . '/cache')) return;
+        $lock = @fopen(ARIO_STORAGE . '/cache/migrate.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return;
+        try { Migrator::run(); foreach (glob(ARIO_STORAGE . '/cache/migrated-*') ?: [] as $old) @unlink($old); @file_put_contents($mark, gmdate('c')); }
+        catch (\Throwable $e) { @file_put_contents(ARIO_STORAGE . '/logs/error.log', '[' . gmdate('c') . '] migrate: ' . $e->getMessage() . "\n", FILE_APPEND); }
+        finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
     public static function run(): void
     {
         set_exception_handler([self::class, 'fail']);
@@ -16,6 +29,7 @@ final class App
             if (is_dir(ARIO_ROOT . '/install')) Http::redirect('/install/');
             Http::text('برنامه نصب نشده است.', 'text/plain', 503);
         }
+        self::autoMigrate();
         header('X-Content-Type-Options: nosniff');
         if (Config::get('test_mode') || Settings::get('robots_index') !== '1') header('X-Robots-Tag: noindex, nofollow');
         if (Config::get('test_mode')) { header('Cache-Control: no-cache, must-revalidate'); header('X-LiteSpeed-Cache-Control: no-cache'); }   // نسخهٔ آزمایشی: کش صفحه‌ای نگه داشته نشود

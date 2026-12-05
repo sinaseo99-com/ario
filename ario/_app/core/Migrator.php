@@ -21,6 +21,16 @@ final class Migrator
             DB::insert('schema_migrations', ['version' => $ver, 'applied_at' => DB::now()]);
             $applied[] = $ver;
         }
+        // مهاجرت‌های محتوایی PHP (فایل یک تابع برمی‌گرداند): همان جدول نسخه‌ها، فقط یک‌بار
+        $done = array_column(DB::all('SELECT version FROM {p}schema_migrations'), 'version');
+        $php = glob(ARIO_APP . '/migrations/*.php') ?: []; sort($php);
+        foreach ($php as $f) {
+            $ver = basename($f, '.php');
+            if (in_array($ver, $done, true)) continue;
+            $fn = require $f; if (is_callable($fn)) $fn();
+            DB::insert('schema_migrations', ['version' => $ver, 'applied_at' => DB::now()]);
+            $applied[] = $ver;
+        }
         return $applied;
     }
 }
