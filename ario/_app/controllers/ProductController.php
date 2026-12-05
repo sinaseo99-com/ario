@@ -266,9 +266,12 @@ final class ProductController
             $h .= '<div class="readmore" data-readmore data-expanded="false"><div class="readmore-window"><div id="product-long-copy" class="readmore-body">' . $long . '</div></div>'
                 . '<div class="readmore-rule" hidden><button aria-controls="product-long-copy" aria-expanded="false" type="button"><span>مشاهده بیشتر</span>' . Plp::icon('chev') . '</button></div></div>';
         }
-        foreach ($d['docs'] as $x) if ($x['kind'] === 'link' && preg_match('#^https://#', $x['url'])) $h .= '<a class="source" rel="noopener" target="_blank" href="' . e($x['url']) . '">' . e($x['title'] ?: 'منبع') . ' ↗</a>';
+        foreach ($d['docs'] as $x) if ($x['kind'] === 'link' && preg_match('#^https://#', $x['url'])) {
+            $t = trim(preg_replace('/\s*[↗↖⇗]+\s*$/u', '', (string)($x['title'] ?: 'منبع')));
+            $h .= '<a class="source src-card" rel="noopener" target="_blank" href="' . e($x['url']) . '"><span class="src-ico">' . Plp::icon('link') . '</span><span class="src-txt"><small>منبع و مرجع رسمی</small><b>' . e($t) . '</b></span><span class="src-go">' . Plp::icon('ext') . '</span></a>';
+        }
         if (!empty($B['options']['items'])) {
-            $h .= '<details class="fold"><summary>تجهیزات و گزینه‌های سفارش</summary><section id="features"><h2>' . e($B['options']['title'] ?? 'گزینه‌های پیکربندی') . '</h2><div class="pdp-options">';
+            $h .= '<details class="fold opt-fold"><summary><span class="fold-ico">' . Plp::icon('gear') . '</span>تجهیزات و گزینه‌های سفارش<span class="fold-chev">' . Plp::icon('chev') . '</span></summary><section id="features"><h2>' . e($B['options']['title'] ?? 'گزینه‌های پیکربندی') . '</h2><div class="pdp-options">';
             foreach ($B['options']['items'] as $o) $h .= '<article><h3>' . e($o['title']) . '</h3><p>' . e($o['text']) . '</p></article>';
             $h .= '</div></section></details>';
         }
