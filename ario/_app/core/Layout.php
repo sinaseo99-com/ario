@@ -12,7 +12,7 @@ final class Layout
         if (is_array($kind)) return $kind;
         $extra = match ($kind) {
             'plp' => ['catalog', 'catalog-guides', 'catalog-choices', 'catalog-icons', 'publication'],
-            'pdp' => ['catalog', 'catalog-choices', 'catalog-icons', 'pdp', 'publication'],
+            'pdp' => ['catalog', 'catalog-choices', 'catalog-icons', 'pdp', 'publication', 'pdp-plus'],
             'landing' => ['catalog', 'catalog-guides', 'catalog-choices', 'industries', 'catalog-icons', 'publication'],
             'publication' => ['catalog-guides', 'industries', 'catalog-icons', 'publication'],
             'seven' => ['catalog', 'catalog-guides', 'industries', 'catalog-icons', 'publication', 'seven'],

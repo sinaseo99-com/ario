@@ -22,7 +22,7 @@ final class Plp
     /** فهرست کامل محصولات قابل‌نمایش با فیلدهای فیلتر (کش‌شده؛ با ویرایش محصول بی‌اعتبار می‌شود) */
     public static function index(): array
     {
-        return Cache::remember('plp-index', 3600, function () {
+        return Cache::remember('plp-index-v2', 3600, function () {
             $prod = DB::all('SELECT p.id, p.title, p.summary, p.body_html, p.kind, p.brand_id, b.name_fa brand FROM {p}products p LEFT JOIN {p}brands b ON b.id = p.brand_id WHERE ' . Catalog::LIST_WHERE . ' ORDER BY p.home_showcase DESC, p.home_order, p.id');   // ترتیب کاتالوگ: منتخب‌های ویترین، سپس ترتیب منبع
             $cat = [];
             foreach (DB::all('SELECT pc.product_id, c.id cid, c.name, c.display_name FROM {p}product_category pc JOIN {p}categories c ON c.id = pc.category_id WHERE pc.is_primary = 1') as $r) $cat[$r['product_id']] = $r;
@@ -42,6 +42,7 @@ final class Plp
                     }
                     if ($name !== self::BRAND && $name !== self::STATE && count($row['facts']) < 3) $row['facts'][] = [$name, $raw];
                 }
+                $row['facts'] = self::fallbackFacts($row['facts'], $row['brand'], $row['family'], (string)($row['attrs'][self::STATE]['raw'] ?? ''), 3);
                 $out[$id] = $row;
             }
             return $out;
@@ -195,9 +196,28 @@ final class Plp
             . '<label class="compare-pick"><input class="pick" type="checkbox" value="' . $id . '" data-title="' . e($p['title']) . '">' . self::icon('compare') . ' مقایسه</label></div></div></article>';
         return $h;
     }
+    /** جدول مشخصات کارت: اگر مشخصه فنی کم است، با اطلاعات خود سایت/عرضه تا $min ردیف پر می‌شود (مقدار فنی ساخته نمی‌شود) */
+    public static function fallbackFacts(array $have, string $brand, string $family, string $state, int $min = 3): array
+    {
+        $names = array_column($have, 0); $out = $have; $cand = [];
+        if ($brand !== '') $cand[] = ['برند', $brand];
+        if ($family !== '') $cand[] = ['نوع دستگاه', $family];
+        if ($state !== '') $cand[] = ['وضعیت', $state];
+        $cand[] = ['عرضه‌کننده', 'گروه صنعتی آریو'];
+        $cand[] = ['خدمات', 'نصب، سرویس و قطعات یدکی'];
+        $cand[] = ['قیمت و تحویل', 'با استعلام همین مدل'];
+        foreach ($cand as $c) { if (count($out) >= $min) break; if (!in_array($c[0], $names, true)) { $out[] = $c; $names[] = $c[0]; } }
+        return $out;
+    }
     public static function icon(string $n): string
     {
-        $paths = ['quote' => 'M20 14a3 3 0 0 1-3 3H9l-5 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 9h8M7 12h5', 'compare' => 'M4 20V10h5v10M14 20V4h5v16M2 20h20', 'close' => 'm6 6 12 12M18 6 6 18', 'chev' => 'm6 9 6 6 6-6'];
+        $paths = ['quote' => 'M20 14a3 3 0 0 1-3 3H9l-5 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM7 9h8M7 12h5', 'compare' => 'M4 20V10h5v10M14 20V4h5v16M2 20h20', 'close' => 'm6 6 12 12M18 6 6 18', 'chev' => 'm6 9 6 6 6-6',
+            'doc' => 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'specs' => 'M4 6h16M4 12h16M4 18h16M8 4v4M15 10v4M10 16v4', 'play' => 'M8 5v14l11-7z',
+            'catalog' => 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6', 'star' => 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2l-5.5 3 1-6.2L3 9.6l6.2-.9z',
+            'help' => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01', 'download' => 'M12 4v11m0 0 4-4m-4 4-4-4M5 20h14',
+            'check' => 'm5 12 5 5L20 7', 'tool' => 'M14.7 6.3a4 4 0 0 0-5 5L4 17l3 3 5.7-5.7a4 4 0 0 0 5-5l-2.4 2.4-2.6-.6-.6-2.6z',
+            'phone' => 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', 'pdf' => 'M7 3h7l5 5v13H7zM14 3v5h5M9 14h2a1.5 1.5 0 0 0 0-3H9v6',
+            'send' => 'm22 2-7 20-4-9-9-4zM22 2 11 13'];
         return '<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24"><path d="' . $paths[$n] . '"></path></svg>';
     }
     /** فقط ارقام لاتین → فارسی (نقطه/نماد دست‌نخورده؛ «۲.۱۴۵» می‌تواند هزارگان باشد) */

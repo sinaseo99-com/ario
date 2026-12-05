@@ -6,6 +6,20 @@
   menus.forEach(menu => menu.addEventListener('toggle', () => {
     if (menu.open) closeOthers(menu);
   }));
+  // دسکتاپ: منو با هاور باز می‌شود و نیازی به کلیک نیست
+  const hoverable = matchMedia('(hover: hover) and (pointer: fine)');
+  let leaveTimer = 0;
+  menus.forEach(menu => {
+    menu.addEventListener('pointerenter', ev => {
+      if (!hoverable.matches || ev.pointerType === 'touch') return;
+      clearTimeout(leaveTimer); closeOthers(menu); menu.open = true;
+    });
+    menu.addEventListener('pointerleave', ev => {
+      if (!hoverable.matches || ev.pointerType === 'touch') return;
+      leaveTimer = setTimeout(() => { menu.open = false; }, 160);
+    });
+    menu.querySelector('summary')?.addEventListener('click', ev => { if (hoverable.matches && menu.open && ev.detail > 0) ev.preventDefault(); });
+  });
   document.addEventListener('click', event => {
     if (!event.target.closest('header .disclosure') || event.target.closest('.mega a')) closeOthers(null);
   });

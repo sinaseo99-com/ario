@@ -49,7 +49,7 @@
 
   // ── نوار بخش‌ها: چسبنده (CSS)، بخش فعال با اسکرول مشخص می‌شود و لینک‌ها با افست نوار اسکرول می‌کنند
   const nav = root.querySelector('[data-pdp-nav]');
-  if (nav) {
+  if (nav && !nav.closest('[data-pdp-tabs]')) {
     const links = [...nav.querySelectorAll('a')], secs = links.map(a => document.querySelector(a.hash));
     const offset = () => nav.getBoundingClientRect().height + 6;
     links.forEach((a, i) => a.addEventListener('click', e => { e.preventDefault(); const y = secs[i].getBoundingClientRect().top + scrollY - offset(); scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }); history.replaceState(null, '', a.hash); secs[i].setAttribute('tabindex', '-1'); secs[i].focus({ preventScroll: true }); }));

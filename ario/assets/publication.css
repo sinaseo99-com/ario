@@ -35,7 +35,7 @@
 .publication .copy-toggle{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px auto 0;padding:8px 18px;font:inherit;color:#21596c;background:white;border:1px solid #adc6ce;border-radius:24px;cursor:pointer}
 .publication .copy-folded{max-height:6.25em;overflow:hidden;mask-image:linear-gradient(#000 12%,#0007 76%,#0002)}
 @media(max-width:620px){.publication .service-request{grid-template-columns:minmax(0,1fr)}}
-header .find-nav{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:7px 14px;background:#fff;color:#192e4b}
+header .find-nav{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;min-width:clamp(150px,13vw,210px);padding:7px 30px;background:#fff;color:#192e4b}
 .find-nav::before,.glass::before{content:'';width:12px;height:12px;border:1.6px solid currentColor;border-radius:50%;box-sizing:border-box}
 .find-nav::before{background:transparent}.glass{position:relative;display:grid;place-items:center;width:22px;height:22px;color:#527085}
 .glass::after{content:'';position:absolute;width:7px;height:2px;background:currentColor;transform:rotate(45deg);left:14px;top:15px}

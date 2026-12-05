@@ -31,7 +31,7 @@ final class ProductController
         echo Layout::page([
             'title' => ($p['seo_title'] ?: $p['title']) . ' | ' . Settings::get('site_name'), 'description' => $desc, 'canonical' => Seo::canon($p['seo_canonical'] ?? null, $url), 'robots' => $robots,
             'og_type' => 'product', 'og_image' => $d['mainUrl'], 'jsonld' => $ld, 'css' => 'pdp',
-            'js' => ['navigation', 'finish', 'page-motion', 'model-rails', 'ario-pdp', 'inquiry', 'search'],
+            'js' => ['navigation', 'finish', 'page-motion', 'model-rails', 'ario-pdp', 'pdp-plus', 'inquiry', 'search'],
         ], $main);
     }
 
@@ -184,17 +184,18 @@ final class ProductController
         // ── بخش‌ها (همه پشت‌سرهم؛ نوار بخش‌ها چسبنده)
         $secs = [];
         $secs[] = ['overview', 'توضیحات کالا', self::overview($d)];
-        $spec = self::specs($d); if ($spec !== '') $secs[] = ['specs', 'مشخصات فنی', $spec];
+        $secs[] = ['specs', 'مشخصات فنی', self::specs($d)];
         $videos = array_values(array_filter($d['docs'], fn($x) => $x['kind'] === 'video' && self::embed($x['url'])));
         if ($videos) $secs[] = ['video', 'ویدئوی محصول', self::videoSection($videos)];
         $cat = self::catalogue($d); if ($cat !== '') $secs[] = ['catalogue', 'کاتالوگ', $cat];
         $secs[] = ['reviews', 'نقد و نظرات', self::reviews($d)];
         $secs[] = ['qa', 'پرسش و پاسخ', self::qa($d)];
-        $h .= '<div class="detail-reading"><nav aria-label="بخش‌های این دستگاه" class="pdp-nav" data-pdp-nav>';
-        foreach ($secs as [$sid, $lbl]) $h .= '<a href="#' . $sid . '">' . e($lbl) . '</a>';
-        $h .= '</nav>';
+        $ico = ['overview' => 'doc', 'specs' => 'specs', 'video' => 'play', 'catalogue' => 'catalog', 'reviews' => 'star', 'qa' => 'help'];
+        $h .= '<div class="detail-reading pdp-tabs" data-pdp-tabs><nav aria-label="بخش‌های این دستگاه" class="pdp-nav" data-pdp-nav role="tablist">';
+        foreach ($secs as [$sid, $lbl]) $h .= '<a href="#' . $sid . '" role="tab" aria-controls="' . $sid . '">' . Plp::icon($ico[$sid] ?? 'doc') . '<span>' . e($lbl) . '</span></a>';
+        $h .= '</nav><div class="pdp-panels">';
         foreach ($secs as [$sid, , $html]) $h .= $html;
-        $h .= '</div>';
+        $h .= '</div></div>';
 
         // ── مرتبط‌ها (خارج از محدوده چسبندگی نوار)
         if ($d['similar']) $h .= self::rail('similar', 'مدل‌های مشابه', $d['similar'], $d['cat'] && $d['cat']['public_path'] ? '/' . trim($d['cat']['public_path'], '/') . '/' : '/product/');
@@ -240,19 +241,24 @@ final class ProductController
         return $h . '</div>';
     }
 
+    private static function head(string $icon, string $title, string $sub = ''): string
+    {
+        return '<div class="sec-head"><span class="sec-ico">' . Plp::icon($icon) . '</span><div><h2>' . e($title) . '</h2>' . ($sub !== '' ? '<p>' . e($sub) . '</p>' : '') . '</div></div>';
+    }
+
     private static function overview(array $d): string
     {
         $p = $d['p']; $B = $d['blocks'];
-        $h = '<section class="info-panel" id="overview"><h2>معرفی ' . e($d['latin'] ? $d['left'] . ' ' . $d['latin'] : $p['title']) . '</h2>';
+        $h = '<section class="info-panel" id="overview">' . self::head('doc', 'معرفی ' . ($d['latin'] ? $d['left'] . ' ' . $d['latin'] : $p['title']));
         $long = '';
         if (!empty($B['longcopy'])) {
             $lc = $B['longcopy'];
-            if (!empty($lc['lead'])) $h .= '<p>' . e($lc['lead']) . '</p>';
+            if (!empty($lc['lead'])) $h .= '<p class="lead">' . e($lc['lead']) . '</p>';
             foreach ($lc['sections'] ?? [] as $s) { $long .= '<h3>' . e($s['heading']) . '</h3>'; foreach ($s['paragraphs'] as $pp) $long .= '<p>' . e($pp) . '</p>'; }
         } elseif ($p['body_html']) {
             $long = Links::localize((string)$p['body_html']);
         } elseif ($p['summary']) {
-            $h .= '<p>' . e($p['summary']) . '</p>';
+            $h .= '<p class="lead">' . e($p['summary']) . '</p>';
         } else {
             $h .= '<p>توضیحات این محصول هنوز ثبت نشده است. برای دریافت اطلاعات، استعلام ثبت کنید.</p>';
         }
@@ -266,19 +272,25 @@ final class ProductController
             foreach ($B['options']['items'] as $o) $h .= '<article><h3>' . e($o['title']) . '</h3><p>' . e($o['text']) . '</p></article>';
             $h .= '</div></section></details>';
         }
-        $h .= '<p class="pub-links"><a href="/تعمیر-سرویس-نگهداری-ماشین-آلات-چوب/">خدمات و نگهداری دستگاه</a> <a href="/ارتباط-با-ما/">تماس با تیم فروش آریو</a></p>';
+        $h .= '<p class="pub-links sec-actions"><a href="/تعمیر-سرویس-نگهداری-ماشین-آلات-چوب/">' . Plp::icon('tool') . 'خدمات و نگهداری دستگاه</a> <a href="/ارتباط-با-ما/">' . Plp::icon('phone') . 'تماس با تیم فروش آریو</a></p>';
         return $h . '</section>';
     }
 
     private static function specs(array $d): string
     {
         $B = $d['blocks'];
-        if (!$d['attrs'] && empty($B['spec_groups'])) return '';
-        $h = '<section class="sheet info-panel" id="specs"><div><h2>مشخصات فنی' . ($d['latin'] ? ' ' . e($d['latin']) : '') . '</h2>' . (!empty($B['spec_groups']['intro']) ? '<p>' . e($B['spec_groups']['intro']) . '</p>' : '') . '</div><div class="spec-data">';
+        $h = '<section class="sheet info-panel" id="specs">' . self::head('specs', 'مشخصات فنی' . ($d['latin'] ? ' ' . $d['latin'] : ''), (string)($B['spec_groups']['intro'] ?? '')) . '<div class="spec-data">';
+        if (!$d['attrs'] && empty($B['spec_groups'])) {
+            // مشخصات فنی ثبت نشده: جدول از اطلاعات خود سایت و عرضه ساخته می‌شود (ادعای فنی ساخته نمی‌شود)
+            $facts = Plp::fallbackFacts([], (string)($d['brand']['name_fa'] ?? ''), $d['cat'] ? Plp::familyLabel($d['cat']) : '', (string)($d['state'] ?? ''), 6);
+            $h .= '<div class="spec-group"><h3>اطلاعات کلی مدل</h3><dl>';
+            foreach ($facts as [$k, $v]) $h .= '<div><dt>' . e($k) . '</dt><dd>' . e($v) . '</dd></div>';
+            return $h . '</dl></div><p class="spec-note">مشخصات فنی کامل این مدل با استعلام از تیم فروش آریو ارسال می‌شود.</p></div></section>';
+        }
         if (!empty($B['spec_groups']['groups'])) {
             $byName = []; foreach ($d['attrs'] as $a) $byName[$a['name']] = $a;
             foreach ($B['spec_groups']['groups'] as $g) {
-                $h .= '<div><h3>' . e($g['title']) . '</h3><dl>';
+                $h .= '<div class="spec-group"><h3>' . e($g['title']) . '</h3><dl>';
                 foreach ($g['items'] as $it) {
                     $val = $it['value'];
                     if (isset($it['attr'])) { if (!isset($byName[$it['attr']])) continue; $val = Plp::digits($byName[$it['attr']]['raw_value']); }   // مقدار از مشخصه رکورد
@@ -290,7 +302,7 @@ final class ProductController
             $groups = [];
             foreach ($d['attrs'] as $a) $groups[(string)($a['group_name'] ?: '')][] = $a;
             foreach ($groups as $gn => $items) {
-                $h .= '<div>' . ($gn !== '' ? '<h3>' . e($gn) . '</h3>' : '') . '<dl>';
+                $h .= '<div class="spec-group">' . ($gn !== '' ? '<h3>' . e($gn) . '</h3>' : '') . '<dl>';
                 foreach ($items as $a) $h .= '<div><dt>' . e($a['name']) . '</dt><dd>' . e(Plp::digits($a['raw_value'])) . '</dd></div>';
                 $h .= '</dl></div>';
             }
@@ -305,7 +317,7 @@ final class ProductController
         }
         if (!empty($B['fit_guide']['sections'])) {
             $h .= '<div class="fit-guide">';
-            foreach ($B['fit_guide']['sections'] as $s) $h .= '<h3>' . e($s['heading']) . '</h3><p>' . e($s['text']) . '</p>';
+            foreach ($B['fit_guide']['sections'] as $s) $h .= '<div><h3>' . e($s['heading']) . '</h3><p>' . e($s['text']) . '</p></div>';
             $h .= '</div>';
         }
         return $h . '</div></section>';
@@ -313,7 +325,7 @@ final class ProductController
 
     private static function videoSection(array $videos): string
     {
-        $h = '<section class="info-panel" id="video"><h2>ویدئوی محصول</h2>';
+        $h = '<section class="info-panel" id="video">' . self::head('play', 'ویدئوی محصول');
         foreach ($videos as $v) {
             $h .= '<div class="player" data-embed="' . e((string)self::embed($v['url'], true)) . '" data-title="' . e($v['title']) . '">'
                 . ($v['thumb_url'] ? '<button class="watch" type="button"><img alt="" loading="lazy" src="' . e($v['thumb_url']) . '" onerror="this.remove()"><strong>▶ پخش ' . e($v['title'] ?: 'ویدئو') . '</strong></button>' : '<button class="watch" type="button"><strong>▶ پخش ' . e($v['title'] ?: 'ویدئو') . '</strong></button>') . '</div>'
@@ -327,44 +339,85 @@ final class ProductController
         $pdfs = array_values(array_filter($d['docs'], fn($x) => $x['kind'] === 'pdf' && preg_match('#^https://#', $x['url'])));
         $notes = $d['blocks']['catalog_notes'] ?? null;
         if (!$pdfs && !$notes) return '';
-        $h = '<section class="info-panel" id="catalogue"><h2>' . e($notes['title'] ?? 'کاتالوگ ' . $d['p']['title']) . '</h2>' . (!empty($notes['subtitle']) ? '<p>' . e($notes['subtitle']) . '</p>' : '');
-        if (!empty($notes['items'])) { $h .= '<dl class="catalog-notes">'; foreach ($notes['items'] as $i) $h .= '<div><dt>' . e($i['term']) . '</dt><dd>' . e($i['text']) . '</dd></div>'; $h .= '</dl>'; }
-        foreach ($pdfs as $x) $h .= '<a class="action" rel="noopener" target="_blank" href="' . e($x['url']) . '">' . e($x['title'] ?: 'دانلود کاتالوگ') . ' ↗</a>' . ($x['lang'] !== 'fa' ? ' <small>(زبان اصلی: ' . e(strtoupper($x['lang'])) . ')</small>' : '');
-        return $h . '</section>';
+        $p = $d['p']; $brand = $d['brand'];
+        $h = '<section class="info-panel cat-hero" id="catalogue">' . self::head('catalog', (string)($notes['title'] ?? 'کاتالوگ ' . $p['title']), (string)($notes['subtitle'] ?? ''));
+        $h .= '<div class="cat-grid"><div class="cat-visual" aria-hidden="true"><div class="book"><i class="pages"></i><i class="pages p2"></i><div class="cover">'
+            . ($brand && !empty($brand['logo_url']) ? '<span class="cv-logo"><img alt="" src="' . e($brand['logo_url']) . '"></span>' : '<span class="cv-logo cv-text">' . e((string)($brand['name_fa'] ?? 'آریو')) . '</span>')
+            . ($d['mainUrl'] ? '<img class="cv-photo" alt="" loading="lazy" src="' . e($d['mainUrl']) . '" onerror="this.remove()">' : '')
+            . '<b class="cv-title">' . e($d['latin'] !== '' ? $d['latin'] : $p['title']) . '</b><small>CATALOG</small><em class="sheen"></em></div></div><span class="orb o1"></span><span class="orb o2"></span></div>';
+        $h .= '<div class="cat-body">';
+        if (!empty($notes['items'])) {
+            $h .= '<dl class="catalog-notes">';
+            foreach ($notes['items'] as $i) $h .= '<div><dt><span class="tick">' . Plp::icon('check') . '</span>' . e($i['term']) . '</dt><dd>' . e($i['text']) . '</dd></div>';
+            $h .= '</dl>';
+        }
+        $h .= '<div class="dl-list">';
+        foreach ($pdfs as $x) {
+            $lang = $x['lang'] !== 'fa' ? ' <small class="chip">زبان اصلی: ' . e(strtoupper($x['lang'])) . '</small>' : ' <small class="chip">فارسی</small>';
+            $h .= '<a class="action dl-card" rel="noopener" target="_blank" href="' . e($x['url']) . '"><span class="dl-ico">' . Plp::icon('pdf') . '</span><span class="dl-txt"><b>' . e($x['title'] ?: 'دانلود کاتالوگ') . '</b>' . $lang . '</span><span class="dl-go">' . Plp::icon('download') . '</span></a>';
+        }
+        if (!$pdfs) $h .= '<button class="action dl-card" type="button" data-inquire data-product="' . (int)$d['id'] . '" data-title="' . e($p['title']) . '" data-brand="' . e((string)($brand['name_fa'] ?? '')) . '"><span class="dl-ico">' . Plp::icon('quote') . '</span><span class="dl-txt"><b>درخواست کاتالوگ کامل از تیم فروش</b></span><span class="dl-go">' . Plp::icon('send') . '</span></button>';
+        return $h . '</div></div></div></section>';
+    }
+
+    private static function stars(float $v): string
+    {
+        $h = '<span class="starline" role="img" aria-label="امتیاز ' . e(Text::faDigits((string)round($v, 1))) . ' از ۵">';
+        for ($i = 1; $i <= 5; $i++) $h .= '<span class="' . ($v >= $i - 0.25 ? 'on' : '') . '">' . Plp::icon('star') . '</span>';
+        return $h . '</span>';
     }
 
     private static function reviews(array $d): string
     {
-        $h = '<section class="info-panel" id="reviews"><h2>نقد و نظرات کاربران</h2>';
         $rated = array_values(array_filter($d['reviews'], fn($r) => $r['rating'] !== null));
-        if ($rated) $h .= '<p class="rating-summary">میانگین امتیاز کاربران: <b>' . e(Text::faDigits((string)round(array_sum(array_column($rated, 'rating')) / count($rated), 1))) . '</b> از ۵ · ' . e(Text::faDigits((string)count($rated))) . ' امتیاز</p>';
-        if ($d['reviews']) { $h .= '<ul class="feedback-list">'; foreach ($d['reviews'] as $r) $h .= '<li><b>' . e($r['name'] ?: 'کاربر') . '</b>' . ($r['rating'] !== null ? ' <span class="stars" aria-label="امتیاز ' . (int)$r['rating'] . ' از ۵">' . e(Text::faDigits((string)(int)$r['rating'])) . '/۵</span>' : '') . '<p>' . e($r['body']) . '</p></li>'; $h .= '</ul>'; }
-        else $h .= '<p>هنوز دیدگاه تأییدشده‌ای برای این مدل ثبت نشده است.</p>';
-        return $h . self::feedbackForm($d, 'review', 'نوشتن دیدگاه', 'تجربه استفاده یا نظر شما درباره این دستگاه') . '</section>';
+        $avg = $rated ? array_sum(array_column($rated, 'rating')) / count($rated) : 0.0;
+        $h = '<section class="info-panel" id="reviews">' . self::head('star', 'نقد و نظرات کاربران', $d['reviews'] ? Text::faDigits((string)count($d['reviews'])) . ' دیدگاه تأییدشده' : 'اولین دیدگاه را شما ثبت کنید');
+        $h .= '<div class="rv-wrap"><aside class="rv-sum">';
+        if ($rated) $h .= '<p class="rating-summary"><b>' . e(Text::faDigits((string)round($avg, 1))) . '</b><span>از ۵</span></p>' . self::stars($avg) . '<small>' . e(Text::faDigits((string)count($rated))) . ' امتیاز</small>';
+        else $h .= '<p class="rating-summary"><b>—</b></p>' . self::stars(0) . '<small>هنوز امتیازی ثبت نشده</small>';
+        $h .= '</aside><div class="rv-list">';
+        if ($d['reviews']) {
+            $h .= '<ul class="feedback-list">';
+            foreach ($d['reviews'] as $r) {
+                $nm = trim((string)($r['name'] ?: 'کاربر'));
+                $h .= '<li><span class="av">' . e(mb_substr($nm, 0, 1)) . '</span><div><b>' . e($nm) . '</b>' . ($r['rating'] !== null ? ' ' . self::stars((float)$r['rating']) : '') . '<p>' . e($r['body']) . '</p></div></li>';
+            }
+            $h .= '</ul>';
+        } else $h .= '<div class="rv-empty">' . Plp::icon('quote') . '<p>هنوز دیدگاه تأییدشده‌ای برای این مدل ثبت نشده است.</p></div>';
+        $h .= '</div></div>';
+        return $h . self::feedbackForm($d, 'review', 'دیدگاهتان را بنویسید', 'دیدگاه شما *') . '</section>';
     }
     private static function qa(array $d): string
     {
-        $h = '<section class="info-panel" id="qa"><h2>پرسش و پاسخ محصول</h2>';
+        $h = '<section class="info-panel" id="qa">' . self::head('help', 'پرسش و پاسخ محصول', 'پاسخ پرسش‌های رایج و پرسش‌های کاربران');
         if ($d['faqs'] || $d['guide']) {
-            $h .= '<h3>راهنمای آریو</h3><p>پاسخ پرسش‌های رایج هنگام انتخاب این دستگاه</p>';
+            $h .= '<div class="qa-block"><h3>راهنمای آریو</h3><p>پاسخ پرسش‌های رایج هنگام انتخاب این دستگاه</p>';
             $first = true;
             foreach (array_merge($d['faqs'], $d['guide']) as $f) { $h .= '<details' . ($first ? ' open' : '') . '><summary>' . e($f['question']) . '</summary><p>' . e($f['answer']) . '</p></details>'; $first = false; }
+            $h .= '</div>';
         }
         $answered = array_filter($d['questions'], fn($q) => true);
         if ($answered) {
-            $h .= '<h3>پرسش‌های کاربران</h3>';
+            $h .= '<div class="qa-block"><h3>پرسش‌های کاربران</h3>';
             foreach ($answered as $q) $h .= '<details><summary>' . e($q['body']) . '</summary>' . ($q['answer'] ? '<p>' . e($q['answer']) . '</p>' : '<p><em>هنوز پاسخی ثبت نشده است.</em></p>') . '</details>';
+            $h .= '</div>';
         }
-        return $h . self::feedbackForm($d, 'question', 'طرح پرسش', 'پرسش شما درباره این دستگاه') . '</section>';
+        return $h . self::feedbackForm($d, 'question', 'پرسش خود را بپرسید', 'پرسش شما *') . '</section>';
     }
-    private static function feedbackForm(array $d, string $kind, string $summary, string $label): string
+    private static function feedbackForm(array $d, string $kind, string $title, string $label): string
     {
-        return '<details class="feedback"><summary>' . e($summary) . '</summary><form method="post" action="/feedback" data-feedback><input type="hidden" name="product" value="' . (int)$d['id'] . '"><input type="hidden" name="kind" value="' . $kind . '"><input type="hidden" name="csrf" value="' . e(Csrf::public('feedback')) . '">'
+        $rate = '';
+        if ($kind === 'review') {
+            $rate = '<fieldset class="rate"><legend>امتیاز شما (اختیاری)</legend><div class="rate-in">';
+            foreach ([5, 4, 3, 2, 1] as $n) $rate .= '<input type="radio" name="rating" id="rt' . $n . '" value="' . $n . '"><label for="rt' . $n . '" title="' . e(Text::faDigits((string)$n)) . ' از ۵">' . Plp::icon('star') . '<span class="sr">' . e(Text::faDigits((string)$n)) . ' از ۵</span></label>';
+            $rate .= '</div></fieldset>';
+        }
+        return '<div class="feedback fb-card"><h3 class="fb-title">' . e($title) . '</h3><form method="post" action="/feedback" data-feedback><input type="hidden" name="product" value="' . (int)$d['id'] . '"><input type="hidden" name="kind" value="' . $kind . '"><input type="hidden" name="csrf" value="' . e(Csrf::public('feedback')) . '">'
+            . '<p class="fb-note">متن شما پیش از انتشار بازبینی می‌شود. بخش‌های موردنیاز با <b>*</b> علامت‌گذاری شده‌اند.</p>'
             . '<div class="hp" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div>'
-            . '<label>نام (اختیاری)<input name="name" maxlength="120" autocomplete="name"></label>'
-            . '<label>' . e($label) . '<textarea name="body" minlength="5" maxlength="2000" required rows="3"></textarea></label>'
-            . ($kind === 'review' ? '<label>امتیاز (اختیاری)<select name="rating"><option value="">بدون امتیاز</option>' . implode('', array_map(fn($n) => '<option value="' . $n . '">' . Text::faDigits((string)$n) . '</option>', [5, 4, 3, 2, 1])) . '</select></label>' : '')
-            . '<small>متن شما پیش از انتشار بازبینی می‌شود.</small><button type="submit">ارسال</button><output aria-live="polite"></output></form></details>';
+            . '<label class="fb-body">' . e($label) . '<textarea name="body" minlength="5" maxlength="2000" required rows="6"></textarea></label>'
+            . '<div class="fb-row"><label>نام (اختیاری)<input name="name" maxlength="120" autocomplete="name"></label>' . $rate . '</div>'
+            . '<div class="fb-send"><button type="submit">' . Plp::icon('send') . ($kind === 'review' ? 'ارسال دیدگاه' : 'ارسال پرسش') . '</button><output aria-live="polite"></output></div></form></div>';
     }
 
     private static function rail(string $id, string $title, array $items, ?string $more): string

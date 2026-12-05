@@ -5,7 +5,7 @@ header summary{list-style:none;font-weight:650;padding:12px 0;white-space:nowrap
 header summary::-webkit-details-marker{display:none}
 header summary::after{content:'⌄';display:inline-block;margin-inline-start:6px;color:#87683f}
 header details[open] summary{color:#865c30}
-.find-nav{border:1px solid #cdd3d7;border-radius:30px;padding:6px 16px;margin-inline-start:auto}
+.find-nav{border:1px solid #cdd3d7;border-radius:30px;padding:6px 30px;min-width:clamp(150px,13vw,210px);justify-content:center;margin-inline-start:auto}
 header .cta{margin:0}
 .mega{position:absolute;inset:100% max(3vw,calc((100vw - 1340px)/2)) auto;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:24px;padding:clamp(18px,3vw,42px);border:1px solid #e1ded8;border-radius:0 0 26px 26px;background:#fffefa;box-shadow:0 24px 48px #15273a30;max-height:70vh;overflow:auto;overscroll-behavior:contain}
 .nav-group h3{font-size:16px;border-bottom:1px solid #d9d4ca;margin:0 0 8px;padding-bottom:8px}
