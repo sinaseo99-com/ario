@@ -71,7 +71,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   log(n("SELECT COUNT(*) FROM ario_articles") === C.articles && n("SELECT COUNT(*) FROM ario_articles WHERE status='published'") === C.articles_publish, `نوشته‌ها: ${C.articles} (منتشرشده ${C.articles_publish})`);
   log(act('pages', 'created') + act('pages', 'matched') + act('pages', 'updated') === C.pages && act('pages', 'failed') === 0, `برگه‌ها: ${C.pages} = ایجاد ${act('pages', 'created')} + یکی‌شده با طرح ${act('pages', 'matched')}`);
   log(n("SELECT COUNT(*) FROM ario_comments") === C.comments, 'دیدگاه‌ها: ' + C.comments);
-  log(act('redirects', 'created') + act('redirects', 'review') === C.redirects && n("SELECT COUNT(*) FROM ario_redirects") === 2, `ریدایرکت‌ها: ${C.redirects} (۲ فعال، ۱ regex برای بازبینی)`);
+  log(act('redirects', 'created') + act('redirects', 'review') === C.redirects && n("SELECT COUNT(*) FROM ario_redirects WHERE note NOT LIKE '%آدرس قدیمی دسته%'") === 2, `ریدایرکت‌ها: ${C.redirects} (۲ فعال، ۱ regex برای بازبینی)`);
+  { const cnt = n("SELECT COUNT(*) FROM ario_redirects WHERE note LIKE '%آدرس قدیمی دسته%'"); const rr = await ctx.request.get(BASE + '/woodmain/sliding-table-saw/', { maxRedirects: 0 }); log(cnt > 0 && rr.status() === 301 && /\/sina\/category\/woodmain\/sliding-table-saw\/?$/.test(rr.headers()['location'] || ''), 'آدرس قدیمی دسته ۳۰۱ می‌شود به آدرس تازه زیر /sina/ (' + cnt + ' مورد): ' + rr.status() + ' ' + (rr.headers()['location'] || '')); }
   log(sql("SELECT COUNT(*) FROM ario_migration_items WHERE action='failed' AND step<>'files'") === '0', 'هیچ رکورد ناموفقی در مرحله‌های داده نیست');
   const fstate = sql("SELECT GROUP_CONCAT(CONCAT(state,'=',c)) FROM (SELECT state, COUNT(*) c FROM ario_migration_files GROUP BY state) x");
   log(/copied=\d+/.test(fstate) && /missing=\d+/.test(fstate), 'وضعیت فایل‌ها ثبت شد: ' + fstate);
