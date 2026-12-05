@@ -153,8 +153,8 @@ final class ProductController
             $tiles = array_slice(array_values(array_filter($d['attrs'], fn($a) => !in_array($a['name'], ['برند', 'وضعیت'], true))), 0, 4);
             if ($tiles) { $h .= '<div class="keytiles">'; foreach ($tiles as $t) $h .= '<div><small>' . e($t['name']) . '</small><b>' . e(Plp::digits($t['raw_value'])) . '</b></div>'; $h .= '</div>'; }
         }
-        $h .= '<p class="supply-note">وضعیت عرضه و زمان تحویل با استعلام همین مدل تأیید می‌شود.</p>';
-        $h .= '<button class="action" id="inquire" type="button" ' . $inq . '>' . $btn . ' <span aria-hidden="true">←</span></button></div>';
+        $h .= '<p class="supply-note"><span class="sn-ico">' . Plp::icon('shield') . '</span><span>وضعیت عرضه و زمان تحویل با استعلام همین مدل تأیید می‌شود.</span></p>';
+        $h .= '<button class="action cta-big" id="inquire" type="button" ' . $inq . '><span class="cta-ico">' . Plp::icon('quote') . '</span><span class="cta-label">' . $btn . '</span> <span aria-hidden="true" class="cta-arrow">←</span></button></div>';
         $h .= self::gallery($d) . '</div>';
 
         // ── نوار ظرفیت
