@@ -33,7 +33,6 @@ def blocks(bl):
         elif 'ul' in b: r.append({'ul': [T(x) for x in b['ul']]})
     return r
 M = json.load(open(f'{here}/map.json'))
-for k in ('a341', 'a341a'): M.pop(k, None)          # Hammer A3 41 ≠ Felder A 341؛ بدون تأیید وصل نمی‌شود
 os.makedirs(out, exist_ok=True)
 for p in sorted(set(M.values())):
     d = json.load(open(f'{en}/{p}.json'))
