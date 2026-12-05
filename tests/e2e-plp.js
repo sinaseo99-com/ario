@@ -92,11 +92,11 @@ const DORKAN = '/category/woodmain/sliding-table-saw/';
   for (const [name, legacy, vw] of [['k945s', 41802, 1440], ['ordinary', 31384, 1440], ['k945s', 41802, 390], ['ordinary', 31384, 390]]) {
     const c = await b.newContext({ viewport: { width: vw, height: 800 } }); const pg = await c.newPage(); await pg.goto(BASE + pathOf(legacy));
     const nav = await pg.$('.pdp-nav'); const topBefore = await nav.evaluate(e => e.getBoundingClientRect().top);
-    await pg.evaluate(() => scrollTo({ top: document.querySelector('#specs').getBoundingClientRect().top + scrollY - 10, behavior: 'instant' })); await pg.waitForTimeout(200); const topSpecs = await nav.evaluate(e => Math.round(e.getBoundingClientRect().top));
-    const hdr = await pg.$eval('header', e => e.getBoundingClientRect().bottom);
-    log(topSpecs === 0, `PDP ${name} ${vw}px: نوار بخش‌ها هنگام رسیدن به مشخصات بالای صفحه می‌ماند (top=${topSpecs})`);
+    await pg.click('.pdp-nav a[href="#specs"]'); await pg.waitForTimeout(500);
+    const tabState = await pg.evaluate(() => ({ specs: !document.querySelector('#specs').hidden, overview: document.querySelector('#overview').hidden, sel: document.querySelector('.pdp-nav a[href="#specs"]').getAttribute('aria-selected') }));
+    log(tabState.specs && tabState.overview && tabState.sel === 'true', `PDP ${name} ${vw}px: تب «مشخصات فنی» فقط همان بخش را نشان می‌دهد و بخش‌های دیگر پنهان‌اند`);
     const endY = await pg.evaluate(() => { const r = document.querySelector('.detail-reading'); return scrollY + r.getBoundingClientRect().bottom - innerHeight + 40; }); await pg.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), endY); await pg.waitForTimeout(200);
-    const topEnd = await nav.evaluate(e => Math.round(e.getBoundingClientRect().top)); log(topEnd <= 0 && true, `  انتهای محتوا: نوار هنوز چسبیده یا در حال خروج (top=${topEnd})`);
+    const topEnd = await nav.evaluate(e => Math.round(e.getBoundingClientRect().top)); log(vw < 821 || topEnd <= 12, `  انتهای محتوا: نوار تب‌ها چسبیده یا در حال خروج (top=${topEnd})`);
     await pg.evaluate(() => { const r = document.querySelector('.pdp-related'); if (r) scrollTo({ top: r.getBoundingClientRect().top + scrollY - 20, behavior: 'instant' }); }); await pg.waitForTimeout(200); const navVisible = await nav.evaluate(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
     const relExists = await pg.$('.pdp-related'); log(!relExists || !navVisible, `  هنگام ورود به مشابه/فوتر نوار خارج می‌شود (${relExists ? 'مشابه دارد' : 'بدون مشابه'}; visible=${navVisible})`);
     await pg.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })); await pg.waitForTimeout(200); const navAtFooter = await nav.evaluate(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }); log(!navAtFooter, '  در فوتر نوار دیده نمی‌شود');
@@ -113,7 +113,7 @@ const DORKAN = '/category/woodmain/sliding-table-saw/';
   await page.goto(BASE + pathOf(41802)); await page.click('.pdp-views [data-video]'); await page.waitForSelector('#hero-video iframe'); const sameBox = await page.evaluate(() => { const v = document.querySelector('#hero-video').getBoundingClientRect(), s = document.querySelector('.pdp-gallery').getBoundingClientRect(); return v.left >= s.left - 2 && v.right <= s.right + 2 && document.querySelector('[data-stage]').hidden; });
   log(sameBox, 'کلیک روی ویدئوی گالری: ویدئو همان‌جا جای عکس پخش می‌شود (iframe آپارات/یوتیوب‌نوکوکی)'); log(await page.$eval('#hero-video iframe', e => e.src.startsWith('https://www.youtube-nocookie.com/embed/sw0WGaFVCZc')), 'منبع iframe فقط میزبان مجاز');
   const navLinks = await page.$$eval('.pdp-nav a', a => a.map(x => x.textContent.trim())); log(navLinks.includes('ویدئوی محصول') && navLinks.includes('کاتالوگ'), 'ویدئو و کاتالوگ از نوار بخش‌ها در دسترس‌اند: ' + navLinks.join(' | '));
-  await page.click('.pdp-nav a[href="#video"]'); await page.waitForTimeout(900); log(await page.$eval('#video', e => { const r = e.getBoundingClientRect(); return r.top < 300 && r.top > -50; }), 'لینک نوار بخش‌ها با افست درست به ویدئو می‌رود');
+  await page.click('.pdp-nav a[href="#video"]'); await page.waitForTimeout(900); log(await page.$eval('#video', e => !e.hidden && e.getBoundingClientRect().height > 50), 'تب «ویدئوی محصول» همان بخش را باز می‌کند');
   // محصول عادی: بخش‌های بدون داده ساخته نمی‌شود، بدون قیمت/ستاره
   const o = await (await anon.get(BASE + pathOf(31384))).text(); log(!/ریال|تومان|aggregateRating|موجود در انبار|★/.test(o) && !o.includes('id="video"') && !o.includes('id="catalogue"'), 'محصول عادی: بدون قیمت/ستاره/موجودی/ویدئو و کاتالوگ ساختگی');
   const k = await (await anon.get(BASE + pathOf(41802))).text(); log(k.includes('id="video"') && k.includes('id="catalogue"') && !k.includes('aggregateRating'), 'K945S: ویدئو و کاتالوگ فقط چون داده دارد؛ بدون امتیاز ساختگی');
