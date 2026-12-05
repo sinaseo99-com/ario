@@ -121,7 +121,7 @@ main .pdp-related .model-rail .unitcopy{display:flex;flex:1;align-items:start;ga
 .rail-tools span{font-size:13px;font-variant-numeric:tabular-nums}
 main .rail-tools button{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #beccd3;border-radius:50%;background:#fff;color:#192e4b;cursor:pointer}
 .rail-tools button svg{width:16px;height:16px}.rail-tools button:disabled{opacity:.42;cursor:default}
-header button.find-nav{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:12px;min-width:clamp(110px,10vw,155px);min-height:44px;padding:8px 20px;font-size:15px;line-height:1.45;border:1px solid #b7c8d1;background:#f5f8fa;color:#192e4b}
+header button.find-nav{position:relative;display:inline-flex;justify-content:center;align-items:center;gap:12px;min-width:clamp(170px,15vw,230px);min-height:44px;padding:8px 34px;font-size:15px;line-height:1.45;border:1px solid #b7c8d1;background:#f5f8fa;color:#192e4b}
 header button.find-nav::before{content:'';width:19px;height:19px;border:none;border-radius:0;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E") center/contain no-repeat}
 header button.find-nav:hover{border-color:#638998;background:white}
 @media(max-width:760px){header button.find-nav{min-width:88px;padding:7px 12px;gap:7px;font-size:14px}.catalog-layout,.catalog-results{min-width:0}}
