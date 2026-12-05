@@ -42,17 +42,17 @@ final class ListingController
         $this->page('برندی با این نام پیدا نشد', '<main class="catalogpage catalog-guide"><nav class="crumb"><a href="/">آریو</a> ‹ <a href="/product/">محصولات</a></nav><div class="catalog-mast"><h1>برندی با این نام پیدا نشد</h1><p><a href="/product/">مشاهده همه محصولات ←</a></p></div></main>', 'noindex,follow');
     }
 
-    private function page(string $title, string $main, string $robots, string $canonical = ''): void
+    private function page(string $title, string $main, string $robots, string $canonical = '', array $ld = []): void
     {
         header('Content-Type: text/html; charset=utf-8');
-        echo Layout::page(['title' => $title . ' | ' . Settings::get('site_name'), 'robots' => $robots, 'canonical' => $canonical ?: null, 'css' => 'plp', 'js' => ['navigation', 'finish', 'page-motion', 'plp', 'inquiry', 'search']], $main);
+        echo Layout::page(['title' => $title . ' | ' . Settings::get('site_name'), 'robots' => $robots, 'canonical' => $canonical ?: null, 'jsonld' => $ld ?: null, 'css' => 'plp', 'js' => ['navigation', 'finish', 'page-motion', 'plp', 'inquiry', 'search']], $main);
     }
 
     private function render(string $title, string $lead, array $crumb, ?array $scope, string $action, string $canonical, array $keep): void
     {
         $base = strtok($action, '?');
-        $res = Plp::run($scope, ['f' => $_GET['f'] ?? [], 'r' => $_GET['r'] ?? [], 'q' => Http::get('q'), 'sort' => Http::get('sort'), 'page' => (int)Http::get('page', '1')]);
-        $filtered = !empty($_GET['f']) || !empty($_GET['r']) || Http::get('q') !== '' || Http::get('sort') !== '' || (int)Http::get('page', '1') > 1;
+        $res = Plp::run($scope, ['f' => $_GET['f'] ?? [], 'r' => $_GET['r'] ?? [], 'q' => Http::get('q'), 'sort' => Http::get('sort'), 'page' => Plp::requestedPage()]);
+        $filtered = Plp::isFiltered();
         $h = '<main class="catalogpage catalog-guide guide-category"><nav class="crumb" aria-label="مسیر صفحه">';
         foreach ($crumb as $i => [$t, $u]) $h .= ($i ? ' ‹ ' : '') . ($u ? '<a href="' . e($u) . '">' . e($t) . '</a>' : '<span aria-current="page">' . e($t) . '</span>');
         $h .= '</nav><div class="catalog-mast"><h1>' . e($title) . '</h1>' . ($lead !== '' ? '<p>' . e($lead) . '</p>' : '') . '</div>';
@@ -62,7 +62,7 @@ final class ListingController
         $h .= '<section class="shop-faq"><h2>سؤالات متداول</h2><details><summary>چطور چند مدل را کنار هم ببینم؟</summary><p>گزینهٔ مقایسه را روی دو یا سه کارت انتخاب کنید. در جدول می‌توانید فقط مشخصاتی را ببینید که بین مدل‌ها فرق دارند.</p></details><details><summary>اگر یک مشخصه ثبت نشده باشد چه می‌شود؟</summary><p>در مقایسه عبارت «اعلام نشده» می‌آید. برای تأیید آن مشخصه، استعلام همان مدل را باز کنید.</p></details></section></main>';
         // فهرست‌های فیلترشده/صفحه‌بندی‌شده ایندکس نمی‌شوند؛ صفحه اول بدون فیلتر canonical خودش است
         $robots = $filtered ? 'noindex,follow' : 'index,follow';
-        $prevNext = '';
-        $this->page($title . ($res['page'] > 1 ? ' — صفحه ' . Text::faDigits((string)$res['page']) : ''), $h, $robots, $canonical);
+        $ld = Plp::listGraph($res, $title, $canonical, $crumb);
+        $this->page($title . ($res['page'] > 1 ? ' — صفحه ' . Text::faDigits((string)$res['page']) : ''), $h, $robots, Plp::pageCanonical($canonical, $res['page']), $ld);
     }
 }

@@ -11,6 +11,8 @@ namespace Ario;
 final class Plp
 {
     public const PER_PAGE = 10;
+    /** آخرین نتیجهٔ run() در همین درخواست (برای اسکیمای ItemList) */
+    public static ?array $last = null;
     public const FAMILY = 'خانواده محصول';
     public const BRAND = 'برند';
     public const STATE = 'وضعیت';
@@ -80,6 +82,61 @@ final class Plp
      * @param list<int>|null $scope محدودیت به این شناسه‌ها (دسته/برند)؛ null = همه
      * @param array{f?:array,r?:array,q?:string,sort?:string,page?:int} $in
      */
+
+    /** شمارهٔ صفحهٔ درخواستی: فقط عدد صحیح مثبت؛ ?page=1 به نشانی بدون page ریدایرکت (۳۰۱)؛ نامعتبر ← ۴۰۴ */
+    public static function requestedPage(): int
+    {
+        if (!array_key_exists('page', $_GET)) return 1;
+        $raw = $_GET['page'];
+        if (!is_string($raw) || !preg_match('/^[1-9][0-9]{0,5}$/', $raw)) App::notFound();
+        $n = (int)$raw;
+        if ($n === 1) {
+            $q = $_GET; unset($q['page']);
+            Http::redirect(Http::path() . ($q ? '?' . http_build_query($q) : ''), 301);
+        }
+        return $n;
+    }
+
+    /** ترکیب فیلتر/مرتب‌سازی/جست‌وجو (صفحه‌بندی ساده جزو آن نیست) */
+    public static function isFiltered(): bool
+    {
+        return !empty($_GET['f']) || !empty($_GET['r']) || Http::get('q') !== '' || Http::get('sort') !== '';
+    }
+
+    /** canonical خود صفحه: صفحهٔ ۱ بدون پارامتر، صفحهٔ N با ?page=N (یا &page=N) */
+    public static function pageCanonical(string $canonical, int $page): string
+    {
+        if ($page < 2) return $canonical;
+        return $canonical . (str_contains($canonical, '?') ? '&' : '?') . 'page=' . $page;
+    }
+
+    /** @return array<int,array<string,mixed>> گره‌های JSON-LD: CollectionPage + ItemList همان کارت‌های SSR + BreadcrumbList */
+    public static function listGraph(array $res, string $name, string $canonical, array $crumb, ?string $about = null): array
+    {
+        $url = Seo::abs(self::pageCanonical($canonical, (int)$res['page']));
+        $items = []; $pos = ($res['page'] - 1) * self::PER_PAGE;
+        foreach ($res['ids'] as $pid) {
+            $u = Catalog::productUrl((int)$pid); if (!$u) continue;
+            $items[] = ['@type' => 'ListItem', 'position' => ++$pos, 'url' => Seo::abs($u), 'name' => $res['rows'][$pid]['title']];
+        }
+        $crumbLd = array_map(fn($c) => ['name' => $c[0], 'url' => $c[1] ?? $canonical], $crumb);
+        $g = ['@context' => 'https://schema.org', '@type' => 'CollectionPage', '@id' => $url . '#page', 'url' => $url, 'name' => $name, 'inLanguage' => 'fa-IR',
+            'mainEntity' => ['@type' => 'ItemList', 'numberOfItems' => (int)$res['total'], 'itemListOrder' => 'https://schema.org/ItemListUnordered', 'itemListElement' => $items]];
+        if ($about) $g['about'] = ['@type' => 'Brand', 'name' => $about];
+        return [Seo::organization(), $g, Seo::breadcrumbs($crumbLd)];
+    }
+
+    /** پاسخ AJAX برای اسکرول پیوسته: همان run() و همان card()؛ ?_cards=1 */
+    public static function cardsResponse(array $res, string $base): never
+    {
+        $html = ''; foreach ($res['ids'] as $pid) $html .= self::card($res['rows'][$pid]);
+        $q = $_GET; unset($q['_cards'], $q['page']);
+        $href = fn(int $n) => Http::path() . '?' . http_build_query($q + ($n > 1 ? ['page' => $n] : []));
+        header('X-Robots-Tag: noindex'); header('Cache-Control: no-store');
+        Http::json(['ok' => true, 'html' => Base::html($html), 'ids' => array_map('intval', $res['ids']), 'page' => $res['page'], 'pages' => $res['pages'], 'total' => $res['total'],
+            'next' => $res['page'] < $res['pages'] ? $href($res['page'] + 1) : null]);
+    }
+
     public static function run(?array $scope, array $in): array
     {
         $all = self::index();
@@ -112,7 +169,8 @@ final class Plp
         if (($in['sort'] ?? '') === 'az') uasort($results, fn($a, $b) => strcmp($a['title'], $b['title']));
         $total = count($results);
         $pages = max(1, (int)ceil($total / self::PER_PAGE));
-        $page = min(max(1, (int)($in['page'] ?? 1)), $pages);
+        $page = max(1, (int)($in['page'] ?? 1));
+        if ($page > $pages) App::notFound();                     // خارج از بازه: ۴۰۴ واقعی، نه نمایش صفحهٔ آخر
         $slice = array_slice(array_keys($results), ($page - 1) * self::PER_PAGE, self::PER_PAGE);
 
         // شمارش گروه‌ها
@@ -140,7 +198,7 @@ final class Plp
             $pa = $pa === false ? 9 : $pa; $pb = $pb === false ? 9 : $pb;
             return $pa <=> $pb ?: $b['total'] <=> $a['total'] ?: strcmp($a['key'], $b['key']);
         });
-        return ['ids' => $slice, 'rows' => $all, 'total' => $total, 'page' => $page, 'pages' => $pages, 'facets' => $facets, 'sel' => $sel, 'rng' => $rng, 'q' => (string)($in['q'] ?? '')];
+        return self::$last = ['ids' => $slice, 'rows' => $all, 'total' => $total, 'page' => $page, 'pages' => $pages, 'facets' => $facets, 'sel' => $sel, 'rng' => $rng, 'q' => (string)($in['q'] ?? '')];
     }
 
     /** گروه‌های مجاز فیلتر و فیلتر عددی معتبر برای مجموعه */
@@ -324,6 +382,7 @@ final class Plp
     /** بخش کامل «فهرست + فیلتر + مقایسه» (shop-list) برای صفحه فهرست، برند و دسته */
     public static function section(array $res, string $base, array $keep, string $title = 'محصولات', string $id = 'results'): string
     {
+        if (Http::get('_cards') === '1') self::cardsResponse($res, $base);
         $h = '<section class="shop-list" id="' . e($id) . '"><div class="line"><h2 tabindex="-1">' . e($title) . '</h2><output aria-live="polite" class="count">' . e(Text::faDigits((string)$res['total'])) . ' محصول</output></div>';
         $h .= '<div class="catalog-layout"><div class="sidebar-slot"><aside aria-labelledby="facet-title" class="facet-sidebar"><div class="facet-heading"><h3 id="facet-title">فیلتر محصولات</h3></div>';
         $h .= '<div class="facets" data-facets>' . self::facetsHtml($res, $base) . '</div>' . self::chipsHtml($res, $base) . '</aside></div>';
@@ -338,6 +397,7 @@ final class Plp
         $h .= '<div class="compare-bar" hidden data-compare-bar><button class="compare" type="button" disabled data-compare-open>' . self::icon('compare') . 'مقایسه مدل‌ها</button><output aria-live="polite" class="selection" data-compare-status></output><button type="button" class="clear-choices" data-compare-clear>پاک کردن انتخاب‌ها</button></div>';
         if ($res['ids']) { $h .= '<div class="units">'; foreach ($res['ids'] as $pid) $h .= self::card($res['rows'][$pid]); $h .= '</div>'; }
         else $h .= '<p class="empty">محصولی با این مشخصات پیدا نشد. <a class="reset" href="' . e($base . ($keep ? '?' . http_build_query($keep) : '')) . '">پاک کردن فیلترها</a> · <a href="tel:' . e(preg_replace('/[^0-9+]/', '', (string)Settings::get('phone_tel'))) . '">مشاوره با آریو</a></p>';
+        $h .= '<div class="scroll-status" data-scroll-status data-page="' . (int)$res['page'] . '" data-pages="' . (int)$res['pages'] . '" hidden><output aria-live="polite" data-scroll-msg></output><button class="action" type="button" data-scroll-retry hidden>تلاش دوباره</button></div><div class="catalog-sentinel" data-sentinel aria-hidden="true"></div>';
         $h .= self::pagerHtml($res, $base) . '</div></div>';
         $h .= '<dialog aria-label="فیلتر محصولات" class="filter-drawer" id="mobile-filters"><button aria-label="بستن" class="icon-dismiss" data-close-filters title="بستن" type="button">' . self::icon('close') . '</button><div class="drawer-slot"></div><button class="apply-filters" data-close-filters type="button">مشاهده نتایج</button></dialog></section>';
         return $h;

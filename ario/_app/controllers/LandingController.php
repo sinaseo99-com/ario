@@ -93,13 +93,13 @@ final class LandingController
         foreach ($crumb as $i => [$t, $u]) $h .= ($i ? ' <i>‹</i> ' : '') . ($u ? '<a href="' . e($u) . '">' . e($t) . '</a>' : '<span aria-current="page">' . e($t) . '</span>');
         $h .= '</nav>' . Landing::render($blocks, $ctx + ['page' => $page]) . '</main>';
         $h .= Plp::compareDialog() . Dialogs::inquiry();
-        $filtered = !empty($_GET['f']) || !empty($_GET['r']) || Http::get('q') !== '' || Http::get('sort') !== '' || (int)Http::get('page', '1') > 1;
+        $filtered = \Ario\Plp::isFiltered(); $res = \Ario\Plp::$last; $pageNo = $res['page'] ?? 1;
         $robots = $page['robots'] ?: (($filtered || $preview) ? 'noindex,follow' : 'index,follow');
         $title = ($page['seo_title'] ?: $page['title']);
         header('Content-Type: text/html; charset=utf-8');
         if ($preview) header('X-Robots-Tag: noindex');
         $crumbLd = array_map(fn($c) => ['name' => $c[0], 'url' => $c[1] ?? $canonical], $crumb);
-        echo Layout::page(['title' => $title . ' | ' . Settings::get('site_name'), 'description' => (string)($page['seo_description'] ?? ''), 'canonical' => $canonical, 'robots' => $robots, 'og_image' => $page['og_image'] ?: null,
-            'jsonld' => [Seo::organization(), Seo::breadcrumbs($crumbLd)], 'css' => 'landing', 'js' => ['navigation', 'finish', 'page-motion', 'model-rails', 'catalog-guides', 'plp', 'inquiry', 'search']], $h);
+        echo Layout::page(['title' => $title . ' | ' . Settings::get('site_name'), 'description' => (string)($page['seo_description'] ?? ''), 'canonical' => \Ario\Plp::pageCanonical($canonical, (int)$pageNo), 'robots' => $robots, 'og_image' => $page['og_image'] ?: null,
+            'jsonld' => $res ? \Ario\Plp::listGraph($res, $title, $canonical, $crumb, ($ctx['brand_name'] ?? null)) : [Seo::organization(), Seo::breadcrumbs($crumbLd)], 'css' => 'landing', 'js' => ['navigation', 'finish', 'page-motion', 'model-rails', 'catalog-guides', 'plp', 'inquiry', 'search']], $h);
     }
 }

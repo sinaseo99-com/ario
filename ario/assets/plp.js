@@ -72,4 +72,64 @@
   dlg.addEventListener('close', () => open.focus());        // برگشت فوکوس به دکمه مقایسه
   // انتخاب‌ها هنگام تغییر فیلتر/صفحه حفظ می‌شود (sessionStorage)؛ محصولی که دیگر عمومی نیست از جدول نمی‌آید
   update();
+
+  // ── اسکرول پیوسته: همان کوئری و همان کارت (پاسخ ?_cards=1)؛ بدون JS لینک‌های صفحه‌بندی واقعی کار می‌کنند
+  const sbox = page.querySelector('[data-scroll-status]'), sentinel = page.querySelector('[data-sentinel]'), units = page.querySelector('.units');
+  if (sbox && units && sentinel && 'IntersectionObserver' in window) {
+    const msg = sbox.querySelector('[data-scroll-msg]'), retry = sbox.querySelector('[data-scroll-retry]');
+    const pager = page.querySelector('.list-pages');
+    const first = +sbox.dataset.page, pages = +sbox.dataset.pages;
+    const loaded = new Set([first]); let last = first, busy = false, failed = false, ctrl = null;
+    const urlFor = n => { const u = new URL(location.href); u.searchParams.delete('_cards'); n > 1 ? u.searchParams.set('page', n) : u.searchParams.delete('page'); return u; };
+    const say = (t, err) => { sbox.hidden = !t; msg.textContent = t || ''; retry.hidden = !err; };
+    const mem = () => { try { history.replaceState({ ...history.state, arioScroll: { first: Math.min(first, history.state?.arioScroll?.first ?? first), last } }, ''); } catch { } };
+    async function more() {
+      if (busy || failed || last >= pages) return; busy = true;
+      const n = last + 1; if (loaded.has(n)) { busy = false; return; }
+      say('در حال بارگذاری مدل‌های بیشتر…'); ctrl = new AbortController();
+      try {
+        const u = urlFor(n); u.searchParams.set('_cards', '1');
+        const r = await fetch(u, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+        if (!r.ok) throw new Error(r.status);
+        const d = await r.json();
+        const have = new Set([...units.children].map(c => c.dataset.item));
+        const tpl = document.createElement('template'); tpl.innerHTML = d.html;
+        [...tpl.content.children].forEach(c => { if (!have.has(c.dataset.item)) units.append(c); });   // هر محصول فقط یک‌بار
+        loaded.add(n); last = n; mem(); history.replaceState(history.state, '', urlFor(n));
+        page.querySelector('.count').textContent = (units.children.length).toLocaleString('fa') + ' از ' + (+d.total).toLocaleString('fa') + ' محصول';
+        update();
+        say(last >= pages ? 'همهٔ مدل‌ها نمایش داده شد.' : '');
+        if (last >= pages) { sentinel.hidden = true; obs.disconnect(); }
+      } catch (e) {
+        if (e.name === 'AbortError') { busy = false; return; }
+        failed = true; const next = urlFor(n);
+        say('بارگذاری مدل‌های بعدی انجام نشد. ', true);
+        const a = document.createElement('a'); a.href = next.pathname + next.search; a.textContent = 'رفتن به صفحهٔ بعد'; msg.append(a);
+      }
+      busy = false;
+      if (!failed && last < pages && sentinel.getBoundingClientRect().top < innerHeight + 200 && document.documentElement.scrollHeight > innerHeight * 1.2) obs2();
+    }
+    const obs2 = () => setTimeout(() => more(), 120);
+    const obs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: '600px 0px' });
+    retry.addEventListener('click', () => { failed = false; msg.textContent = ''; more(); });
+    addEventListener('pagehide', () => ctrl?.abort());
+    // بازگشت از صفحهٔ محصول: همان محدودهٔ باز‌شده و جای اسکرول بازیابی می‌شود
+    const saved = history.state?.arioScroll;
+    const fetchCards = async n => { const u = urlFor(n); u.searchParams.set('_cards', '1'); const r = await fetch(u, { headers: { Accept: 'application/json' } }); if (!r.ok) throw new Error(r.status); return (await r.json()).html; };
+    (async () => {
+      if (saved && history.scrollRestoration && (saved.first < first || saved.last > first)) {
+        history.scrollRestoration = 'manual';
+        try {
+          // صفحه‌هایی که پیش از صفحهٔ فعلیِ نشانی بارگیری شده بودند، به ابتدای فهرست برمی‌گردند
+          let before = ''; for (let n = saved.first; n < first; n++) { before += await fetchCards(n); loaded.add(n); }
+          if (before) { const t = document.createElement('template'); t.innerHTML = before; const have = new Set([...units.children].map(c => c.dataset.item)); units.prepend(...[...t.content.children].filter(c => !have.has(c.dataset.item))); }
+        } catch { }
+        while (last < saved.last && !failed) { await more(); }
+        scrollTo(0, history.state?.arioY || 0); update();
+      }
+      obs.observe(sentinel);
+    })();
+    addEventListener('scroll', () => { clearTimeout(window.__aY); window.__aY = setTimeout(() => { try { history.replaceState({ ...history.state, arioY: scrollY }, ''); } catch { } }, 150); }, { passive: true });
+    if (pager) pager.setAttribute('data-keep', '');       // لینک‌های صفحه‌بندی برای صفحه‌کلید و حالت خطا باقی می‌مانند
+  }
 })();

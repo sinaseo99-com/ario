@@ -90,3 +90,7 @@ body.has-compare main{padding-bottom:110px}
 main .shop-list .card-actions .quote-model,.unit .card-actions .quote-model,.card-actions .quote-model{flex:1 1 auto!important;width:auto!important;height:auto!important;min-height:58px!important;padding:16px 20px!important;font-size:15px!important;border-radius:14px!important;justify-content:center}
 main .shop-list .card-actions .compare-pick,.card-actions .compare-pick{flex:0 0 auto!important;min-height:58px!important;height:auto!important;padding:0 18px!important;font-size:14px!important;border-radius:14px!important;order:2}
 .card-actions .compare-pick{flex:0 0 auto;margin-inline-start:auto}
+
+/* اسکرول پیوسته: وضعیت بارگذاری */
+.scroll-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;margin:18px 0;color:#41566b;font-size:14.5px;text-align:center}
+.scroll-status[hidden]{display:none}.scroll-status a{color:var(--blue);font-weight:650}.catalog-sentinel{height:1px}.catalog-sentinel[hidden]{display:none}

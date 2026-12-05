@@ -207,7 +207,7 @@ final class Landing
     }
     private static function plp(array $d, string $id, array $ctx): string
     {
-        $res = Plp::run($ctx['scope'] ?? null, ['f' => $_GET['f'] ?? [], 'r' => $_GET['r'] ?? [], 'q' => Http::get('q'), 'sort' => Http::get('sort'), 'page' => (int)Http::get('page', '1')]);
+        $res = Plp::run($ctx['scope'] ?? null, ['f' => $_GET['f'] ?? [], 'r' => $_GET['r'] ?? [], 'q' => Http::get('q'), 'sort' => Http::get('sort'), 'page' => Plp::requestedPage()]);
         // خانواده‌های همین مجموعه: لینک فیلتر (چیپ‌های دسترسی سریع)
         $h = '<div id="' . e($id) . '">';
         $fam = [];
