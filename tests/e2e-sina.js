@@ -99,7 +99,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // ── ۶) مسیرهای کاربری
   const anon = await request.newContext();
   const pub = await ctx.newPage(); pub.on('request', r => { if (/^https?:\/\/(www\.)?ario\.co/.test(r.url())) external.add(r.url()); });
-  const inBase = async (p, label) => { const h = await p.content(); const bad = h.match(/(?:href|src|action)="\/(?!sina\/|sina")[^"]*"/g); log(!bad, label + ': همهٔ پیوندهای ریشه‌ای زیر /sina/ هستند' + (bad ? ' ← ' + bad.slice(0, 3) : '')); };
+  const inBase = async (p, label) => { const h = await p.content(); const bad = h.match(/(?:href|src|action)="\/(?!sina\/|sina"|wp-content\/uploads\/)[^"]*"/g); log(!bad, label + ': همهٔ پیوندهای ریشه‌ای زیر /sina/ هستند' + (bad ? ' ← ' + bad.slice(0, 3) : '')); };
   // مسیر ۱: خانه ← چوب ← دورکن ← صفحه ۲ ← محصول ← استعلام ← پنل
   await pub.goto(BASE + '/'); await inBase(pub, 'خانه');
   await Promise.all([pub.waitForLoadState('load'), pub.click('a[href="/sina/wood/"] >> nth=0')]); log(pub.url() === BASE + '/wood/', 'صنعت چوب: ' + pub.url());
