@@ -31,7 +31,7 @@ class AdminController
             case 'import': $this->need('import'); $this->import($seg[1] ?? ''); return;
             case 'review': $this->need('products'); $this->review(); return;
             case 'feedback': $this->need('products'); $this->feedback(); return;
-            case 'landings': case 'media': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase': case 'catalog-docs': case 'menus':
+            case 'landings': case 'media': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase': case 'catalog-docs': case 'menus': case 'migration':
                 (new AdminExtra())->route($first, $seg); return;
             case 'pages': $this->need('settings'); isset($seg[1]) ? $this->pageEdit((int)$seg[1]) : $this->pages(); return;
         }
@@ -63,7 +63,7 @@ class AdminController
         $nav = '';
         if ($u) {
             $items = ['dashboard' => ['داشبورد', 'inquiries.view'], 'inquiries' => ['استعلام‌ها', 'inquiries'], 'products' => ['محصولات', 'products'], 'brands' => ['برندها', 'brands'], 'blocks' => ['بلوک‌های خانه', 'blocks'],
-                'import' => ['ورود داده (import)', 'import'], 'review' => ['موارد برای بازبینی', 'products'], 'feedback' => ['دیدگاه و پرسش‌ها', 'products'], 'landings' => ['صفحه‌های ورود (صنعت/برند/دسته)', 'blocks'], 'media' => ['رسانه', 'media'], 'redirects' => ['ریدایرکت‌ها', 'settings'], 'backups' => ['بکاپ و به‌روزرسانی', 'settings'], 'media-import' => ['انتقال رسانه', 'settings'], 'enrichment' => ['غنی‌سازی از سازنده', 'products'], 'showcase' => ['ترتیب ویترین خانه', 'blocks'], 'catalog-docs' => ['کتابخانه کاتالوگ', 'blocks'], 'menus' => ['منو و فوتر', 'blocks'], 'pages' => ['صفحه‌ها', 'settings'], 'settings' => ['تنظیمات', 'settings']];
+                'import' => ['ورود داده (import)', 'import'], 'review' => ['موارد برای بازبینی', 'products'], 'feedback' => ['دیدگاه و پرسش‌ها', 'products'], 'landings' => ['صفحه‌های ورود (صنعت/برند/دسته)', 'blocks'], 'media' => ['رسانه', 'media'], 'redirects' => ['ریدایرکت‌ها', 'settings'], 'backups' => ['بکاپ و به‌روزرسانی', 'settings'], 'media-import' => ['انتقال رسانه', 'settings'], 'enrichment' => ['غنی‌سازی از سازنده', 'products'], 'showcase' => ['ترتیب ویترین خانه', 'blocks'], 'catalog-docs' => ['کتابخانه کاتالوگ', 'blocks'], 'menus' => ['منو و فوتر', 'blocks'], 'migration' => ['مهاجرت داده', 'settings'], 'pages' => ['صفحه‌ها', 'settings'], 'settings' => ['تنظیمات', 'settings']];
             foreach ($items as $k => [$lbl, $perm]) if (Auth::can($perm)) $nav .= '<a href="/admin/' . $k . '">' . e($lbl) . '</a>';
             $nav .= '<a href="/" target="_blank" rel="noopener">مشاهده سایت ↗</a><form method="post" action="/admin/logout">' . $this->tok() . '<button>خروج (' . e($u['display_name'] ?: $u['username']) . ')</button></form>';
         }

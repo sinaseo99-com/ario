@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # اجرای کامل آزمون‌ها روی نصب تازه (Apache+MariaDB محلی). خروجی هر مجموعه در /tmp/t*.txt
 cd "$(dirname "$0")/.."
-export ZIP="$PWD/dist/ario-cms-0.1.0-phase1.zip" ARIO_UPDATE_KEY="${ARIO_UPDATE_KEY:-/home/user/ario-keys/update-secret.b64}"
+export ZIP="$PWD/dist/ario-cms-0.2.0-sina.zip" ARIO_UPDATE_KEY="${ARIO_UPDATE_KEY:-/home/user/ario-keys/update-secret.b64}"
 ./tools/deploy-test.sh | tail -1
 node tests/e2e-install.js > /tmp/t1.txt 2>&1
 node tests/e2e-flow.js    > /tmp/t2.txt 2>&1

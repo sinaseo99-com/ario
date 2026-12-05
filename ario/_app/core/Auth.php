@@ -16,8 +16,8 @@ final class Auth
         if (session_status() === PHP_SESSION_ACTIVE) return;
         $dir = ARIO_STORAGE . '/sessions';
         if (is_dir($dir) && is_writable($dir)) session_save_path($dir);   // مسیر اختصاصی؛ tmp مشترک هاست استفاده نمی‌شود
-        session_name('ARIOSESS');
-        session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => Http::isHttps(), 'httponly' => true, 'samesite' => 'Lax']);
+        session_name((string)Config::get('cookie_name', 'ARIOSESS'));
+        session_set_cookie_params(['lifetime' => 0, 'path' => Base::prefix() . '/', 'secure' => Http::isHttps(), 'httponly' => true, 'samesite' => 'Lax']);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.gc_maxlifetime', '28800');
         session_start();

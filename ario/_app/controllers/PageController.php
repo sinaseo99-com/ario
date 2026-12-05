@@ -30,7 +30,7 @@ final class PageController
         $robots = $preview || in_array($page['page_key'], self::NOINDEX, true) ? 'noindex,follow' : 'index,follow';
         $crumbs = [['name' => 'آریو', 'url' => '/'], ['name' => $page['title'], 'url' => $url]];
         if ($preview) $main = '<div class="preview-bar" style="background:#fff4d6;color:#5a4300;padding:8px 16px;text-align:center;font-size:.9rem">پیش‌نمایش خصوصی؛ این نسخه هنوز برای عموم منتشر نشده است.</div>' . $main;
-        return Layout::page(['title' => ($page['seo_title'] ?: $page['title']) . ' | ' . Settings::get('site_name'), 'description' => (string)$page['seo_description'] ?: Text::truncate(Text::plain($main), 160), 'canonical' => $url, 'robots' => $robots,
+        return Layout::page(['title' => ($page['seo_title'] ?: $page['title']) . ' | ' . Settings::get('site_name'), 'description' => (string)$page['seo_description'] ?: Text::truncate(Text::plain($main), 160), 'canonical' => Seo::canon($page['seo_canonical'] ?? null, $url), 'robots' => $robots,
             'jsonld' => [Seo::organization(), Seo::breadcrumbs($crumbs)], 'css' => 'seven', 'js' => ['navigation', 'finish', 'page-motion', 'inquiry', 'search', 'seven']], $main);
     }
 }

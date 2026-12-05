@@ -3,7 +3,7 @@
   const box = document.getElementById('menu'); if (!box) return;
   const dir = box.querySelector('.directory'), old = box.querySelector('input[type=search]');
   if (!old) return;
-  const form = document.createElement('form'); form.method = 'get'; form.action = '/'; form.setAttribute('role', 'search'); form.className = 'menu-search';
+  const form = document.createElement('form'); form.method = 'get'; form.action = (window.ARIO_BASE || '') + '/'; form.setAttribute('role', 'search'); form.className = 'menu-search';
   const input = document.createElement('input'); input.type = 'search'; input.name = 's'; input.autocomplete = 'off'; input.placeholder = 'نام دستگاه، کد مدل، برند یا موضوع مقاله'; input.setAttribute('aria-label', 'جست‌وجو در آریو');
   const go = document.createElement('button'); go.className = 'action'; go.textContent = 'جست‌وجو';
   form.append(input, go); old.replaceWith(form);
@@ -16,7 +16,7 @@
     t = setTimeout(async () => {
       ctl?.abort(); ctl = new AbortController();
       try {
-        const r = await fetch('/search/suggest?q=' + encodeURIComponent(q), { signal: ctl.signal }); const d = await r.json();
+        const r = await fetch((window.ARIO_BASE || '') + '/search/suggest?q=' + encodeURIComponent(q), { signal: ctl.signal }); const d = await r.json();
         dir.hidden = true; out.hidden = false; out.replaceChildren();
         live.textContent = d.items.length ? d.items.length.toLocaleString('fa') + ' پیشنهاد' : 'نتیجه‌ای پیدا نشد. نام کوتاه‌تر یا کد مدل را امتحان کنید.';
         for (const it of d.items) { const a = document.createElement('a'); a.href = it.url; a.setAttribute('role', 'option'); const s = document.createElement('small'); s.textContent = it.type; const b = document.createElement('b'); b.textContent = it.title; a.append(s, b); out.append(a); }

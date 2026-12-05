@@ -7,7 +7,7 @@ if (PHP_VERSION_ID < 80100) {
     exit('این نسخه از آریو به PHP 8.1 یا بالاتر نیاز دارد. نسخه فعلی: ' . PHP_VERSION);
 }
 if (!defined('ARIO_ROOT')) define('ARIO_ROOT', dirname(__DIR__));
-const ARIO_VERSION = '0.1.0-phase1';
+const ARIO_VERSION = '0.2.0-sina';
 const ARIO_APP = __DIR__;
 define('ARIO_STORAGE', ARIO_ROOT . '/_storage');
 

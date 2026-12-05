@@ -63,7 +63,7 @@
   clear.addEventListener('click', () => { sel = []; update(); });
   open.addEventListener('click', async () => {
     body.textContent = 'در حال بارگذاری…'; dlg.showModal();
-    try { const r = await fetch('/compare/?ids=' + sel.map(s => s.id).join(','), { headers: { Accept: 'text/html' } }); body.innerHTML = await r.text(); applyDiff(); } catch { body.textContent = 'بارگذاری مقایسه ممکن نشد. دوباره تلاش کنید.'; }
+    try { const r = await fetch((window.ARIO_BASE || '') + '/compare/?ids=' + sel.map(s => s.id).join(','), { headers: { Accept: 'text/html' } }); body.innerHTML = await r.text(); applyDiff(); } catch { body.textContent = 'بارگذاری مقایسه ممکن نشد. دوباره تلاش کنید.'; }
   });
   function applyDiff() { body.querySelectorAll('tr[data-same="1"]').forEach(tr => tr.hidden = diff.checked); }
   diff.addEventListener('change', applyDiff);

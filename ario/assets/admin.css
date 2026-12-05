@@ -1,6 +1,6 @@
 :root{--ink:#192e4b;--line:#d6dbdc;--bg:#f6f5f1;--warm:#b76835}
 *{box-sizing:border-box}body{margin:0;font-family:Vazir,Tahoma,sans-serif;background:var(--bg);color:#1c2733;font-size:15px;line-height:1.7}
-@font-face{font-family:Vazir;src:url(/assets/media/fa.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Vazir;src:url(media/fa.woff2) format("woff2");font-weight:100 900;font-display:swap}
 .top{background:var(--ink);color:#fff;display:flex;gap:18px;align-items:center;padding:10px 20px;flex-wrap:wrap}
 .top nav{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}.top a,.top button{color:#fff;background:none;border:0;font:inherit;cursor:pointer;text-decoration:none;padding:4px 8px;border-radius:8px}
 .top a:hover,.top button:hover{background:#ffffff22}.top form{display:inline;margin:0}

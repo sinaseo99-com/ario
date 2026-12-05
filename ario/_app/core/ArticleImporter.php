@@ -32,6 +32,9 @@ final class ArticleImporter
         return ['processed' => $end - $start, 'done' => $done, 'counts' => $counts];
     }
 
+    /** ورود یک رکورد آمادهٔ بسته مهاجرت (ساختار ردیف CSV نوشته‌های وردپرس) */
+    public function importRecord(array $r): array { return $this->row($r, false); }
+
     private function row(array $r, bool $dry): array
     {
         $legacy = (int)($r['ID'] ?? 0);

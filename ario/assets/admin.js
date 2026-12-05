@@ -11,7 +11,7 @@
     go.disabled = true; const bar = document.getElementById('run-bar'), text = document.getElementById('run-text');
     for (;;) {
       const fd = new FormData(); fd.append('run', go.dataset.run); fd.append('_csrf', go.dataset.csrf);
-      let d; try { const r = await fetch('/admin/import/run', { method: 'POST', body: fd, credentials: 'same-origin' }); d = await r.json(); } catch (e) { text.textContent = 'اتصال قطع شد؛ دوباره «ادامه» بزنید.'; go.disabled = false; return; }
+      let d; try { const r = await fetch((window.ARIO_BASE || '') + '/admin/import/run', { method: 'POST', body: fd, credentials: 'same-origin' }); d = await r.json(); } catch (e) { text.textContent = 'اتصال قطع شد؛ دوباره «ادامه» بزنید.'; go.disabled = false; return; }
       if (!d.ok) { text.textContent = d.message; go.disabled = false; return; }
       bar.max = d.total; bar.value = d.cursor; text.textContent = d.cursor + ' / ' + d.total;
       if (d.done) { location.reload(); return; }

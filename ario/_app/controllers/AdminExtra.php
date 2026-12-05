@@ -19,6 +19,7 @@ final class AdminExtra extends AdminController
             'showcase' => $this->showcase(),
             'catalog-docs' => $this->catalogDocs($seg),
             'menus' => $this->menus(),
+            'migration' => (new AdminMigration())->route($seg),
             default => $this->page('پیدا نشد', '<p>صفحه پنل پیدا نشد.</p>', 404),
         };
     }

@@ -9,6 +9,7 @@ final class App
     public static function run(): void
     {
         set_exception_handler([self::class, 'fail']);
+        Base::start();
         // آزمون rewrite برای نصب‌کننده: مسیر فارسی و غیرفایلی باید به front controller برسد
         if (str_starts_with(Http::path(), '/_ario/ping')) { header('Cache-Control: no-store'); Http::text('ario-ok|' . rawurldecode(substr(Http::path(), strlen('/_ario/ping')))); }
         if (!Config::exists() || !is_file(ARIO_STORAGE . '/install.lock')) {
@@ -16,6 +17,7 @@ final class App
             Http::text('برنامه نصب نشده است.', 'text/plain', 503);
         }
         header('X-Content-Type-Options: nosniff');
+        if (Config::get('test_mode') || Settings::get('robots_index') !== '1') header('X-Robots-Tag: noindex, nofollow');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         $path = Http::path();
         $method = Http::method();

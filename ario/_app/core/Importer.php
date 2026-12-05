@@ -139,6 +139,9 @@ final class Importer
             'mode' => $mode, 'only_ids' => $onlyIds ?: null, 'state' => 'pending', 'user_id' => $userId, 'started_at' => DB::now()]);
     }
 
+    /** ورود یک رکورد آمادهٔ بسته مهاجرت (همان ساختار ردیف CSV ووکامرس). @return array{0:string,1:?int,2:string} */
+    public function importRecord(array $r): array { $this->loadBrandMap(); return $this->importRow($r, false); }
+
     /** @return array{0:string,1:?int,2:string} [action, product_id, message] */
     private function importRow(array $r, bool $dry): array
     {
@@ -309,7 +312,7 @@ final class Importer
     public function resolveCategoryPaths(): array
     {
         $evidence = $this->evidenceCats;
-        DB::exec("UPDATE {p}categories SET public_path = NULL, path_status = 'unverified' WHERE path_status <> 'live_verified'");
+        DB::exec("UPDATE {p}categories SET public_path = NULL, path_status = 'unverified' WHERE path_status NOT IN ('live_verified', 'source_terms')");
         $rows = DB::all("SELECT pc.category_id cid, pl.path_raw FROM {p}product_category pc JOIN {p}products p ON p.id = pc.product_id AND p.status = 'published' JOIN {p}permalinks pl ON pl.target_id = p.id AND pl.target_type = 'product' WHERE pc.is_primary = 1");
         $byCat = []; $byPrefix = [];
         foreach ($rows as $r) {

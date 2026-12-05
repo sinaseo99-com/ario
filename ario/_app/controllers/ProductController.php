@@ -29,7 +29,7 @@ final class ProductController
         $ld = [Seo::organization(), Seo::breadcrumbs($d['crumbs']), self::productLd($d, $url)];
         if ($faq = self::faqLd($d)) $ld[] = $faq;
         echo Layout::page([
-            'title' => ($p['seo_title'] ?: $p['title']) . ' | ' . Settings::get('site_name'), 'description' => $desc, 'canonical' => $url, 'robots' => $robots,
+            'title' => ($p['seo_title'] ?: $p['title']) . ' | ' . Settings::get('site_name'), 'description' => $desc, 'canonical' => Seo::canon($p['seo_canonical'] ?? null, $url), 'robots' => $robots,
             'og_type' => 'product', 'og_image' => $d['mainUrl'], 'jsonld' => $ld, 'css' => 'pdp',
             'js' => ['navigation', 'finish', 'page-motion', 'model-rails', 'ario-pdp', 'inquiry', 'search'],
         ], $main);

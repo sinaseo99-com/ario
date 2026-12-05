@@ -27,7 +27,7 @@ final class ArticleController
         if ($a['image_url']) $ld['image'] = $a['image_url'];
         if ($a['date_flag'] === null && $a['source_date']) $ld['datePublished'] = substr((string)$a['source_date'], 0, 10);
         $ld['publisher'] = ['@type' => 'Organization', 'name' => Settings::get('site_name')];
-        echo Layout::page(['title' => $a['title'] . ' | ' . Settings::get('site_name'), 'description' => Text::truncate(Text::plain((string)($a['excerpt'] ?: $a['body_html'])), 160), 'canonical' => $url,
+        echo Layout::page(['title' => ($a['seo_title'] ?: $a['title']) . ' | ' . Settings::get('site_name'), 'description' => ($a['seo_description'] ?: Text::truncate(Text::plain((string)($a['excerpt'] ?: $a['body_html'])), 160)), 'canonical' => Seo::canon($a['seo_canonical'] ?? null, $url),
             'robots' => $a['status'] === 'published' ? 'index,follow' : 'noindex,nofollow', 'og_type' => 'article', 'og_image' => $a['image_url'], 'jsonld' => [Seo::organization(), $ld], 'css' => 'publication', 'js' => ['navigation', 'finish', 'page-motion', 'search']], $h);
     }
 

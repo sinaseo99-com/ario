@@ -11,7 +11,7 @@ final class Http
     {
         $uri = $_SERVER['REQUEST_URI'] ?? '/';
         $q = strpos($uri, '?');
-        $raw = $q === false ? $uri : substr($uri, 0, $q);
+        $raw = Base::strip($q === false ? $uri : substr($uri, 0, $q));
         $raw = preg_replace('#/{2,}#', '/', $raw) ?? '/';   // «/product//» با «/product/» یکی خوانده می‌شود، بدون ریدایرکت
         return $raw === '' ? '/' : $raw;
     }
@@ -26,13 +26,18 @@ final class Http
     {
         $cfg = trim((string)Settings::get('base_url', ''));
         if ($cfg !== '') return rtrim($cfg, '/');
+        return self::origin() . Base::prefix();
+    }
+    /** scheme://host بدون مسیر پایه */
+    public static function origin(): string
+    {
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         if (!preg_match('/^[A-Za-z0-9.\-:\[\]]+$/', $host)) $host = 'localhost';
         return (self::isHttps() ? 'https' : 'http') . '://' . $host;
     }
     public static function redirect(string $to, int $code = 302): never
     {
-        header('Location: ' . $to, true, $code);
+        header('Location: ' . Base::url($to), true, $code);
         exit;
     }
     public static function json(array $data, int $code = 200): never
@@ -40,7 +45,7 @@ final class Http
         http_response_code($code);
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
-        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        echo json_encode(Base::json($data), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;
     }
     public static function text(string $body, string $type = 'text/plain', int $code = 200): never

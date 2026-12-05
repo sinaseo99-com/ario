@@ -10,6 +10,18 @@ final class Seo
         return preg_match('#^https?://#', $path) ? $path : Http::baseUrl() . $path;
     }
 
+    /** canonical ذخیره‌شده از منبع؛ اگر به دامنهٔ خود سایت اشاره کند، به مسیر نسبی (با مسیر پایهٔ فعلی) تبدیل می‌شود */
+    public static function canon(?string $stored, string $default): string
+    {
+        $stored = trim((string)$stored);
+        if ($stored === '') return $default;
+        if (preg_match('#^https?://([^/]+)(/.*)?$#i', $stored, $m)) {
+            $own = array_merge(Base::hosts() ?: [], ['ario.co', 'www.ario.co'], [strtolower((string)parse_url(Http::baseUrl(), PHP_URL_HOST))]);
+            return in_array(strtolower($m[1]), $own, true) ? ($m[2] ?? '/') : $stored;
+        }
+        return $stored[0] === '/' ? $stored : $default;
+    }
+
     public static function organization(): array
     {
         $s = Settings::all();

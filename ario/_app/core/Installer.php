@@ -33,6 +33,35 @@ final class Installer
         $add('open_basedir', 'open_basedir', true, 'recommended', (string)(ini_get('open_basedir') ?: 'بدون محدودیت'));
         return $r;
     }
+
+    /** پوشهٔ خصوصی بیرون از ریشهٔ وب (مثلاً /home/USER/ario-private-sina). null اگر ساخته نشد. */
+    public static function privateDir(): ?string
+    {
+        $root = rtrim(str_replace('\\', '/', (string)(realpath(ARIO_ROOT) ?: ARIO_ROOT)), '/');
+        $slug = preg_replace('/[^A-Za-z0-9_-]+/', '', basename($root)) ?: 'site';
+        $cands = [];
+        if (preg_match('#^(/home\d*/[^/]+)/(?:public_html|www|htdocs)(?:/|$)#', $root, $m)) $cands[] = $m[1] . '/ario-private-' . $slug;
+        $cands[] = dirname($root) . '/ario-private-' . $slug;
+        foreach ($cands as $d) {
+            if (str_starts_with($d . '/', $root . '/')) continue;
+            if ((is_dir($d) || @mkdir($d, 0750, true)) && is_writable($d)) { @file_put_contents($d . '/.htaccess', "Require all denied\n"); return $d; }
+        }
+        return null;
+    }
+
+    /** .htaccess را در بلوک مدیریت‌شده می‌نویسد و بخش‌های دیگر (مثلاً Directory Privacy کنترل‌پنل) را دست‌نخورده می‌گذارد. */
+    public static function ensureHtaccess(): bool
+    {
+        $dist = ARIO_ROOT . '/htaccess.dist';
+        if (!is_file($dist)) return is_file(ARIO_ROOT . '/.htaccess');
+        $block = "# BEGIN ARIO\n" . rtrim((string)file_get_contents($dist)) . "\n# END ARIO\n";
+        $file = ARIO_ROOT . '/.htaccess';
+        $cur = is_file($file) ? (string)file_get_contents($file) : '';
+        if (preg_match('/# BEGIN ARIO\n.*?# END ARIO\n?/s', $cur)) $new = preg_replace('/# BEGIN ARIO\n.*?# END ARIO\n?/s', str_replace('\\', '\\\\', $block), $cur);
+        else $new = $block . ($cur !== '' ? "\n" . $cur : '');
+        if ($new === $cur) return true;
+        return @file_put_contents($file, $new, LOCK_EX) !== false;
+    }
     public static function bytes(string $v): int
     {
         $v = trim($v); if ($v === '-1') return -1;
@@ -56,8 +85,17 @@ final class Installer
             return ['ok' => false, 'message' => 'اتصال برقرار نشد: ' . self::safeMsg($e->getMessage(), $pass)];
         }
         $ver = (string)$pdo->query('SELECT VERSION()')->fetchColumn();
-        $exists = DB::val("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE ?", [str_replace('_', '\_', $prefix) . '%']);
-        if ((int)$exists > 0) return ['ok' => false, 'message' => 'در این دیتابیس با همین پیشوند جدول وجود دارد. پیشوند دیگری بدهید یا دیتابیس خالی بسازید.', 'version' => $ver];
+        $all = (int)DB::val('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()');
+        $mine = (int)DB::val("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE ?", [str_replace('_', '\\_', $prefix) . '%']);
+        $hasArio = (int)DB::val("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN (?, ?)", [$prefix . 'settings', $prefix . 'users']) === 2;
+        $status = ['tables_total' => $all, 'tables_prefix' => $mine, 'state' => $mine === 0 ? ($all === 0 ? 'empty' : 'other_tables') : ($hasArio ? 'ario_existing' : 'prefix_conflict')];
+        if ($status['state'] === 'ario_existing') {
+            $rows = [];
+            foreach (['users', 'products', 'articles', 'pages', 'leads'] as $t) { try { $rows[] = $t . '=' . (int)DB::val("SELECT COUNT(*) FROM `{$prefix}{$t}`"); } catch (\Throwable) {} }
+            return ['ok' => false, 'resumable' => true, 'status' => $status, 'message' => 'در این دیتابیس نصب قبلی آریو با همین پیشوند هست (' . implode('، ', $rows) . '). چیزی پاک نمی‌شود؛ برای ادامه با همان نصب و داده‌ها گزینهٔ «ادامهٔ نصب قبلی» را بزنید، یا پیشوند دیگری بدهید.', 'version' => $ver];
+        }
+        if ($status['state'] === 'prefix_conflict') return ['ok' => false, 'status' => $status, 'message' => 'در این دیتابیس ' . $mine . ' جدول با همین پیشوند هست که جدول آریو نیست. چیزی پاک نمی‌شود؛ پیشوند دیگری بدهید.', 'version' => $ver];
+        $note = $status['state'] === 'other_tables' ? ' (در دیتابیس ' . $all . ' جدول دیگر هست؛ دست‌نخورده می‌ماند)' : '';
         try {
             $pdo->exec("CREATE TABLE `{$prefix}_probe` (id INT PRIMARY KEY, t VARCHAR(20)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $pdo->exec("INSERT INTO `{$prefix}_probe` VALUES (1, 'نیم‌فاصله‌ی فارسی')");
@@ -67,7 +105,7 @@ final class Installer
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => 'کاربر دیتابیس مجوز ساخت جدول ندارد یا utf8mb4 پشتیبانی نمی‌شود: ' . self::safeMsg($e->getMessage(), $pass), 'version' => $ver];
         }
-        return ['ok' => true, 'message' => 'اتصال، ساخت جدول و ذخیره متن فارسی با موفقیت آزمایش شد.', 'version' => $ver];
+        return ['ok' => true, 'status' => $status, 'message' => 'اتصال، ساخت جدول و ذخیره متن فارسی با موفقیت آزمایش شد.' . $note, 'version' => $ver];
     }
     private static function safeMsg(string $m, string $pass): string
     {
@@ -82,17 +120,35 @@ final class Installer
     {
         if (is_file(ARIO_STORAGE . '/install.lock')) throw new \RuntimeException('نصب قبلاً انجام شده است.');
         $t = self::testDb($in['db_host'], $in['db_name'], $in['db_user'], $in['db_pass'], $in['db_prefix']);
-        if (!$t['ok']) throw new \RuntimeException($t['message']);
+        $resume = !empty($in['resume']) && !empty($t['resumable']);
+        if (!$t['ok'] && !$resume) throw new \RuntimeException($t['message']);
         if (!preg_match('/^[A-Za-z0-9_.\-]{3,40}$/', $in['admin_user'])) throw new \RuntimeException('نام کاربری مدیر: ۳ تا ۴۰ نویسه لاتین/عدد.');
         if (mb_strlen($in['admin_pass']) < 10) throw new \RuntimeException('گذرواژه مدیر دست‌کم ۱۰ نویسه باشد.');
         $log = [];
         $cfg = ['db_host' => $in['db_host'], 'db_name' => $in['db_name'], 'db_user' => $in['db_user'], 'db_pass' => $in['db_pass'], 'db_prefix' => $in['db_prefix'],
             'app_key' => bin2hex(random_bytes(32)), 'installed_at' => gmdate('c'), 'version' => ARIO_VERSION];
+        if ($resume) { $old = @include ARIO_STORAGE . '/config.php'; }   // نصب قبلی فقط وقتی دوباره به همین دیتابیس وصل می‌شود؛ app_key تازه است و نشست‌ها بی‌اعتبار می‌شوند
+        $base = Base::clean((string)($in['base_path'] ?? ''));
+        $cfg['base_path'] = $base;
+        $cfg['cookie_name'] = $base === '' ? 'ARIOSESS' : 'ARIO_' . substr(sha1($base . '|' . $in['db_name'] . '|' . $in['db_prefix']), 0, 8);
+        $hosts = strtolower(trim((string)($in['localize_hosts'] ?? '')));
+        if ($base !== '' && $hosts !== '' && preg_match('/^[a-z0-9.\-]+(,[a-z0-9.\-]+)*$/', $hosts)) $cfg['localize_hosts'] = $hosts;
+        $cfg['test_mode'] = !empty($in['test_mode']) ? 1 : 0;
+        $pd = self::privateDir(); if ($pd) $cfg['private_dir'] = $pd;
+        if (!empty($in['media_source'])) $cfg['media_source'] = rtrim((string)$in['media_source'], '/');
         Config::write($cfg);
         $log[] = 'پیکربندی در _storage/config.php نوشته شد';
         try {
             $applied = Migrator::run();
-            $log[] = 'جدول‌ها ساخته شد: ' . implode(', ', $applied);
+            $log[] = ($resume ? 'جدول‌های نصب قبلی حفظ شد؛ مهاجرت‌های جدید: ' : 'جدول‌ها ساخته شد: ') . (implode(', ', $applied) ?: '—');
+            if ($resume) {
+                if (!DB::val('SELECT id FROM {p}users WHERE username = ?', [$in['admin_user']])) DB::insert('users', ['username' => $in['admin_user'], 'pass_hash' => password_hash($in['admin_pass'], PASSWORD_DEFAULT), 'display_name' => $in['admin_name'] ?: $in['admin_user'], 'role' => 'admin', 'active' => 1, 'created_at' => DB::now()]);
+                else DB::exec('UPDATE {p}users SET pass_hash = ?, active = 1 WHERE username = ?', [password_hash($in['admin_pass'], PASSWORD_DEFAULT), $in['admin_user']]);
+                Cache::bump();
+                file_put_contents(ARIO_STORAGE . '/install.lock', gmdate('c') . "\n");
+                $log[] = 'مدیر تنظیم شد و قفل نصب ایجاد شد (داده‌های قبلی دست‌نخورده)';
+                return $log;
+            }
             DB::insert('users', ['username' => $in['admin_user'], 'pass_hash' => password_hash($in['admin_pass'], PASSWORD_DEFAULT), 'display_name' => $in['admin_name'] ?: $in['admin_user'],
                 'role' => 'admin', 'active' => 1, 'created_at' => DB::now()]);
             $log[] = 'کاربر مدیر ساخته شد';
@@ -110,7 +166,7 @@ final class Installer
             file_put_contents(ARIO_STORAGE . '/install.lock', gmdate('c') . "\n");
             $log[] = 'قفل نصب ایجاد شد';
         } catch (\Throwable $e) {
-            @unlink(Config::path());           // نصب نیمه‌کاره قابل تکرار بماند
+            if (!$resume) @unlink(Config::path());           // نصب نیمه‌کاره قابل تکرار بماند (جدول‌ها پاک نمی‌شوند)
             throw new \RuntimeException('نصب ناموفق: ' . self::safeMsg($e->getMessage(), $in['db_pass']) . ' (جدول‌های ساخته‌شده را پاک کنید یا پیشوند دیگری بدهید)');
         }
         return $log;
