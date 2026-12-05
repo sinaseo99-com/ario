@@ -11,7 +11,7 @@ ario-pack — تبدیل خروجی SQL وردپرس/ووکامرس به «بس�
 """
 import argparse, collections, datetime, gzip, hashlib, html, json, os, re, shutil, sqlite3, sys, time, urllib.parse, zipfile
 
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.1.0"
 FORMAT = "ario-migration/1"
 
 # ───────────────────────── خواندن SQL
@@ -350,9 +350,10 @@ def build(st, outdir, prefix, tallies, failures):
     siteurl = (opt.get("siteurl") or opt.get("home") or "https://ario.co").rstrip("/")
     perma = (opt.get("permalink_structure") or "/%postname%/")
     wcp = php_unserialize(opt.get("woocommerce_permalinks") or "") or {}
-    product_base = (wcp.get("product_base") or "product").strip("/")
-    # ممکن است product_base مثل "/shop/%product_cat%" باشد؛ توکن‌دار را ساده می‌کنیم
-    product_base = re.sub(r"/?%[^%]+%/?", "", product_base).strip("/") or "product"
+    product_base_raw = (wcp.get("product_base") or "product").strip("/")
+    # product_base می‌تواند توکن %product_cat% داشته باشد (مثل «/%product_cat%» یا «/shop/%product_cat%»)؛ برای هر محصول با مسیر دستهٔ اصلی جایگزین می‌شود
+    product_base = re.sub(r"/?%[^%]+%/?", "", product_base_raw).strip("/") or "product"
+    cat_in_base = "%product_cat%" in product_base_raw
     category_base = (wcp.get("category_base") or "product-category").strip("/")
     sysmap = {}
     for k, role in (("woocommerce_shop_page_id", "shop"), ("woocommerce_cart_page_id", "cart"), ("woocommerce_checkout_page_id", "checkout"), ("woocommerce_myaccount_page_id", "my-account")):
@@ -453,6 +454,19 @@ def build(st, outdir, prefix, tallies, failures):
         if cp:
             return cp, False
         if kind == "product":
+            if cat_in_base:
+                cs = [t for t in rel[p.id].get("product_cat", []) if t in terms]
+                prim = (meta.get(p.id, {}).get("_yoast_wpseo_primary_product_cat") or "").strip()
+                if prim.isdigit() and int(prim) in cs:
+                    best = int(prim)
+                elif cs:
+                    best = sorted(cs, key=lambda t: (-len(term_path("product_cat", t, "slug")), t))[0]
+                else:
+                    best = None
+                if best is not None:
+                    cat = "/".join(urllib.parse.unquote(x) for x in term_path("product_cat", best, "slug"))
+                    base = product_base_raw.replace("%product_cat%", cat).strip("/")
+                    return base + "/" + (urllib.parse.unquote(p.name) if p.name else "p-%d" % p.id), True
             return derive_uri(p, product_base), True
         if kind == "page":
             return page_path(p), True

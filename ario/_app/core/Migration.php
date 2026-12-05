@@ -374,6 +374,16 @@ final class Migration
             $other = DB::val('SELECT id FROM {p}categories WHERE public_path = ? AND id <> ?', [$path, $cat['id']]);
             if ($other) { self::item('terms', $lid, 'review', 'category', (int)$cat['id'], 'مسیر ' . $path . ' برای دستهٔ دیگری ثبت است'); return; }
             DB::update('categories', ['public_path' => $path, 'path_status' => 'source_terms'], 'id = ?', [$cat['id']]);
+            // آدرس قدیمی دسته (بدون پیشوند /category/، مثل /woodmain/panel-dividing-saw/) → ۳۰۱ به آدرس تازه
+            $old = '/' . trim((string)$rec['path_slugs'], '/') . '/';
+            if ($old !== '//' && trim($old, '/') !== $path) {
+                $oh = Text::pathHash($old);
+                if (!DB::val('SELECT id FROM {p}permalinks WHERE path_hash = ?', [$oh])) {
+                    $d = ['from_path' => mb_substr($old, 0, 700), 'to_path' => '/' . $path . '/', 'code' => 301, 'enabled' => 1, 'note' => 'مهاجرت: آدرس قدیمی دسته'];
+                    $rx = DB::val('SELECT id FROM {p}redirects WHERE from_hash = ?', [$oh]);
+                    if ($rx) DB::update('redirects', $d, 'id = ?', [$rx]); else DB::insert('redirects', $d + ['from_hash' => $oh, 'created_at' => DB::now()]);
+                }
+            }
             self::item('terms', $lid, 'updated', 'category', (int)$cat['id'], $path);
             return;
         }

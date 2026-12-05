@@ -8,6 +8,7 @@ import collections, csv, json, os, random, re, struct, sys, urllib.parse, zlib
 csv.field_size_limit(10**9)
 wc, posts_csv, pages_csv, OUT = sys.argv[1:5]
 PFX = "xz_"
+NOCP = os.environ.get("ARIO_FX_NOCP") == "1"   # بدون custom_permalink؛ product_base = /%product_cat% (مثل سایت زنده)
 random.seed(7)
 rd = lambda f: list(csv.DictReader(open(f, encoding="utf-8-sig", newline="")))
 W, PO, PG = rd(wc), rd(posts_csv), rd(pages_csv)
@@ -151,8 +152,8 @@ for i, r in enumerate(PO):
     content = r["Content"].replace("\\n", "\n")
     if i == 3: content += '\n<p>پیوند داخلی: <a href="https://ario.co/' + urllib.parse.quote(W[5]["Custom URI"]) + '">محصول</a> و <a href="https://ario.co/wp-content/uploads/2024/05/catalog-test.pdf">PDF</a> و <a href="https://ario.co/not-exist-page/">ناموجود</a></p>'
     if i == 3: attach("https://ario.co/wp-content/uploads/2024/05/catalog-test.pdf", p)
-    posts.append((p, 1, "%s 09:00:00" % r["Date"], content, r["Title"], r["Excerpt"], st, r["Comment Status"], "", urllib.parse.quote(r["Custom URI"])[:190], "%s 09:00:00" % r["Post Modified Date"], 0, "https://ario.co/?p=%d" % p, 0, "post", ""))
-    pm(p, "custom_permalink", r["Custom URI"])
+    posts.append((p, 1, "%s 09:00:00" % r["Date"], content, r["Title"], r["Excerpt"], st, r["Comment Status"], "", urllib.parse.quote(r["Custom URI"].strip("/").split("/")[-1] if NOCP else r["Custom URI"])[:190], "%s 09:00:00" % r["Post Modified Date"], 0, "https://ario.co/?p=%d" % p, 0, "post", ""))
+    if not NOCP: pm(p, "custom_permalink", r["Custom URI"])
     for u in [x for x in r["Image URL"].split("|") if x][:1]:
         a = attach(u, p)
         if a: pm(p, "_thumbnail_id", a)
@@ -206,7 +207,7 @@ with open(OUT + "/wp.sql", "w", encoding="utf-8") as f:
     oc = [("option_id", "bigint unsigned NOT NULL"), ("option_name", "varchar(191)"), ("option_value", "longtext"), ("autoload", "varchar(20)")]
     create(f, "options", oc)
     opts = [(1, "siteurl", "https://ario.co", "yes"), (2, "home", "https://ario.co", "yes"), (3, "permalink_structure", "/%postname%/", "yes"),
-            (4, "woocommerce_permalinks", php({"product_base": "product", "category_base": "category", "tag_base": "product-tag"}), "yes"),
+            (4, "woocommerce_permalinks", php({"product_base": "/%product_cat%" if NOCP else "product", "category_base": "category", "tag_base": "product-tag"}), "yes"),
             (5, "woocommerce_cart_page_id", "8", "yes"), (6, "woocommerce_checkout_page_id", "9", "yes"), (7, "woocommerce_myaccount_page_id", "10", "yes"), (8, "secret_option", "do-not-copy", "yes")]
     write_insert(f, "options", [c for c, _ in oc], opts)
     pc = [("ID", "bigint unsigned NOT NULL"), ("post_author", "bigint"), ("post_date", "datetime"), ("post_content", "longtext"), ("post_title", "text"), ("post_excerpt", "text"), ("post_status", "varchar(20)"),
