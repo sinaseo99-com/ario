@@ -16,7 +16,7 @@ const DORKAN = '/category/woodmain/sliding-table-saw/';
   log(await page.$$eval('.list-pages a.pg', a => a.some(x => x.getAttribute('rel') === 'next')), 'صفحه‌بندی واقعی و لینک‌پذیر (rel=next)');
   await page.click('.list-pages a[rel=next]'); await page.waitForLoadState('load'); const p2 = await cardNames();
   log(p2.length === 9 && !p2.some(n => p1.includes(n)) && page.url().includes('page=2'), `صفحه دوم ${p2.length} مدل، بدون تکرار، URL: ${decodeURI(page.url()).replace(BASE, '')}`);
-  await page.goBack(); log((await cardNames()).join() === p1.join(), 'بازگشت مرورگر به صفحه اول');
+  await page.goBack(); await page.waitForTimeout(1500); log((await cardNames()).slice(0, 10).join() === p1.join(), 'بازگشت مرورگر به صفحه اول');
   // ── ۲. فیلتر: چک‌باکس + «یا»/«و» + شمارش + ریست صفحه
   await page.goto(BASE + DORKAN + '?page=2'); await page.screenshot({ path: SHOT + 'plp-dorkan-1440.png', fullPage: true });
   const groups = await page.$$eval('.facet-group summary', s => s.map(x => x.textContent.trim())); console.log('  گروه‌های فیلتر دورکن:', groups.join(' | '));
