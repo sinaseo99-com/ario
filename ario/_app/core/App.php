@@ -18,6 +18,7 @@ final class App
         }
         header('X-Content-Type-Options: nosniff');
         if (Config::get('test_mode') || Settings::get('robots_index') !== '1') header('X-Robots-Tag: noindex, nofollow');
+        if (Config::get('test_mode')) { header('Cache-Control: no-cache, must-revalidate'); header('X-LiteSpeed-Cache-Control: no-cache'); }   // نسخهٔ آزمایشی: کش صفحه‌ای نگه داشته نشود
         header('Referrer-Policy: strict-origin-when-cross-origin');
         $path = Http::path();
         $method = Http::method();

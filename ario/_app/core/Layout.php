@@ -24,6 +24,12 @@ final class Layout
     /**
      * @param array{title:string,description?:string,canonical?:string,robots?:string,og_image?:?string,og_type?:string,jsonld?:array,css?:array,js?:array,body_class?:string} $m
      */
+    /** نسخهٔ دارایی = نسخه سایت + زمان ویرایش فایل؛ با جایگزینی فایل‌ها، مرورگر/کش هاست نسخه قدیمی را نگه نمی‌دارد */
+    private static function ver(string $file): string
+    {
+        $t = @filemtime(ARIO_ROOT . '/assets/' . $file);
+        return ARIO_VERSION . ($t ? '.' . base_convert((string)$t, 10, 36) : '');
+    }
     public static function page(array $m, string $main): string
     {
         $robotsGlobal = Settings::get('robots_index') === '1';
@@ -47,13 +53,13 @@ final class Layout
         if ($canon !== '') $h .= '<meta property="og:url" content="' . e($canon) . '">';
         $h .= '<meta property="og:image" content="' . e($og) . '"><meta name="twitter:card" content="summary_large_image">';
         $h .= '<link rel="preload" href="/assets/media/fa.woff2" as="font" type="font/woff2" crossorigin>';
-        foreach ($css as $c) $h .= '<link rel="stylesheet" href="/assets/' . $c . '.css?v=' . ARIO_VERSION . '">';
+        foreach ($css as $c) $h .= '<link rel="stylesheet" href="/assets/' . $c . '.css?v=' . self::ver($c . '.css') . '">';
         foreach ($m['jsonld'] ?? [] as $g) $h .= Seo::ldScript($g);
         $h .= '</head><body class="' . e($m['body_class'] ?? 'v1') . '">';
         $h .= Tpl::generated('utility.html') . Tpl::generated('header.html');
         $h .= $main;
         $h .= Tpl::generated('footer.html') . Tpl::generated('menu_dialog.html') . Tpl::generated('inline_menu.js.html') . Tpl::generated('credential_dialog.html');
-        foreach ($js as $j) $h .= '<script defer src="/assets/' . $j . '.js?v=' . ARIO_VERSION . '"></script>';
+        foreach ($js as $j) $h .= '<script defer src="/assets/' . $j . '.js?v=' . self::ver($j . '.js') . '"></script>';
         return $h . '</body></html>';
     }
 }
