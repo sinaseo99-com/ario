@@ -29,3 +29,13 @@
     const k = tabs.findIndex(t => t.hash === a.hash); if (k >= 0) { e.preventDefault(); show(k, true); nav.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
 })();
+
+/* جست‌وجوی تجهیزات فلدر */
+(() => {
+  const inp = document.querySelector('[data-fx-filter]'); if (!inp) return;
+  const secs = [...document.querySelectorAll('[data-fx-sec]')];
+  inp.addEventListener('input', () => {
+    const q = inp.value.trim().toLowerCase();
+    secs.forEach(s => { let n = 0; s.querySelectorAll('[data-fx-row]').forEach(r => { const hit = !q || r.textContent.toLowerCase().includes(q); r.hidden = !hit; if (hit) n++; }); s.hidden = !!q && !n; if (q && n) s.open = true; });
+  });
+})();

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace Ario\Controllers;
 
-use Ario\{Catalog, Csrf, DB, Dialogs, Http, Layout, Links, Plp, Seo, Settings, Text, Units, Cache};
+use Ario\{Catalog, Csrf, Felder, DB, Dialogs, Http, Layout, Links, Plp, Seo, Settings, Text, Units, Cache};
 
 /**
  * PDP: یک قالب داده‌محور برای همه محصول‌ها. هر بخش فقط وقتی نمایش داده می‌شود که داده‌اش در CMS باشد:
@@ -183,14 +183,16 @@ final class ProductController
 
         // ── بخش‌ها (همه پشت‌سرهم؛ نوار بخش‌ها چسبنده)
         $secs = [];
-        $secs[] = ['overview', 'توضیحات کالا', self::overview($d)];
+        $secs[] = ['overview', 'توضیحات کالا', self::overview($d, Felder::forProduct($d))];
         $secs[] = ['specs', 'مشخصات فنی', self::specs($d)];
+        $fx = Felder::forProduct($d); $fxIco = [];
+        if ($fx) foreach (Felder::sections($d, $fx) as [$fid, $flbl, $fico, $fhtml]) { $secs[] = [$fid, $flbl, $fhtml]; $fxIco[$fid] = $fico; }
         $videos = array_values(array_filter($d['docs'], fn($x) => $x['kind'] === 'video' && self::embed($x['url'])));
         if ($videos) $secs[] = ['video', 'ویدئوی محصول', self::videoSection($videos)];
         $cat = self::catalogue($d); if ($cat !== '') $secs[] = ['catalogue', 'کاتالوگ', $cat];
         $secs[] = ['reviews', 'نقد و نظرات', self::reviews($d)];
         $secs[] = ['qa', 'پرسش و پاسخ', self::qa($d)];
-        $ico = ['overview' => 'doc', 'specs' => 'specs', 'video' => 'play', 'catalogue' => 'catalog', 'reviews' => 'star', 'qa' => 'help'];
+        $ico = $fxIco + ['overview' => 'doc', 'specs' => 'specs', 'video' => 'play', 'catalogue' => 'catalog', 'reviews' => 'star', 'qa' => 'help'];
         $h .= '<div class="detail-reading pdp-tabs" data-pdp-tabs><nav aria-label="بخش‌های این دستگاه" class="pdp-nav" data-pdp-nav role="tablist">';
         foreach ($secs as [$sid, $lbl]) $h .= '<a href="#' . $sid . '" role="tab" aria-controls="' . $sid . '">' . Plp::icon($ico[$sid] ?? 'doc') . '<span>' . e($lbl) . '</span></a>';
         $h .= '</nav><div class="pdp-panels">';
@@ -246,7 +248,7 @@ final class ProductController
         return '<div class="sec-head"><span class="sec-ico">' . Plp::icon($icon) . '</span><div><h2>' . e($title) . '</h2>' . ($sub !== '' ? '<p>' . e($sub) . '</p>' : '') . '</div></div>';
     }
 
-    private static function overview(array $d): string
+    private static function overview(array $d, ?array $fx = null): string
     {
         $p = $d['p']; $B = $d['blocks'];
         $h = '<section class="info-panel" id="overview">' . self::head('doc', 'معرفی ' . ($d['latin'] ? $d['left'] . ' ' . $d['latin'] : $p['title']));
@@ -266,6 +268,7 @@ final class ProductController
             $h .= '<div class="readmore" data-readmore data-expanded="false"><div class="readmore-window"><div id="product-long-copy" class="readmore-body">' . $long . '</div></div>'
                 . '<div class="readmore-rule" hidden><button aria-controls="product-long-copy" aria-expanded="false" type="button"><span>مشاهده بیشتر</span>' . Plp::icon('chev') . '</button></div></div>';
         }
+        if ($fx) $h .= Felder::overviewExtra($fx);
         foreach ($d['docs'] as $x) if ($x['kind'] === 'link' && preg_match('#^https://#', $x['url'])) {
             $t = trim(preg_replace('/\s*[↗↖⇗]+\s*$/u', '', (string)($x['title'] ?: 'منبع')));
             $h .= '<a class="source src-card" rel="noopener" target="_blank" href="' . e($x['url']) . '"><span class="src-ico">' . Plp::icon('link') . '</span><span class="src-txt"><small>منبع و مرجع رسمی</small><b>' . e($t) . '</b></span><span class="src-go">' . Plp::icon('ext') . '</span></a>';
