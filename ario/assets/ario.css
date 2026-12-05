@@ -79,3 +79,13 @@ body.has-compare main{padding-bottom:110px}
 .live-form output.ok{color:#176277;font-weight:650}.live-form output.bad{color:#a02b2b}.live-form .hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
 .nav-badge{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:99px;background:#e5f0f3;color:#176277;font-size:.72rem;font-weight:650;vertical-align:middle}
 .tabs a{display:inline-block;padding:6px 14px;border:1px solid #cfdde1;border-radius:99px;margin-inline-end:6px}.tabs [aria-current]{background:#192e4b;color:#fff}
+
+/* v0.2.0-sina: factbar labels, card facts full-width, card actions */
+.pdp .factbar small,.pdp .factbar em,.factbar small,.factbar em{color:#fff!important;opacity:1}
+.card-facts{width:100%;box-sizing:border-box}
+.shop-list .card-facts>div,.card-facts>div{display:flex!important;justify-content:space-between;align-items:center;gap:14px;width:100%;box-sizing:border-box}
+.card-facts dt{flex:0 0 auto;text-align:start;margin:0}
+.card-facts dd{flex:1 1 auto;margin:0;text-align:end;min-width:0}
+.card-actions{display:flex;align-items:center;gap:10px;width:100%}
+.unit .card-actions .quote-model,.card-actions .quote-model{flex:1 1 auto;min-height:56px;padding-block:16px;justify-content:center}
+.card-actions .compare-pick{flex:0 0 auto;margin-inline-start:auto}
