@@ -133,3 +133,11 @@
     if (pager) pager.setAttribute('data-keep', '');       // لینک‌های صفحه‌بندی برای صفحه‌کلید و حالت خطا باقی می‌مانند
   }
 })();
+
+/* ریل خانواده‌ها (اطلس): دکمه‌های قبلی/بعدی، راست‌به‌چپ */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rail]'); if (!b) return;
+  const rail = document.getElementById(b.getAttribute('aria-controls')); if (!rail) return;
+  const w = rail.clientWidth * 0.8, dir = b.dataset.rail === 'next' ? -1 : 1;
+  rail.scrollBy({ left: dir * w, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});

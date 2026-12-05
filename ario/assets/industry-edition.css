@@ -1,0 +1,9 @@
+.industry-edition .guide-jumps{display:flex;flex-wrap:wrap;gap:.45rem;padding:.75rem 0}
+.industry-edition .guide-jumps a{display:inline-flex;align-items:center;padding:.5rem .85rem;color:#17576b;background:#eaf2f4;border-radius:.65rem}
+.industry-paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}
+.industry-paths article{display:flex;flex-direction:column;align-items:flex-start;gap:.65rem;padding:clamp(1rem,2vw,1.8rem);border:1px solid #d5e0e5;border-radius:1rem;background:#fff}
+.industry-paths article>*{margin:0}
+.industry-paths article p,.industry-edition .source-note{line-height:1.9;color:#43576b}
+.industry-paths article a{margin-top:auto;padding-top:.45rem;font-weight:650;color:#16566c}
+.industry-wood .industry-paths article{border-block-start:3px solid #ae8466}
+.industry-metal .industry-paths article{border-block-start:3px solid #54879a}

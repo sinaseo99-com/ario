@@ -11,11 +11,18 @@ final class Seed
             'seo_description' => 'گروه صنعتی آریو: ماشین‌آلات صنعت چوب و فلز، ابزار و قطعات، خدمات فروش و پس از فروش و ثبت استعلام قیمت.', 'status' => 'published', 'updated_at' => DB::now()]);
         $labels = ['hero' => 'هیرو دو صنعت', 'wood' => 'دسته‌بندی و میان‌برها (چوب)', 'products' => 'ویترین محصولات (پویا)', 'metal' => 'صنعت فلز و فروش ویژه', 'showroom' => 'شوروم و کاتالوگ',
             'makers' => 'برندها و سازندگان', 'services' => 'خدمات', 'screening' => 'ویدئوها', 'section8' => 'مقالات'];
+        $labels += ['section10' => 'اخبار و رویدادها', 'catalog-panel' => 'پرسش‌های متداول خریداران', 'catalog-panel-2' => 'پنل راهنما (۲)', 'catalog-panel-3' => 'پنل راهنما (۳)', 'catalog-panel-4' => 'پنل راهنما (۴)'];
+        $keys = [];
         foreach (json_decode((string)file_get_contents(ARIO_APP . '/seed/home-blocks.json'), true) as $i => $b) {
-            if (DB::val('SELECT id FROM {p}page_blocks WHERE page_id = ? AND block_key = ?', [$pid, $b['key']])) continue;
-            DB::insert('page_blocks', ['page_id' => $pid, 'position' => $i * 10, 'block_key' => $b['key'], 'type' => $b['type'], 'label' => $labels[$b['key']] ?? $b['key'], 'enabled' => 1,
-                'data' => json_encode(['file' => $b['file']], JSON_UNESCAPED_UNICODE), 'schema_version' => 1]);
+            $keys[] = $b['key'];
+            $data = json_encode(['file' => $b['file']], JSON_UNESCAPED_UNICODE);
+            $id = DB::val('SELECT id FROM {p}page_blocks WHERE page_id = ? AND block_key = ?', [$pid, $b['key']]);
+            if ($id) { DB::update('page_blocks', ['position' => $i * 10, 'data' => $data], 'id = ?', [$id]); continue; }   // همگام‌سازی ترتیب و فایل با طرح
+            DB::insert('page_blocks', ['page_id' => $pid, 'position' => $i * 10, 'block_key' => $b['key'], 'type' => $b['type'], 'label' => $labels[$b['key']] ?? $b['key'], 'enabled' => 1, 'data' => $data, 'schema_version' => 1]);
         }
+        // بلوک‌های قدیمی طرح که دیگر در مانیفست نیستند (مثلا section8) غیرفعال می‌شوند، نه حذف
+        foreach (DB::all("SELECT id, block_key FROM {p}page_blocks WHERE page_id = ? AND type = 'html_static'", [$pid]) as $r)
+            if (!in_array($r['block_key'], $keys, true) && $r['block_key'] !== 'content') DB::update('page_blocks', ['enabled' => 0], 'id = ?', [$r['id']]);
     }
 
     /** صفحه‌های شرکتی/خدماتی از seed (محتوای HTML طرح)؛ مسیر = Custom URI رکورد وردپرس، و Permalink متفاوت به‌عنوان نام دیگر (بدون ریدایرکت) */

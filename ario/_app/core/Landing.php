@@ -25,6 +25,11 @@ final class Landing
         'reading' => ['دو ستون اطلاعات', ['columns' => ['list', ['title' => 'text', 'text' => 'textarea', 'link_label' => 'text', 'link_url' => 'url']]]],
         'documents' => ['مدارک و رسانه معتبر', ['title' => 'text', 'items' => ['list', ['kind' => 'select:pdf,video,link', 'title' => 'text', 'url' => 'url', 'source' => 'text']]]],
         'consult' => ['فرم مشاوره (ثبت واقعی درخواست)', ['title' => 'text', 'intro' => 'textarea', 'industry' => 'select:wood,metal', 'note_label' => 'text']],
+        'tiles' => ['کاشی‌های مسیر (پیوندهای منتخب)', ['title' => 'text', 'items' => ['list', ['kicker' => 'text', 'title' => 'text', 'text' => 'text', 'url' => 'url', 'glyph' => 'select:grid,book,layers,compare,service']]]],
+        'paths' => ['مسیرهای کاری (کارت‌های صنعت)', ['title' => 'text', 'items' => ['list', ['glyph' => 'select:grid,book,layers,compare,service,document,location', 'title' => 'text', 'text' => 'text', 'label' => 'text', 'url' => 'url']]]],
+        'famrail' => ['ریل خانواده‌ها (خودکار از محصولات همین صفحه)', ['title' => 'text']],
+        'branddir' => ['برندهای همین مجموعه (خودکار)', ['title' => 'text']],
+        'quicktable' => ['نگاه سریع به سه مدل (خودکار از مشخصات ثبت‌شده)', ['title' => 'text']],
         'html' => ['HTML آزاد (فقط مدیر؛ script/iframe حذف می‌شود)', ['html' => 'textarea']],
     ];
 
@@ -115,6 +120,11 @@ final class Landing
                 'reading' => self::reading($d, $id),
                 'documents' => self::documents($d, $id),
                 'consult' => self::consult($d, $id),
+                'tiles' => self::tiles($d, $id),
+                'paths' => self::paths($d, $id),
+                'famrail' => self::famrail($d, $id, $ctx),
+                'branddir' => self::branddir($d, $id, $ctx),
+                'quicktable' => self::quicktable($d, $id, $ctx),
                 'html' => '<section id="' . e($id) . '">' . Tpl::fill((string)$d['html']) . '</section>',
                 default => '',
             };
@@ -201,7 +211,7 @@ final class Landing
         foreach ($rows as $b) {
             $logo = Catalog::brand((int)$b['id'])['logo_url'] ?? null; $url = Catalog::brandUrl($b);
             $inner = ($logo ? '<img alt="' . e($b['name_latin'] ?: $b['name_fa']) . '" loading="lazy" src="' . e($logo) . '">' : '') . '<b>' . e($b['name_fa']) . '</b>';
-            $h .= $url ? '<a href="' . e($url) . '">' . $inner . '<span aria-hidden="true">←</span></a>' : '<div>' . $inner . '</div>';
+            $h .= $url ? '<a href="' . e($url) . '">' . $inner . '</a>' : '<div>' . $inner . '</div>';
         }
         return $h . '</div></section>';
     }
@@ -227,9 +237,103 @@ final class Landing
         $kids = array_values(array_filter($kids, fn($k) => $k['public_path']));
         if (!$kids) return '';
         $h = '<section id="' . e($id) . '"><div class="line"><h2>' . e($d['title'] ?: 'زیردسته‌ها') . '</h2></div><div class="routes">';
-        foreach ($kids as $k) $h .= '<a href="/' . e(trim($k['public_path'], '/')) . '/"><b>' . e(Plp::familyLabel($k)) . '</b><span aria-hidden="true">←</span></a>';
+        foreach ($kids as $k) $h .= '<a href="/' . e(trim($k['public_path'], '/')) . '/"><b>' . e(Plp::familyLabel($k)) . '</b></a>';
         return $h . '</div></section>';
     }
+    // ───────── بلوک‌های «اطلس» (طراحی تازه) ─────────
+    private static function paths(array $d, string $id): string
+    {
+        $h = '';
+        foreach ((array)($d['items'] ?? []) as $it) {
+            if (trim((string)($it['title'] ?? '')) === '') continue;
+            $g = in_array($it['glyph'] ?? '', ['grid', 'book', 'layers', 'compare', 'service', 'document', 'location'], true) ? $it['glyph'] : 'grid';
+            $h .= '<article><img alt="" aria-hidden="true" height="26" src="/assets/media/action-' . $g . '.svg" width="26"><h3>' . e($it['title']) . '</h3>' . (trim((string)$it['text']) !== '' ? '<p>' . e($it['text']) . '</p>' : '')
+                . (trim((string)$it['url']) !== '' && trim((string)$it['label']) !== '' ? '<a href="' . e($it['url']) . '">' . e($it['label']) . '</a>' : '') . '</article>';
+        }
+        if ($h === '') return '';
+        return '<section class="catalog-panel industry-block" id="' . e($id) . '"><h2>' . e($d['title']) . '</h2><div class="industry-paths">' . $h . '</div></section>';
+    }
+    private static function glyph(string $g): string
+    {
+        $g = in_array($g, ['grid', 'book', 'layers', 'compare', 'service', 'link', 'document', 'location'], true) ? $g : 'grid';
+        return '<img alt="" aria-hidden="true" class="action-glyph" height="17" src="/assets/media/action-' . $g . '.svg" width="17">';
+    }
+    private static function panel(string $title, string $inner, string $id, string $symbol = 'layers'): string
+    {
+        return '<section class="catalog-panel" id="' . e($id) . '"><h2><img alt="" aria-hidden="true" class="section-symbol" height="24" src="/assets/media/action-' . $symbol . '.svg" width="24">' . e($title) . '</h2>' . $inner . '</section>';
+    }
+    private static function tiles(array $d, string $id): string
+    {
+        $h = '';
+        foreach ((array)($d['items'] ?? []) as $it) {
+            if (trim((string)($it['title'] ?? '')) === '' || trim((string)($it['url'] ?? '')) === '') continue;
+            $h .= '<a href="' . e($it['url']) . '">' . (trim((string)$it['kicker']) !== '' ? '<small>' . e($it['kicker']) . '</small>' : '') . '<strong>' . e($it['title']) . '</strong>'
+                . (trim((string)$it['text']) !== '' ? '<p>' . e($it['text']) . '</p>' : '') . '<i aria-hidden="true">' . self::glyph((string)($it['glyph'] ?? 'grid')) . '</i></a>';
+        }
+        return $h === '' ? '' : self::panel($d['title'] ?: 'مسیرهای مرتبط', '<div class="atlas-tiles">' . $h . '</div>', $id);
+    }
+    /** محصولات همین صفحه (محدوده فهرست) از ایندکس مشترک؛ برای ریل/جدول/برندها */
+    private static function scopeRows(array $ctx): array
+    {
+        $idx = Plp::index();
+        return ($ctx['scope'] ?? null) === null ? $idx : array_intersect_key($idx, array_flip($ctx['scope']));
+    }
+    private static function famrail(array $d, string $id, array $ctx): string
+    {
+        $by = [];
+        foreach (self::scopeRows($ctx) as $r) {
+            if ($r['family'] === '' || !$r['cat_id']) continue;
+            $by[$r['cat_id']]['n'] = ($by[$r['cat_id']]['n'] ?? 0) + 1; $by[$r['cat_id']]['label'] = $r['family'];
+            if (!isset($by[$r['cat_id']]['img']) && ($im = Catalog::mediaUrl(Catalog::cardImage($r['id'])))) { $by[$r['cat_id']]['img'] = $im; $by[$r['cat_id']]['alt'] = $r['title']; }
+        }
+        $cards = '';
+        foreach ($by as $cid => $f) {
+            $c = DB::one('SELECT public_path FROM {p}categories WHERE id = ?', [$cid]);
+            if (!$c || !$c['public_path']) continue;
+            $brand = (string)($ctx['brand_name'] ?? '');
+            $cards .= '<a href="/' . e(trim($c['public_path'], '/')) . '/">' . (!empty($f['img']) ? '<img alt="' . e($f['alt']) . '" class="family-photo" loading="lazy" src="' . e($f['img']) . '" onerror="this.remove()">' : '')
+                . '<small>' . e(Text::faDigits((string)$f['n'])) . ' مدل' . ($brand !== '' ? ' ' . e($brand) : '') . '</small><strong>' . e($f['label']) . '</strong><span>مشاهده دسته</span></a>';
+        }
+        if ($cards === '') return '';
+        $rid = 'family-rail-' . preg_replace('/\W+/', '', $id);
+        return '<section class="catalog-panel" id="' . e($id) . '"><h2><img alt="" aria-hidden="true" class="section-symbol" height="24" src="/assets/media/action-layers.svg" width="24">' . e($d['title'] ?: 'خانواده‌های محصولات') . '</h2>'
+            . '<div class="rail-buttons"><button aria-controls="' . $rid . '" aria-label="خانواده قبلی" type="button" data-rail="prev">›</button><button aria-controls="' . $rid . '" aria-label="خانواده بعدی" type="button" data-rail="next">‹</button></div>'
+            . '<div class="atlas-rail" id="' . $rid . '" tabindex="0">' . $cards . '</div></section>';
+    }
+    private static function branddir(array $d, string $id, array $ctx): string
+    {
+        $by = [];
+        foreach (self::scopeRows($ctx) as $r) if ($r['brand_id']) { $by[$r['brand_id']]['n'] = ($by[$r['brand_id']]['n'] ?? 0) + 1; }
+        $h = '';
+        foreach ($by as $bid => $x) {
+            $b = Catalog::brand((int)$bid); if (!$b) continue;
+            $url = ($ctx['base'] ?? '/product/') . '?' . http_build_query(['f' => [Plp::BRAND => [Search::norm($b['name_fa'])]]]);
+            $h .= '<a href="' . e($url) . '">' . (!empty($b['logo_url']) ? '<img alt="" loading="lazy" src="' . e($b['logo_url']) . '">' : '') . '<strong>' . e($b['name_fa']) . '</strong><small>' . e(Text::faDigits((string)$x['n'])) . ' مدل</small></a>';
+        }
+        return count($by) < 2 ? '' : self::panel($d['title'] ?: 'برندهای این مجموعه', '<div class="brand-directory">' . $h . '</div>', $id);
+    }
+    /** جدول سه‌مدلی: فقط ستون‌هایی که برای هر سه مدل مشخصهٔ ثبت‌شده دارند؛ هیچ مقداری ساخته نمی‌شود */
+    private static function quicktable(array $d, string $id, array $ctx): string
+    {
+        $pick = [];
+        foreach (self::scopeRows($ctx) as $r) { if (count($r['attrs']) >= 2 && !in_array($r['family'], array_column($pick, 'family'), true)) $pick[] = $r; if (count($pick) === 3) break; }
+        if (count($pick) < 3) { $pick = []; foreach (self::scopeRows($ctx) as $r) { if (count($r['attrs']) >= 2) $pick[] = $r; if (count($pick) === 3) break; } }
+        if (count($pick) < 2) return '';
+        $skip = [Plp::BRAND, Plp::STATE, Plp::FAMILY]; $cols = [];
+        foreach ($pick as $r) foreach (array_keys($r['attrs']) as $n) if (!in_array($n, $skip, true)) $cols[$n] = ($cols[$n] ?? 0) + 1;
+        arsort($cols); $cols = array_slice(array_keys($cols), 0, 3);
+        if (!$cols) return '';
+        $h = '<div class="atlas-table"><table><thead><tr><th scope="col">دستگاه</th><th scope="col">خانواده</th>';
+        foreach ($cols as $c) $h .= '<th scope="col">' . e($c) . '</th>';
+        $h .= '</tr></thead><tbody>';
+        foreach ($pick as $r) {
+            $h .= '<tr><td><a href="' . e(Catalog::productUrl((int)$r['id']) ?? '#') . '">' . e($r['title']) . '</a></td><td>' . e($r['family']) . '</td>';
+            foreach ($cols as $c) $h .= '<td>' . (isset($r['attrs'][$c]) ? e(Plp::digits($r['attrs'][$c]['raw'])) : '—') . '</td>';
+            $h .= '</tr>';
+        }
+        return '<section class="guide-comparison" id="' . e($id) . '"><h3><img alt="" aria-hidden="true" class="section-symbol" height="24" src="/assets/media/action-compare.svg" width="24">' . e($d['title'] ?: 'نگاه سریع به سه مدل') . '</h3>' . $h . '</tbody></table></div></section>';
+    }
+
     private static function guide(array $d, string $id): string
     {
         $paras = array_values(array_filter(array_map('trim', preg_split('/\R+/u', (string)$d['paragraphs']) ?: [])));

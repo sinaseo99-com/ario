@@ -33,6 +33,9 @@ def transform(key, html):
         html, n = re.subn(r'(<h2>دفتر و شوروم آریو</h2><p>)[^<]*(</p><dl>).*?(</dl>)', r"\1{{address}}\2{{hours_rows}}\3", html, flags=re.S)
         assert n == 1
         html = html.replace('<p>فروش ماشین‌آلات <a href="tel:{{phone_tel}}">', '<p>فروش ماشین‌آلات <a href="tel:{{phone_tel}}">')
+    # کارت‌های شرکتی: نام فایل طرح → مسیر واقعی برگهٔ مربوط (از Custom URI در CSV)
+    for k, pid in MAP.items():
+        if k.startswith("company-card-") and pid in rows: html = html.replace(k + ".html", "/" + rows[pid]["Custom URI"].strip("/") + "/")
     # پیش‌نمایش نمایشی طرح؛ نباید به کاربر برسد
     html = html.replace("پیش‌نمایش فرم؛ اطلاعات در این نسخه ارسال نمی‌شود.", "")
     return html

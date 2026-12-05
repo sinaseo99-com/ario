@@ -40,7 +40,7 @@ prod = (DESIGN / "product.html").read_text(encoding="utf-8")
 
 utility = between(idx, r'<div class="utility">', r"</div></div>")
 header = between(idx, r"<header>", r"</header>")
-footer = between(prod, r"<footer>", r"</footer>")
+footer = between(idx, r"<footer>", r"</footer>")
 menu_dlg = between(idx, r'<dialog id="menu">', r"</dialog>")
 cred_dlg = between(idx, r'<dialog[^>]*id="credential"[^>]*>', r"</dialog>")
 main = between(idx, r"<main>", r"</main>")
@@ -105,6 +105,10 @@ for n in range(len(sections) - 1):
     key = (idm.group(1) if idm and idm.group(1) else (cls.group(1).split()[0] if cls else "section%d" % n))
     if key == "stage":
         key = "hero"
+    seen_keys = globals().setdefault("_seen_keys", {})
+    seen_keys[key] = seen_keys.get(key, 0) + 1
+    if seen_keys[key] > 1:
+        key = "%s-%d" % (key, seen_keys[key])       # کلید یکتا برای بخش‌های هم‌کلاس (مثلا چند پنل پرسش‌وپاسخ)
     blocks.append((key, chunk))
 
 # بلوک ویترین محصولات: بخش کارت‌ها پویا می‌شود

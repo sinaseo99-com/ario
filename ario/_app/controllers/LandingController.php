@@ -100,6 +100,6 @@ final class LandingController
         if ($preview) header('X-Robots-Tag: noindex');
         $crumbLd = array_map(fn($c) => ['name' => $c[0], 'url' => $c[1] ?? $canonical], $crumb);
         echo Layout::page(['title' => $title . ' | ' . Settings::get('site_name'), 'description' => (string)($page['seo_description'] ?? ''), 'canonical' => \Ario\Plp::pageCanonical($canonical, (int)$pageNo), 'robots' => $robots, 'og_image' => $page['og_image'] ?: null,
-            'jsonld' => $res ? \Ario\Plp::listGraph($res, $title, $canonical, $crumb, ($ctx['brand_name'] ?? null)) : [Seo::organization(), Seo::breadcrumbs($crumbLd)], 'css' => 'landing', 'js' => ['navigation', 'finish', 'page-motion', 'model-rails', 'catalog-guides', 'plp', 'inquiry', 'search']], $h);
+            'jsonld' => $res ? \Ario\Plp::listGraph($res, $title, $canonical, $crumb, ($ctx['brand_name'] ?? null)) : [Seo::organization(), Seo::breadcrumbs($crumbLd)], 'css' => 'landing', 'body_class' => 'v1 ' . (['guide-brand' => 'atlas-brand', 'guide-category' => 'atlas-category'][$bodyClass] ?? ('industry-' . ($bodyClass === 'guide-metal' ? 'metal' : 'wood'))), 'js' => ['navigation', 'finish', 'page-motion', 'model-rails', 'catalog-guides', 'plp', 'inquiry', 'search']], $h);
     }
 }

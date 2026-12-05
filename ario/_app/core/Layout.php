@@ -13,13 +13,13 @@ final class Layout
         $extra = match ($kind) {
             'plp' => ['catalog', 'catalog-guides', 'catalog-choices', 'catalog-icons', 'publication'],
             'pdp' => ['catalog', 'catalog-choices', 'catalog-icons', 'pdp', 'publication', 'pdp-plus'],
-            'landing' => ['catalog', 'catalog-guides', 'catalog-choices', 'industries', 'catalog-icons', 'publication'],
+            'landing' => ['catalog', 'catalog-guides', 'catalog-choices', 'industries', 'catalog-icons', 'publication', 'atlas', 'industry-edition'],
             'publication' => ['catalog-guides', 'industries', 'catalog-icons', 'publication'],
-            'seven' => ['catalog', 'catalog-guides', 'industries', 'catalog-icons', 'publication', 'seven'],
-            'home' => ['catalog-icons', 'publication'],
+            'seven' => ['catalog', 'catalog-guides', 'industries', 'catalog-icons', 'publication', 'seven', 'company-edition'],
+            'home' => ['catalog-icons', 'publication', 'atlas'],
             default => [],
         };
-        return array_merge(self::BASE_CSS, $extra, ['ario']);
+        return array_merge(self::BASE_CSS, $extra, ['shared-navigation', 'ario']);
     }
     /**
      * @param array{title:string,description?:string,canonical?:string,robots?:string,og_image?:?string,og_type?:string,jsonld?:array,css?:array,js?:array,body_class?:string} $m

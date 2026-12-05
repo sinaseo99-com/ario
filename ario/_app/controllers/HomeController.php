@@ -23,7 +23,7 @@ final class HomeController
         echo Layout::page([
             'title' => $page['seo_title'] ?: $page['title'], 'description' => (string)$page['seo_description'], 'canonical' => '/',
             'jsonld' => [Seo::organization(), Seo::website()],
-            'css' => 'home',
+            'css' => 'home', 'body_class' => 'v1 atlas-index',
             'js' => ['studio', 'collection', 'navigation', 'finish', 'page-motion', 'model-rails', 'search'],
         ], $main);
     }

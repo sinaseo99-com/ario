@@ -5,9 +5,19 @@
   "file": "home_hero.html"
  },
  {
+  "key": "catalog-panel",
+  "type": "html_static",
+  "file": "home_catalog_panel.html"
+ },
+ {
   "key": "wood",
   "type": "html_static",
   "file": "home_wood.html"
+ },
+ {
+  "key": "catalog-panel-2",
+  "type": "html_static",
+  "file": "home_catalog_panel_2.html"
  },
  {
   "key": "products",
@@ -40,8 +50,18 @@
   "file": "home_screening.html"
  },
  {
-  "key": "section8",
+  "key": "section10",
   "type": "html_static",
-  "file": "home_section8.html"
+  "file": "home_section10.html"
+ },
+ {
+  "key": "catalog-panel-3",
+  "type": "html_static",
+  "file": "home_catalog_panel_3.html"
+ },
+ {
+  "key": "catalog-panel-4",
+  "type": "html_static",
+  "file": "home_catalog_panel_4.html"
  }
 ]
