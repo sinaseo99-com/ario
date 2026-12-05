@@ -13,7 +13,7 @@ final class ListingController
         $scope = null; $title = 'فهرست محصولات آریو'; $lead = 'ماشین‌آلات، قطعات، ابزار و چسب را بر اساس کاربرد و مشخصات فنی پیدا کنید.'; $crumb = [['آریو', '/'], ['محصولات', null]];
         $canonical = '/product/'; $code = 200;
         if ($brandParam !== '') {
-            $brand = DB::one('SELECT * FROM {p}brands WHERE filter_value = ? OR slug = ?', [$brandParam, $brandParam]);
+            $brand = DB::one('SELECT * FROM {p}brands WHERE filter_value = ? OR slug = ? OR name_fa = ? OR name_latin = ? ORDER BY (filter_value = ?) DESC LIMIT 1', [$brandParam, $brandParam, $brandParam, $brandParam, $brandParam]);
             if (!$brand) { $this->notFoundBrand(); return; }
             if ($brand['kind'] === 'brand' && !isset($_GET['__plain'])) { (new LandingController())->brand($brand); return; }   // صفحه اختصاصی برند؛ همان URL فیلتر قدیم
             $ids = array_column(DB::all('SELECT id FROM {p}brands WHERE id = ? OR parent_id = ?', [$brand['id'], $brand['id']]), 'id');

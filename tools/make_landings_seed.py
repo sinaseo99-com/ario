@@ -8,7 +8,7 @@ D = Path(sys.argv[1]); OUT = Path(sys.argv[2])
 # نام فایل طرح → نشانی واقعی پروژه (نام فایل‌های HTML هرگز URL عمومی نیست)
 URLMAP = {"category.html": "/category/woodmain/sliding-table-saw/", "jointer-planers.html": "/category/woodmain/jointer-planer-combo/", "sanders.html": "/category/woodmain/sanding-machines/",
           "spindle-shapers.html": "/category/woodmain/spindle-shaper/", "bandsaws.html": "/category/woodmain/vertical-bandsaw/", "combination-machines.html": "/category/woodmain/5-combination-woodworking-machine/",
-          "wood.html": "/wood/", "metal.html": "/metal/", "brand.html": "/product/?filter_brand=felder", "products.html": "/product/", "catalog-library.html": "/catalog/", "proforma.html": "/inquiry/",
+          "wood.html": "/wood/", "metal.html": "/metal/", "brand.html": "/product/?filter_brand=felder", "products.html": "/product/", "catalog-library.html": "/catalog/", "proforma.html": "/پیش-فاکتور-سبد-خرید/",
           "contact.html": "/ارتباط-با-ما/", "service.html": "/تعمیر-سرویس-نگهداری-ماشین-آلات-چوب/", "about.html": "/درباره-گروه-صنعتی-آریو-ماشین/", "agency.html": "/agency/"}
 def U(h):
     h = h or ""

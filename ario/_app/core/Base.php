@@ -80,6 +80,7 @@ final class Base
                 $path = ($m[2] ?? '') === '' ? '/' : $m[2];
                 // فایل‌های uploads که روی همین نصب کپی نشده‌اند به آدرس اصلی می‌مانند (نه تصویر شکسته، نه جایگزین نادرست)
                 if (str_starts_with($path, '/wp-content/uploads/') && !is_file(ARIO_ROOT . rawurldecode((string)strtok($path, '?')))) return $m[0];
+                if (!Links::served($path)) return $m[0];                  // مسیری که این نصب سرو نمی‌کند (مثلا بخش‌های وردپرس) به سایت اصلی می‌ماند
                 return $m[1] . self::url($path);
             }, $h) ?? $h;
         }

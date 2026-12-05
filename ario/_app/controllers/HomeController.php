@@ -22,7 +22,7 @@ final class HomeController
         header('Content-Type: text/html; charset=utf-8');
         echo Layout::page([
             'title' => $page['seo_title'] ?: $page['title'], 'description' => (string)$page['seo_description'], 'canonical' => '/',
-            'jsonld' => [Seo::organization(), Seo::website()],
+            'jsonld' => [Seo::graph('WebPage', (string)($page['seo_title'] ?: $page['title']), \Ario\Http::baseUrl() . '/', (string)$page['seo_description'])],
             'css' => 'home', 'body_class' => 'v1 atlas-index',
             'js' => ['studio', 'collection', 'navigation', 'finish', 'page-motion', 'model-rails', 'search'],
         ], $main);

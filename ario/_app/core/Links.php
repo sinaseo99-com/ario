@@ -25,6 +25,19 @@ final class Links
         return self::$known;
     }
 
+    /** آیا این نصب همین مسیر را واقعاً سرو می‌کند؟ (برای حالت آزمایشی: بقیهٔ پیوندها به سایت اصلی می‌مانند، نه 404 محلی) */
+    public static function served(string $path): bool
+    {
+        $raw = $path; $path = '/' . ltrim((string)strtok($path, '?#'), '/');
+        if (preg_match('#^/product/?$#', $path) && preg_match('#[?&]filter_brand=([^&\#]*)#', $raw, $bm)) {
+            $v = rawurldecode($bm[1]);
+            return (bool)DB::val('SELECT id FROM {p}brands WHERE filter_value = ? OR slug = ? OR name_fa = ? OR name_latin = ?', [$v, $v, $v, $v]);
+        }
+        if (preg_match('#^/(assets|uploads|wp-content|admin|install|search|compare|feedback|service-request|product|brand|blog|all-posts|sitemap\.xml|robots\.txt)(/|$)#', $path)) return true;
+        $k = self::known();
+        return isset($k[Text::pathKey(preg_replace('#/{2,}#', '/', rawurldecode($path)))]) || isset($k[Text::pathKey(preg_replace('#/{2,}#', '/', $path))]);
+    }
+
     public static function localize(string $html): string
     {
         $known = self::known();
@@ -33,7 +46,7 @@ final class Links
             $query = html_entity_decode($m[2] ?? '');
             $key = Text::pathKey(preg_replace('#/{2,}#', '/', $path));
             if ($key === '' && $query === '') return 'href="/"';
-            if (isset($known[$key]) && ($key !== 'product' || $query === '' || str_starts_with($query, '?filter_brand=') || str_starts_with($query, '?orderby='))) {
+            if (isset($known[$key]) && ($key !== 'product' || $query === '' || (str_starts_with($query, '?filter_brand=') && self::served('/product/' . $query)) || str_starts_with($query, '?orderby='))) {
                 return 'href="' . ($key === '' ? '/' : preg_replace('#/{2,}#', '/', $path)) . $m[2] . '"';
             }
             return $m[0];

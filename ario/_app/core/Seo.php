@@ -63,6 +63,18 @@ final class Seo
         return $d;
     }
 
+    /** یک @graph یکپارچه: Organization و WebSite با @id پایدار + گره صفحه (نوع بر اساس صفحه) + مسیر ناوبری؛ بدون هیچ داده شخصی */
+    public static function graph(string $type, string $name, string $url, string $desc, array $crumbs = [], array $extra = [], bool $site = true): array
+    {
+        $base = Http::baseUrl(); $org = self::organization(); $web = self::website(); unset($org['@context'], $web['@context']);
+        $org['@id'] = $base . '/#organization'; $web['@id'] = $base . '/#website'; $web['publisher'] = ['@id' => $org['@id']];
+        $page = ['@type' => $type, '@id' => $url . '#webpage', 'url' => $url, 'name' => $name, 'inLanguage' => 'fa-IR', 'isPartOf' => ['@id' => $web['@id']]];
+        if ($desc !== '') $page['description'] = Text::truncate(Text::plain($desc), 300);
+        $nodes = [$org, $web, $page + $extra];
+        if ($crumbs) { $bc = self::breadcrumbs($crumbs); unset($bc['@context']); $bc['@id'] = $url . '#breadcrumb'; $nodes[2]['breadcrumb'] = ['@id' => $bc['@id']]; $nodes[] = $bc; }
+        return ['@context' => 'https://schema.org', '@graph' => $nodes];
+    }
+
     public static function ldScript(array ...$graphs): string
     {
         $out = '';

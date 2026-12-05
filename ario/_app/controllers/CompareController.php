@@ -12,6 +12,7 @@ final class CompareController
         $ids = array_map('intval', explode(',', Http::get('ids')));
         header('Content-Type: text/html; charset=utf-8');
         header('Cache-Control: no-store');
+        header('X-Robots-Tag: noindex');
         echo Plp::compareTable($ids);
     }
 }
