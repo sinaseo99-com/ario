@@ -214,7 +214,7 @@ final class JournalController
         $h .= '</select></label><button type="submit">جست‌وجو</button></form></section><section class="mag-feed" id="results"><div class="mag-toolbar"><h2>' . ($q === '' ? 'تازه‌ترین مقالات' : 'نتیجهٔ جست‌وجو') . '</h2>';
         if ($q === '') {
             $latest = Journal::rows($topic ? Journal::whereTopic($topic)[0] : '', $topic ? Journal::whereTopic($topic)[1] : [], 6);
-            $h .= '<span class="mag-count" role="status">عبارتی بنویسید تا در عنوان و متن مقاله‌ها جست‌وجو شود.</span></div><div class="mag-list">';
+            $h .= '<span class="mag-count" role="status">' . e(Text::faDigits((string)($topic ? Journal::count(...Journal::whereTopic($topic)) : Journal::count('', [])))) . ' مقاله</span></div><div class="mag-list">';
             foreach ($latest as $r) $h .= Journal::card($r);
             $h .= '</div>';
             $rows = $latest; $first = 1; $total = 0;
