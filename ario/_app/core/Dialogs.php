@@ -16,6 +16,7 @@ final class Dialogs
             . '<label>نام و نام خانوادگی<input autocomplete="name" name="name" required maxlength="120"></label>'
             . '<label>موبایل<input autocomplete="tel" dir="ltr" inputmode="tel" name="mobile" pattern="[0۰٠][9۹٩][0-9۰-۹٠-٩]{9}" placeholder="09xxxxxxxxx" required type="tel"></label>'
             . '<label>نسخه یا پیکربندی موردنیاز (اختیاری)<textarea name="config" rows="2" maxlength="500" placeholder="مثلاً طول میز، توان موتور، گزینه‌های سفارشی"></textarea></label>'
+            . FormFields::render('product')
             . '<p class="hint">کارشناسان فروش آریو پس از ثبت درخواست با شما تماس می‌گیرند.</p>'
             . '<button class="action" type="submit">ثبت درخواست</button><output aria-live="polite"></output></form></dialog>';
     }

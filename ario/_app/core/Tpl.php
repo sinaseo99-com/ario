@@ -20,7 +20,7 @@ final class Tpl
             'social_aparat' => $url('social_aparat'), 'social_linkedin' => $url('social_linkedin'), 'social_youtube' => $url('social_youtube'),
             'social_telegram' => $url('social_telegram'), 'social_instagram' => $url('social_instagram'),
             'metal_cta_tel' => $tel('metal_cta_tel'), 'metal_cta_label' => e($s['metal_cta_label']),
-        ];
+        ] + Design::siteTokens();
     }
 
     public static function generated(string $name, array $extra = []): string
@@ -75,6 +75,7 @@ final class Tpl
                 . self::field('field', 'حوزه فعالیت', self::sel('field', self::AGENCY_FIELDS)) . self::field('site', 'وب‌سایت مجموعه (اختیاری)', '<input name="site" type="url" dir="ltr" maxlength="200">');
             $ok = 'واحد فروش آریو پس از بررسی با شما تماس می‌گیرد.'; $btn = 'ثبت درخواست عاملیت';
         }
+        $h .= FormFields::render($type);
         return $h . self::field('message', 'توضیحات تکمیلی (اختیاری)', '<textarea name="message" rows="3" maxlength="1000"></textarea>')
             . '<div class="seven-submit"><button type="submit">' . $btn . '</button><small>' . e($ok) . '</small></div><output role="status" aria-live="polite"></output></form>';
     }
@@ -94,7 +95,7 @@ final class Tpl
             . '<div class="hp" aria-hidden="true"><label>وب‌سایت<input name="website" tabindex="-1" autocomplete="off"></label></div>'
             . '<label>نام و نام خانوادگی<input autocomplete="name" name="name" required maxlength="120"></label>'
             . '<label>موبایل<input autocomplete="tel" dir="ltr" inputmode="tel" name="mobile" pattern="[0۰٠][9۹٩][0-9۰-۹٠-٩]{9}" required type="tel"></label>'
-            . '<label>' . e($label) . '<textarea name="issue" required rows="3" maxlength="1000"></textarea></label>'
+            . '<label>' . e($label) . '<textarea name="issue" required rows="3" maxlength="1000"></textarea></label>' . FormFields::render('consult')
             . '<button class="action" type="submit">ثبت درخواست مشاوره</button><small>کارشناسان آریو پس از ثبت با شما تماس می‌گیرند.</small><output aria-live="polite"></output></form>';
     }
 

@@ -58,6 +58,7 @@ final class ArticleImporter
             'video_urls' => $videos ? json_encode($videos) : null, 'is_video' => $isVideo, 'updated_at' => DB::now(),
             'author_wp_id' => ((int)($r['Author ID'] ?? 0)) ?: null, 'modified_source' => mb_substr(trim((string)($r['Post Modified Date'] ?? $r['Modified Date'] ?? '')), 0, 30) ?: null];
         $existing = DB::one('SELECT id FROM {p}articles WHERE legacy_id = ?', [$legacy]);
+        if ($existing && (int)DB::val('SELECT admin_locked FROM {p}articles WHERE id = ?', [$existing['id']]) === 1) return ['unchanged', (int)$existing['id'], 'ویرایش‌شده در پنل؛ ورود مجدد آن را رونویسی نمی‌کند'];
         if ($dry) return [$existing ? 'updated' : 'created', $existing ? (int)$existing['id'] : null, 'dry-run'];
         return DB::tx(function () use ($existing, $legacy, $data, $uri, $r) {
             if ($existing) { $id = (int)$existing['id']; DB::update('articles', $data, 'id = ?', [$id]); $act = 'updated'; }

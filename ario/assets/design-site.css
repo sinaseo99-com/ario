@@ -1,0 +1,14 @@
+.dz-banner{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:space-between;padding:14px max(16px,4vw);font-family:inherit}
+.dz-banner img{height:52px;width:auto;border-radius:8px}.dz-banner div{flex:1;min-width:220px}.dz-banner strong{display:block;font-size:1.05rem}.dz-banner p{margin:.2em 0 0;opacity:.9}
+.dz-blue{background:#1d56b4;color:#fff}.dz-cream{background:#f6f1e7;color:#152f53}.dz-dark{background:#152f53;color:#fff}
+.dz-cta{display:inline-flex;align-items:center;background:#fff;color:#152f53;border-radius:10px;padding:8px 18px;text-decoration:none;font-weight:700;min-height:40px}
+.dz-cream .dz-cta,.dz-th-cream .dz-cta,.dz-th-white .dz-cta{background:#152f53;color:#fff}
+.dz-sec{padding:var(--dzp,40px) max(16px,4vw);display:flex;flex-direction:column;gap:18px}.dz-p-sm{--dzp:20px}.dz-p-md{--dzp:40px}.dz-p-lg{--dzp:72px}
+.dz-th-cream{background:#f6f1e7;color:#152f53}.dz-th-blue{background:#1d56b4;color:#fff}.dz-th-dark{background:#152f53;color:#fff}.dz-th-white{background:#fff;color:#152f53}
+.dz-w-narrow>*{max-width:720px}.dz-w-normal>*{max-width:1100px}.dz-w-wide>*{max-width:none}.dz-sec>*{width:100%;margin-inline:auto}
+.dz-al-center{text-align:center}.dz-al-left{text-align:left}.dz-al-right{text-align:right}.dz-al-center .dz-in{display:flex;flex-direction:column;align-items:center}
+.dz-r-md{border-radius:16px}.dz-r-lg{border-radius:28px}.dz-r-none{border-radius:0}.dz-sec[class*=dz-r-]{margin:12px max(8px,2vw)}
+.dz-sec h2{margin:0 0 .4em;font-size:clamp(1.3rem,2.4vw,1.9rem)}.dz-sec p{margin:.3em 0 1em;line-height:1.9}.dz-sec img{max-width:100%;height:auto;border-radius:12px}
+.dz-t-hero h2{font-size:clamp(1.7rem,3.4vw,2.6rem)}.dz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.dz-sec details{border:1px solid #0002;border-radius:12px;padding:10px 14px;margin:8px 0;background:#ffffff80}.dz-sec summary{cursor:pointer;font-weight:700}
+@media(max-width:700px){.dz-nomobile{display:none!important}}@media(min-width:701px){.dz-nodesktop{display:none!important}}

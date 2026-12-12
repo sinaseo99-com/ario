@@ -13,6 +13,7 @@ final class ProductController
 {
     public function show(array $p, string $requestPath): void
     {
+        \Ario\Design::ctx('product', 'product:' . (int)$p['id']);
         $isPublic = $p['status'] === 'published';
         $preview = false;
         if (!$isPublic) {
@@ -96,7 +97,7 @@ final class ProductController
 
     private static function productLd(array $d, string $url): array
     {
-        $ld = Seo::product($d['p'], $d['brand'], $d['mainUrl'] ? Seo::abs($d['mainUrl']) : null, Seo::abs($url));
+        $ld = Seo::product($d['p'], $d['brand'], $d['mainUrl'] ? Seo::abs($d['mainUrl']) : null, Seo::abs($url), $d['attrs'] ?? []);
         // امتیاز/نظر فقط از دیدگاه‌های واقعی منتشرشده همین کالا
         $rated = array_values(array_filter($d['reviews'], fn($r) => $r['rating'] !== null));
         if ($rated) {

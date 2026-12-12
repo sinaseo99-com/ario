@@ -27,6 +27,7 @@ final class ListingController
 
     public function category(array $cat): void
     {
+        \Ario\Design::ctx('category', 'category:' . (int)$cat['id']);
         (new LandingController())->category($cat); return;
         // همه اعضای خانواده (نو و کارکرده)؛ شمارش از همین مجموعه است
         $label0 = Plp::familyLabel($cat);

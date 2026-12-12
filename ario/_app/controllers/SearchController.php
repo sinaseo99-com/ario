@@ -10,6 +10,7 @@ final class SearchController
 
     public function page(): void
     {
+        \Ario\Design::ctx('search');
         $q = trim(Http::get('s', Http::get('q')));
         $type = array_key_exists(Http::get('type'), self::TYPES) ? Http::get('type') : '';
         $all = $q !== '' ? Search::query($q, '') : [];

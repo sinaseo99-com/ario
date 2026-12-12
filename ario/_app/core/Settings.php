@@ -32,6 +32,7 @@ final class Settings
         'inquiry_ok_message' => 'درخواست شما ثبت شد. کارشناسان فروش آریو به‌زودی با شما تماس می‌گیرند.',
         'robots_index' => '0',       // 0 = noindex (پیش‌نمایش)، 1 = قابل ایندکس
         'base_url' => '',
+        'plp_per_page' => '10',
         'default_og_image' => '/assets/media/wood-detail.webp',
     ];
 

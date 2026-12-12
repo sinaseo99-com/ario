@@ -102,7 +102,7 @@ final class Journal
         $upd['published_at'] = $a['date_flag'] ? null : self::parseDate((string)$a['source_date']);
         $words = preg_split('/\s+/u', trim(Text::plain((string)$a['body_html'])), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $upd['reading_min'] = max(1, (int)ceil(count($words) / 190));
-        if (!empty($a['author_wp_id'])) {
+        if (!empty($a['author_wp_id']) && empty($a['admin_locked'])) {
             $slug = self::WP_AUTHORS[(int)$a['author_wp_id']] ?? null;
             $upd['author_id'] = $slug ? (DB::val('SELECT id FROM {p}authors WHERE slug = ?', [$slug]) ?: null) : null;
         }
@@ -156,8 +156,8 @@ final class Journal
     }
 
     // ───────────── پرس‌وجوها ─────────────
-    private const FROM = "FROM {p}articles a JOIN {p}permalinks pl ON pl.target_type = 'article' AND pl.target_id = a.id AND pl.is_canonical = 1 WHERE a.status = 'published'";
-    private const ORDER = ' ORDER BY (a.published_at IS NULL), a.published_at DESC, a.legacy_id DESC';
+    private const FROM = "FROM {p}articles a JOIN {p}permalinks pl ON pl.target_type = 'article' AND pl.target_id = a.id AND pl.is_canonical = 1 WHERE a.status = 'published' AND a.deleted_at IS NULL";
+    private const ORDER = ' ORDER BY (a.published_at IS NULL), a.published_at DESC, a.legacy_id DESC, a.id DESC';
     private const COLS = 'a.id, a.legacy_id, a.title, a.excerpt, a.image_url, a.image_alt, a.category_names, a.reading_min, a.published_at, a.source_date, a.date_flag, a.author_id, a.video_urls, a.is_video, LEFT(a.body_html, 900) AS body_head, pl.path_raw';
 
     /** @return list<array<string,mixed>> */
@@ -238,7 +238,7 @@ final class Journal
     public static function related(array $a): array
     {
         self::$relCache ??= json_decode((string)@file_get_contents(ARIO_APP . '/seed/journal-related.json'), true) ?: [];
-        $map = self::$relCache[(string)$a['legacy_id']] ?? ['products' => [], 'articles' => []];
+        $map = self::$relCache[(string)($a['legacy_id'] ?? '')] ?? ['products' => [], 'articles' => []];
         $arts = [];
         foreach ($map['articles'] as $lid) { $r = self::rows('a.legacy_id = ? AND a.id <> ?', [(int)$lid, (int)$a['id']], 1); if ($r) $arts[] = $r[0]; }
         if (count($arts) < 2 && ($t = self::categoriesOf((string)$a['category_names'])[0] ?? null)) {   // کمبود نگاشت: تازه‌ترین‌های همان موضوع
@@ -247,8 +247,10 @@ final class Journal
             foreach (self::rows($w . ' AND a.id <> ?', array_merge($p, [(int)$a['id']]), 6) as $r) { if (count($arts) >= 2) break; if (!in_array($r['id'], $have, true)) $arts[] = $r; }
         }
         $prods = [];
-        foreach ($map['products'] as $lid) {
-            $p = DB::one("SELECT p.id, p.title FROM {p}products p WHERE p.legacy_id = ? AND p.status = 'published' AND p.deleted_at IS NULL", [(int)$lid]);
+        $manual = array_values(array_filter(array_map('intval', explode(',', (string)($a['related_product_ids'] ?? '')))));
+        foreach ($manual ?: $map['products'] as $lid) {
+            $p = $manual ? DB::one("SELECT p.id, p.title FROM {p}products p WHERE p.id = ? AND p.status = 'published' AND p.deleted_at IS NULL", [(int)$lid])
+                : DB::one("SELECT p.id, p.title FROM {p}products p WHERE p.legacy_id = ? AND p.status = 'published' AND p.deleted_at IS NULL", [(int)$lid]);
             if (!$p) continue;
             $url = Catalog::productUrl((int)$p['id']); $img = Catalog::mediaUrl(Catalog::cardImage((int)$p['id']));
             if (!$url) continue;

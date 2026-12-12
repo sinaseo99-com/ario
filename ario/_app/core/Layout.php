@@ -39,6 +39,13 @@ final class Layout
         $css = self::css($m['css'] ?? 'base');
         $js = $m['js'] ?? ['navigation', 'finish', 'page-motion', 'search'];
         if (is_string($js)) $js = [$js];
+        // لایهٔ طراحی پنل: بنرها و بخش‌ها بر پایهٔ قالب (tpl) و مورد (rec) همین صفحه
+        $tpl = (string)($m['tpl'] ?? Design::$tpl); $rec = (string)($m['rec'] ?? Design::$rec);
+        $ban = Design::banners($tpl, $rec); $faq = [];
+        $secHtml = ($tpl !== '' ? Design::sectionsHtml(Design::sections('template', $tpl), $faq) : '') . ($rec !== '' ? Design::sectionsHtml(Design::sections('record', $rec), $faq) : '');
+        if ($ban['top'] . $ban['before_footer'] . $secHtml !== '') $css[] = 'design-site';
+        if ($faq) { $m['jsonld'] = array_merge($m['jsonld'] ?? [], [['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(fn($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]], $faq)]]); }
+        if (Design::previewing()) $robots = 'noindex,nofollow';
         $title = e($m['title']);
         $desc = e($m['description'] ?? '');
         $canon = !empty($m['canonical']) ? Seo::abs($m['canonical']) : '';
@@ -57,8 +64,8 @@ final class Layout
         foreach ($css as $c) $h .= '<link rel="stylesheet" href="/assets/' . $c . '.css?v=' . self::ver($c . '.css') . '">';
         foreach ($m['jsonld'] ?? [] as $g) $h .= Seo::ldScript($g);
         $h .= '</head><body class="' . e($m['body_class'] ?? 'v1') . '">';
-        $h .= Tpl::generated('utility.html') . Tpl::generated('header.html');
-        $h .= $main;
+        $h .= (Design::showUtility() ? Tpl::generated('utility.html') : '') . Tpl::generated('header.html') . $ban['top'];
+        $h .= $main . $secHtml . $ban['before_footer'];
         $h .= Tpl::generated('footer.html') . Tpl::generated('menu_dialog.html') . Tpl::generated('inline_menu.js.html') . Tpl::generated('credential_dialog.html');
         foreach ($js as $j) $h .= '<script defer src="/assets/' . $j . '.js?v=' . self::ver($j . '.js') . '"></script>';
         return $h . '</body></html>';

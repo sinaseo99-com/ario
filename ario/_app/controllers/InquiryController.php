@@ -32,6 +32,7 @@ final class InquiryController
         if ($mobile === null) $errors['mobile'] = 'شماره موبایل معتبر نیست (نمونه: 09123456789).';
         $product = DB::one("SELECT p.* FROM {p}products p WHERE p.id = ? AND p.status = 'published' AND p.deleted_at IS NULL", [(int)Http::post('product')]);
         if (!$product) $errors['product'] = 'این محصول برای استعلام در دسترس نیست.';
+        [$custom, $cerr] = \Ario\FormFields::validate('product', $_POST); $errors += $cerr;
         if ($errors) $fail('لطفاً موارد مشخص‌شده را اصلاح کنید.', 422, $errors);
 
         $config = trim(preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/u', ' ', Http::post('config')) ?? '');
@@ -46,10 +47,10 @@ final class InquiryController
         $public = Text::ulid();
         $srcUrl = Text::urlFromPath((string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'product' AND target_id = ? LIMIT 1", [$product['id']]));
         try {
-            DB::tx(function () use ($public, $idem, $product, $brand, $name, $mobile, $srcUrl, $config) {
+            DB::tx(function () use ($public, $idem, $product, $brand, $name, $mobile, $srcUrl, $config, $custom) {
                 $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => 'product', 'industry' => $product['industry'] ?: 'wood', 'product_id' => $product['id'],
                     'product_title' => $product['title'], 'product_model' => $product['model'], 'brand_name' => $brand['name_fa'] ?? '',
-                    'config_note' => $config !== '' ? $config : null, 'name' => $name, 'mobile' => $mobile, 'source_url' => mb_substr($srcUrl, 0, 700), 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
+                    'config_note' => $config !== '' ? $config : null, 'extra' => $custom ? json_encode(['custom' => $custom], JSON_UNESCAPED_UNICODE) : null, 'form_key' => 'product', 'name' => $name, 'mobile' => $mobile, 'source_url' => mb_substr($srcUrl, 0, 700), 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
                 DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => 'ثبت از صفحه محصول', 'created_at' => DB::now()]);
             });
         } catch (\PDOException $e) {            // رقابت دو درخواست همزمان با یک کلید
@@ -102,6 +103,8 @@ final class InquiryController
             $subtype = $field; $industry = $field === 'فلز' ? 'metal' : 'wood'; $model = $company;
             $extra = ['company' => $company, 'city' => $city, 'field' => $field, 'website' => $site];
         }
+        [$custom, $cerr] = \Ario\FormFields::validate($type, $_POST); $errors += $cerr;
+        if ($custom) $extra['custom'] = $custom;
         if ($errors) $fail('لطفاً موارد مشخص‌شده را اصلاح کنید.', 422, $errors);
         $keyIn = preg_match('/^[A-Za-z0-9\-]{8,64}$/', Http::post('key')) ? Http::post('key') : bin2hex(random_bytes(16));
         $idem = hash('sha256', $keyIn . '|' . $type);
@@ -115,7 +118,7 @@ final class InquiryController
         try {
             DB::tx(function () use ($public, $idem, $name, $mobile, $model, $msg, $type, $industry, $subtype, $extra, $titles, $detail) {
                 $lid = DB::insert('leads', ['public_id' => $public, 'idempotency_key' => $idem, 'form_type' => $type, 'subtype' => $subtype, 'industry' => $industry, 'product_id' => null, 'product_title' => $titles[$type], 'product_model' => $model, 'brand_name' => '',
-                    'config_note' => $msg !== '' ? $msg : null, 'extra' => $extra ? json_encode($extra, JSON_UNESCAPED_UNICODE) : null, 'name' => $name, 'mobile' => $mobile,
+                    'config_note' => $msg !== '' ? $msg : null, 'extra' => $extra ? json_encode($extra, JSON_UNESCAPED_UNICODE) : null, 'form_key' => $type, 'name' => $name, 'mobile' => $mobile,
                     'source_url' => mb_substr((string)parse_url((string)($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH), 0, 700) ?: '/', 'ip_hash' => Http::ipHash(), 'status' => 'new', 'created_at' => DB::now(), 'updated_at' => DB::now()]);
                 DB::insert('lead_events', ['lead_id' => $lid, 'type' => 'created', 'detail' => $detail[$type], 'created_at' => DB::now()]);
             });

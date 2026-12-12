@@ -6,8 +6,8 @@ final class Auth
 {
     public const PERMS = [
         'admin'  => ['*'],
-        'editor' => ['products', 'brands', 'blocks', 'media', 'inquiries.view'],
-        'sales'  => ['inquiries', 'inquiries.view'],
+        'editor' => ['products', 'brands', 'blocks', 'media', 'articles', 'authors', 'comments', 'pages.edit', 'pages.create', 'pages.publish', 'design.page', 'forms.view', 'inquiries.view'],
+        'sales'  => ['inquiries', 'inquiries.view', 'inquiries.assign', 'content.view'],
     ];
     private static ?array $user = null;
 
@@ -37,8 +37,11 @@ final class Auth
     public static function can(string $perm): bool
     {
         $u = self::user();
-        if (!$u) return false;
-        $set = self::PERMS[$u['role']] ?? [];
+        return $u ? self::roleCan((string)$u['role'], $perm) : false;
+    }
+    public static function roleCan(string $role, string $perm): bool
+    {
+        $set = self::PERMS[$role] ?? [];
         return in_array('*', $set, true) || in_array($perm, $set, true) || in_array(explode('.', $perm)[0], $set, true);
     }
     public static function attempt(string $username, string $password): array

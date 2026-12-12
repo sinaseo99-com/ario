@@ -67,6 +67,7 @@ final class DB
     public static function tx(callable $fn): mixed
     {
         $pdo = self::pdo();
+        if ($pdo->inTransaction()) return $fn();   // تو در تو: به تراکنش بیرونی می‌پیوندد
         $pdo->beginTransaction();
         try { $r = $fn(); $pdo->commit(); return $r; }
         catch (\Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }

@@ -16,7 +16,7 @@ final class PageController
         if (($page['template'] ?? 'page') === 'landing') { (new LandingController())->industry($page, $canonicalPath); return; }
         $isPublished = $page['status'] === 'published';
         $preview = false;
-        if (!$isPublished) { if (\Ario\Auth::user() && \Ario\Auth::can('settings') && \Ario\Http::get('preview') === '1') $preview = true; else \Ario\App::notFound(); }
+        if (!$isPublished) { if (\Ario\Auth::user() && \Ario\Auth::can('pages.edit') && \Ario\Http::get('preview') === '1') $preview = true; else \Ario\App::notFound(); }
         header('Content-Type: text/html; charset=utf-8');
         if ($preview) header('Cache-Control: no-store');
         echo $this->render($page, $html, $canonicalPath, $preview);
@@ -38,6 +38,7 @@ final class PageController
     /** رندر کامل صفحه از یک HTML دلخواه (برای نمایش عمومی و پیش‌نمایش ذخیره‌نشده پنل) */
     public function render(array $page, string $html, string $canonicalPath, bool $preview = false): string
     {
+        \Ario\Design::ctx(($page['template'] ?? 'page') === 'landing' ? 'landing' : (($page['page_key'] ?? '') === 'home' ? 'page' : 'page'), 'page:' . (int)($page['id'] ?? 0));
         $main = Tpl::fill($html);
         $url = Text::urlFromPath($canonicalPath);
         $robots = $preview || in_array($page['page_key'], self::NOINDEX, true) ? 'noindex,follow' : 'index,follow';

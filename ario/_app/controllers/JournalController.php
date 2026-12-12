@@ -32,6 +32,7 @@ final class JournalController
     // ───────────── خانهٔ مجله ─────────────
     public function home(int $page, bool $alias = false): void
     {
+        \Ario\Design::ctx('journal');
         $total = Journal::count();
         $pages = Journal::homePages($total);
         if ($page < 1 || $page > $pages) App::notFound();
@@ -116,6 +117,7 @@ final class JournalController
     // ───────────── صفحهٔ موضوع ─────────────
     public function topic(string $slug, int $page): void
     {
+        \Ario\Design::ctx('journal-topic', 'topic:' . $slug);
         $t = Journal::topicBySlug($slug);
         if (!$t) App::notFound();
         [$w, $p] = Journal::whereTopic($slug);
@@ -158,6 +160,7 @@ final class JournalController
     // ───────────── نویسنده ─────────────
     public function author(string $slug): void
     {
+        \Ario\Design::ctx('journal-author', 'author:' . $slug);
         $au = Journal::authorBySlug($slug);
         if (!$au) App::notFound();
         $all = Journal::rows('a.author_id = ?', [(int)$au['id']], 1000);
@@ -199,6 +202,7 @@ final class JournalController
     // ───────────── جست‌وجو ─────────────
     public function search(): void
     {
+        \Ario\Design::ctx('journal-search');
         $q = trim(Http::get('q')); $topic = Http::get('topic');
         if ($topic !== '' && !Journal::topicBySlug($topic)) $topic = '';
         $page = max(1, (int)Http::get('page', '1'));
@@ -266,6 +270,7 @@ final class JournalController
     public function article(array $a, string $canonicalPath, bool $preview = false): void
     {
         if ($a['status'] !== 'published' && !$preview) App::notFound();
+        \Ario\Design::ctx('article', 'article:' . (int)$a['id']);
         $row = Journal::shape($a + ['path_raw' => $canonicalPath]);
         $url = Text::urlFromPath($canonicalPath); $abs = Seo::abs($url);
         $au = $a['author_id'] ? Journal::authorBySlug((string)DB::val('SELECT slug FROM {p}authors WHERE id = ?', [$a['author_id']])) : null;
@@ -349,7 +354,8 @@ final class JournalController
         if ($a['image_url']) $extra['primaryImageOfPage'] = ['@type' => 'ImageObject', 'url' => Seo::mediaAbs((string)$a['image_url'])];
         $g = Journal::graph('WebPage', $a['title'], $abs, $desc, $this->crumbs(array_map(fn($x) => [$x[0], $x[1] ?? $url], $trail)), $extra, $nodes);
         $thin = mb_strlen(trim(Text::plain($body))) < 40;   // بدنهٔ خالی در منبع: صفحهٔ بی‌محتوا ایندکس نمی‌شود
-        $robots = ($a['status'] === 'published' && Http::get('comment') === '' && !$thin) ? 'index,follow' : 'noindex,follow';
+        $robots = ($a['status'] === 'published' && Http::get('comment') === '' && !$thin && ($a['robots'] ?? '') !== 'noindex' && !$preview) ? 'index,follow' : 'noindex,follow';
+        if ($preview) { header('Cache-Control: no-store'); }
         $this->out(['title' => ($a['seo_title'] ?: $a['title']) . ' | ' . $this->name(), 'description' => $desc, 'canonical' => Seo::canon($a['seo_canonical'] ?? null, $url), 'robots' => $robots, 'og_type' => 'article', 'og_image' => $a['image_url'], 'jsonld' => [$g]], $h);
     }
 

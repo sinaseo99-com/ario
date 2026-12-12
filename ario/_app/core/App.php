@@ -76,7 +76,8 @@ final class App
         }
         if ($link && $link['target_type'] === 'article' && ($a = DB::one('SELECT * FROM {p}articles WHERE id = ?', [$link['target_id']]))) {
             $canon = (string)DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'article' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$a['id']]);
-            (new C\ArticleController())->show($a, $canon ?: $link['path_raw']); return;
+            $prev = $a['status'] !== 'published' && Http::get('preview') === '1' && \Ario\Auth::user() && \Ario\Auth::can('articles');
+            (new C\ArticleController())->show($a, $canon ?: $link['path_raw'], $prev); return;
         }
         self::notFound();
     }

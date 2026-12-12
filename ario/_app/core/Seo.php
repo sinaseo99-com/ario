@@ -58,7 +58,7 @@ final class Seo
     }
 
     /** Product بدون Offer/قیمت/امتیاز؛ فقط از داده واقعی همان رکورد */
-    public static function product(array $p, ?array $brand, ?string $image, string $url): array
+    public static function product(array $p, ?array $brand, ?string $image, string $url, array $attrs = []): array
     {
         $d = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => $p['title'], 'url' => $url, 'inLanguage' => 'fa-IR'];
         $desc = Text::plain((string)($p['summary'] ?: $p['body_html']));
@@ -67,6 +67,9 @@ final class Seo
         if ($brand) $d['brand'] = ['@type' => 'Brand', 'name' => $brand['name_latin'] ?: $brand['name_fa']];
         if ($p['model'] !== '') $d['model'] = $p['model'];
         if (!empty($p['sku'])) $d['sku'] = $p['sku'];
+        $props = [];
+        foreach ($attrs as $a) { $n = trim((string)($a['name'] ?? $a['label'] ?? '')); $v = trim((string)($a['raw_value'] ?? $a['value'] ?? '')); if ($n !== '' && $v !== '') $props[] = ['@type' => 'PropertyValue', 'name' => $n, 'value' => $v]; }
+        if ($props) $d['additionalProperty'] = $props;
         return $d;
     }
 

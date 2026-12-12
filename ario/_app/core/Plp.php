@@ -11,6 +11,8 @@ namespace Ario;
 final class Plp
 {
     public const PER_PAGE = 10;
+    /** تعداد محصول در هر صفحهٔ فهرست؛ از «تنظیمات سایت» (۴ تا ۴۰) و پیش‌فرض ۱۰ */
+    public static function perPage(): int { $n = (int)Settings::get('plp_per_page', '10'); return $n >= 4 && $n <= 40 ? $n : self::PER_PAGE; }
     /** آخرین نتیجهٔ run() در همین درخواست (برای اسکیمای ItemList) */
     public static ?array $last = null;
     public const FAMILY = 'خانواده محصول';
@@ -114,7 +116,7 @@ final class Plp
     public static function listGraph(array $res, string $name, string $canonical, array $crumb, ?string $about = null): array
     {
         $url = Seo::abs(self::pageCanonical($canonical, (int)$res['page']));
-        $items = []; $pos = ($res['page'] - 1) * self::PER_PAGE;
+        $items = []; $pos = ($res['page'] - 1) * self::perPage();
         foreach ($res['ids'] as $pid) {
             $u = Catalog::productUrl((int)$pid); if (!$u) continue;
             $items[] = ['@type' => 'ListItem', 'position' => ++$pos, 'url' => Seo::abs($u), 'name' => $res['rows'][$pid]['title']];
@@ -168,10 +170,10 @@ final class Plp
         $results = array_filter($base, fn($p) => $match($p, null));
         if (($in['sort'] ?? '') === 'az') uasort($results, fn($a, $b) => strcmp($a['title'], $b['title']));
         $total = count($results);
-        $pages = max(1, (int)ceil($total / self::PER_PAGE));
+        $pages = max(1, (int)ceil($total / self::perPage()));
         $page = max(1, (int)($in['page'] ?? 1));
         if ($page > $pages) App::notFound();                     // خارج از بازه: ۴۰۴ واقعی، نه نمایش صفحهٔ آخر
-        $slice = array_slice(array_keys($results), ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+        $slice = array_slice(array_keys($results), ($page - 1) * self::perPage(), self::perPage());
 
         // شمارش گروه‌ها
         $facets = [];

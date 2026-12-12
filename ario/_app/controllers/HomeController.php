@@ -8,6 +8,7 @@ final class HomeController
 {
     public function index(): void
     {
+        \Ario\Design::ctx('home');
         $page = DB::one("SELECT * FROM {p}pages WHERE page_key = 'home' AND locale = 'fa' AND status = 'published'");
         if (!$page) \Ario\App::notFound();
         $blocks = DB::all('SELECT * FROM {p}page_blocks WHERE page_id = ? AND enabled = 1 ORDER BY position, id', [$page['id']]);

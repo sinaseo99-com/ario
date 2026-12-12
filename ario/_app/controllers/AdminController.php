@@ -22,8 +22,8 @@ class AdminController
         if (!$user) Http::redirect('/admin/login');
         if ($first === 'logout' && Http::method() === 'POST') { $this->csrf(); Auth::logout(); Http::redirect('/admin/login'); }
         switch ($first) {
-            case '': case 'dashboard': $this->need('inquiries.view'); $this->dashboard(); return;
-            case 'products': $this->need('products'); isset($seg[1]) ? $this->productEdit((int)$seg[1]) : $this->products(); return;
+            case '': case 'dashboard': $this->dashboard(); return;
+            case 'products': $this->need('products'); ($seg[1] ?? '') === 'new' ? $this->productNew() : (isset($seg[1]) ? $this->productEdit((int)$seg[1]) : $this->products()); return;
             case 'brands': $this->need('brands'); isset($seg[1]) ? $this->brandEdit((int)$seg[1]) : $this->brands(); return;
             case 'inquiries': $this->need('inquiries'); isset($seg[1]) ? $this->inquiryShow((int)$seg[1]) : $this->inquiries(); return;
             case 'blocks': $this->need('blocks'); $this->blocks(); return;
@@ -31,9 +31,13 @@ class AdminController
             case 'import': $this->need('import'); $this->import($seg[1] ?? ''); return;
             case 'review': $this->need('products'); $this->review(); return;
             case 'feedback': $this->need('products'); $this->feedback(); return;
-            case 'landings': case 'media': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase': case 'catalog-docs': case 'menus': case 'migration':
+            case 'landings': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase': case 'catalog-docs': case 'menus': case 'migration':
                 (new AdminExtra())->route($first, $seg); return;
-            case 'pages': $this->need('settings'); isset($seg[1]) ? $this->pageEdit((int)$seg[1]) : $this->pages(); return;
+            case 'design': (new AdminDesign())->route($seg); return;
+            case 'forms': case 'users': case 'history': (new AdminSystem())->route($first, $seg); return;
+            case 'search': case 'media': case 'media-pick': case 'articles': case 'topics': case 'authors': case 'categories':
+                (new AdminContent())->route($first, $seg); return;
+            case 'pages': $this->need('pages.edit'); (new AdminPages())->route($seg); return;
         }
         $this->page('۴۰۴', '<p>صفحه پنل پیدا نشد.</p>', 404);
     }
@@ -59,15 +63,7 @@ class AdminController
     {
         http_response_code($code);
         header('Content-Type: text/html; charset=utf-8');
-        $u = Auth::user();
-        $nav = '';
-        if ($u) {
-            $items = ['dashboard' => ['داشبورد', 'inquiries.view'], 'inquiries' => ['استعلام‌ها', 'inquiries'], 'products' => ['محصولات', 'products'], 'brands' => ['برندها', 'brands'], 'blocks' => ['بلوک‌های خانه', 'blocks'],
-                'import' => ['ورود داده (import)', 'import'], 'review' => ['موارد برای بازبینی', 'products'], 'feedback' => ['دیدگاه و پرسش‌ها', 'products'], 'landings' => ['صفحه‌های ورود (صنعت/برند/دسته)', 'blocks'], 'media' => ['رسانه', 'media'], 'redirects' => ['ریدایرکت‌ها', 'settings'], 'backups' => ['بکاپ و به‌روزرسانی', 'settings'], 'media-import' => ['انتقال رسانه', 'settings'], 'enrichment' => ['غنی‌سازی از سازنده', 'products'], 'showcase' => ['ترتیب ویترین خانه', 'blocks'], 'catalog-docs' => ['کتابخانه کاتالوگ', 'blocks'], 'menus' => ['منو و فوتر', 'blocks'], 'migration' => ['مهاجرت داده', 'settings'], 'pages' => ['صفحه‌ها', 'settings'], 'settings' => ['تنظیمات', 'settings']];
-            foreach ($items as $k => [$lbl, $perm]) if (Auth::can($perm)) $nav .= '<a href="/admin/' . $k . '">' . e($lbl) . '</a>';
-            $nav .= '<a href="/" target="_blank" rel="noopener">مشاهده سایت ↗</a><form method="post" action="/admin/logout">' . $this->tok() . '<button>خروج (' . e($u['display_name'] ?: $u['username']) . ')</button></form>';
-        }
-        echo '<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . e($title) . ' | پنل آریو</title><link rel="stylesheet" href="/assets/admin.css?v=' . ARIO_VERSION . '"></head><body><header class="top"><strong>پنل آریو</strong><nav>' . $nav . '</nav></header><main class="adm"><h1>' . e($title) . '</h1>' . $this->flash() . $body . '</main><script src="/assets/admin.js?v=' . ARIO_VERSION . '" defer></script></body></html>';
+        echo \Ario\AdminUi::shell($title, $body, $this->flash(), $this->tok());
         exit;
     }
 
@@ -86,13 +82,28 @@ class AdminController
     // ───────── داشبورد ─────────
     private function dashboard(): void
     {
-        $c = fn(string $sql, array $p = []) => (int)DB::val($sql, $p);
-        $b = '<div class="cards">'
-            . '<a class="stat" href="/admin/inquiries?status=new"><b>' . Text::faDigits((string)$c("SELECT COUNT(*) FROM {p}leads WHERE status='new'")) . '</b><span>استعلام جدید</span></a>'
-            . '<a class="stat" href="/admin/products?status=published"><b>' . Text::faDigits((string)$c("SELECT COUNT(*) FROM {p}products WHERE status='published' AND deleted_at IS NULL")) . '</b><span>محصول منتشرشده</span></a>'
-            . '<a class="stat" href="/admin/products?status=draft"><b>' . Text::faDigits((string)$c("SELECT COUNT(*) FROM {p}products WHERE status='draft' AND deleted_at IS NULL")) . '</b><span>پیش‌نویس</span></a>'
-            . '<a class="stat" href="/admin/review"><b>' . Text::faDigits((string)$c('SELECT COUNT(*) FROM {p}review_flags WHERE resolved = 0')) . '</b><span>مورد برای بازبینی</span></a></div>';
-        $this->page('داشبورد', $b . '<p>نسخه ' . e(ARIO_VERSION) . ' · PHP ' . e(PHP_VERSION) . ' · ایندکس موتورهای جست‌وجو: <b>' . (Settings::get('robots_index') === '1' ? 'روشن' : 'خاموش (پیش‌نمایش)') . '</b></p>');
+        $c = fn(string $sql, array $p = []) => Text::faDigits((string)(int)DB::val($sql, $p));
+        $cards = [
+            ['products', '/admin/products', $c("SELECT COUNT(*) FROM {p}products WHERE status='published' AND deleted_at IS NULL"), 'محصول منتشرشده'],
+            ['articles', '/admin/articles', $c("SELECT COUNT(*) FROM {p}articles WHERE status='published'"), 'مقالهٔ منتشرشده'],
+            ['pages.edit', '/admin/pages', $c("SELECT COUNT(*) FROM {p}pages WHERE template='page' AND status='published'"), 'برگهٔ منتشرشده'],
+            ['inquiries.view', '/admin/inquiries?status=new', $c("SELECT COUNT(*) FROM {p}leads WHERE status='new'"), 'درخواست جدید'],
+            ['comments', '/admin/feedback', $c("SELECT (SELECT COUNT(*) FROM {p}feedback WHERE status='hold') + (SELECT COUNT(*) FROM {p}comments WHERE status='hold')"), 'دیدگاه در انتظار تأیید'],
+            ['products', '/admin/review', $c('SELECT COUNT(*) FROM {p}review_flags WHERE resolved = 0'), 'مورد برای بازبینی'],
+            ['products', '/admin/products?status=draft', $c("SELECT COUNT(*) FROM {p}products WHERE status='draft' AND deleted_at IS NULL"), 'محصول پیش‌نویس'],
+            ['articles', '/admin/articles?status=draft', $c("SELECT COUNT(*) FROM {p}articles WHERE status='draft'"), 'مقالهٔ پیش‌نویس'],
+        ];
+        $b = '<section class="hero"><h2>میز کار گروه صنعتی آریو</h2><p>از مشخصات یک دستگاه تا چیدمان صفحهٔ اصلی؛ همهٔ آمارها از دادهٔ زندهٔ همین سایت است.</p>'
+            . (Auth::can('products') ? '<a href="/admin/products">محصولات</a>' : '') . (Auth::can('articles') ? '<a href="/admin/articles/new">نوشتن مقاله</a>' : '') . (Auth::can('design.page') ? '<a href="/admin/design">ویرایشگر سایت</a>' : '') . '</section><div class="cards4">';
+        foreach ($cards as [$perm, $href, $n, $lbl]) if (Auth::can($perm)) $b .= '<a class="stat" href="' . $href . '"><b>' . $n . '</b><span>' . e($lbl) . '</span></a>';
+        $b .= '</div>';
+        if (Auth::can('inquiries.view')) {
+            $b .= '<h2>آخرین درخواست‌ها</h2><table><thead><tr><th>نام</th><th>مورد</th><th>وضعیت</th><th>زمان (UTC)</th></tr></thead><tbody>';
+            foreach (DB::all('SELECT id, name, product_title, status, created_at FROM {p}leads ORDER BY id DESC LIMIT 6') as $l) $b .= '<tr><td><a href="/admin/inquiries/' . $l['id'] . '">' . e($l['name']) . '</a></td><td>' . e(Text::truncate((string)$l['product_title'], 50)) . '</td><td>' . e(self::STATUS_FA[$l['status']] ?? $l['status']) . '</td><td dir="ltr">' . e($l['created_at']) . '</td></tr>';
+            $b .= '</tbody></table>';
+        }
+        $b .= '<p class="meta">نسخه ' . e(ARIO_VERSION) . ' · PHP ' . e(PHP_VERSION) . ' · ایندکس موتورهای جست‌وجو: <b>' . (Settings::get('robots_index') === '1' ? 'روشن' : 'خاموش (پیش‌نمایش)') . '</b></p>';
+        $this->page('پیشخوان آریو', $b);
     }
 
     // ───────── محصولات ─────────
@@ -105,7 +116,7 @@ class AdminController
         $where = implode(' AND ', $w);
         $total = (int)DB::val("SELECT COUNT(*) FROM {p}products p WHERE $where", $par);
         $rows = DB::all("SELECT p.*, b.name_fa brand FROM {p}products p LEFT JOIN {p}brands b ON b.id = p.brand_id WHERE $where ORDER BY p.id DESC LIMIT 50 OFFSET " . (($pageNo - 1) * 50), $par);
-        $t = '<form class="filters" method="get"><input name="q" placeholder="جست‌وجو: عنوان، مدل یا شناسه قدیمی" value="' . e($q) . '"><select name="status"><option value="">همه وضعیت‌ها</option><option value="published"' . ($st === 'published' ? ' selected' : '') . '>منتشرشده</option><option value="draft"' . ($st === 'draft' ? ' selected' : '') . '>پیش‌نویس</option></select><button>فیلتر</button></form>';
+        $t = '<div class="tbar"><a class="btn" href="/admin/products/new">+ محصول تازه</a></div><form class="filters" method="get"><input name="q" placeholder="جست‌وجو: عنوان، مدل یا شناسه قدیمی" value="' . e($q) . '"><select name="status"><option value="">همه وضعیت‌ها</option><option value="published"' . ($st === 'published' ? ' selected' : '') . '>منتشرشده</option><option value="draft"' . ($st === 'draft' ? ' selected' : '') . '>پیش‌نویس</option></select><button>فیلتر</button></form>';
         $t .= '<table><thead><tr><th>شناسه قدیمی</th><th>عنوان</th><th>برند</th><th>وضعیت</th><th>کاتالوگ</th><th>ویرایش</th></tr></thead><tbody>';
         foreach ($rows as $r) $t .= '<tr><td dir="ltr">' . (int)$r['legacy_id'] . '</td><td><a href="/admin/products/' . $r['id'] . '">' . e($r['title']) . '</a></td><td>' . e((string)$r['brand']) . '</td><td>' . ($r['status'] === 'published' ? 'منتشرشده' : 'پیش‌نویس') . ' <small dir="ltr">(' . e((string)$r['source_status']) . ')</small></td><td>' . ($r['catalog_visibility'] === 'hidden' ? 'مخفی' : 'قابل مشاهده') . '</td><td>' . ($r['admin_locked'] ? 'دستی' : '—') . '</td></tr>';
         $t .= '</tbody></table><p>' . Text::faDigits((string)$total) . ' محصول. ' . ($total > $pageNo * 50 ? '<a href="?page=' . ($pageNo + 1) . '&q=' . urlencode($q) . '&status=' . urlencode($st) . '">صفحه بعد ←</a>' : '') . '</p>';
@@ -140,6 +151,11 @@ class AdminController
                         }
                     } catch (\RuntimeException $e) { $errors[] = $e->getMessage(); }
                 }
+                $this->saveCategories($id);
+                if (ctype_digit(Http::post('main_media')) && Http::post('main_media') !== '' && DB::val('SELECT id FROM {p}media WHERE id = ?', [(int)Http::post('main_media')])) {
+                    DB::exec("DELETE FROM {p}product_media WHERE product_id = ? AND role = 'main'", [$id]);
+                    DB::exec("INSERT IGNORE INTO {p}product_media (product_id, media_id, role, position) VALUES (?,?,'main',0)", [$id, (int)Http::post('main_media')]);
+                }
                 $this->saveRich($id, $errors);
                 foreach ((array)($_POST['remove_media'] ?? []) as $mid) DB::exec("DELETE FROM {p}product_media WHERE product_id = ? AND media_id = ? AND role = 'gallery'", [$id, (int)$mid]);
                 Auth::audit('product.update', 'product', (string)$id, 'ویرایش دستی؛ import بعدی رونویسی نمی‌کند');
@@ -152,6 +168,50 @@ class AdminController
     }
 
     /** @return array{row:array,attrs:list<array>} */
+
+    private function saveCategories(int $id): void
+    {
+        if (!isset($_POST['cats']) && Http::post('primary_cat') === '') { if (!isset($_POST['cats_present'])) { /* فرم بدون بخش دسته */ } }
+        $ids = array_values(array_unique(array_map('intval', (array)($_POST['cats'] ?? []))));
+        $ids = array_values(array_filter($ids, fn($c) => DB::val('SELECT id FROM {p}categories WHERE id = ? AND public_path IS NOT NULL', [$c])));
+        $prim = (int)Http::post('primary_cat'); if (!in_array($prim, $ids, true)) $prim = $ids[0] ?? 0;
+        DB::exec('DELETE FROM {p}product_category WHERE product_id = ?', [$id]);
+        foreach ($ids as $c) DB::exec('INSERT INTO {p}product_category (product_id, category_id, is_primary) VALUES (?,?,?)', [$id, $c, $c === $prim ? 1 : 0]);
+    }
+
+    private function productNew(): void
+    {
+        $this->need('products');
+        $err = '';
+        if (Http::method() === 'POST') {
+            $this->csrf();
+            $title = trim(Http::post('title')); $cat = (int)Http::post('category'); $brand = (int)Http::post('brand_id');
+            $c = $cat ? DB::one('SELECT * FROM {p}categories WHERE id = ? AND public_path IS NOT NULL', [$cat]) : null;
+            $slug = \Ario\Pathing::slugify(Http::post('slug') !== '' ? Http::post('slug') : (trim(Http::post('model')) !== '' ? $title . '-' . Http::post('model') : $title));
+            $dir = $c ? preg_replace('#^category/#', '', (string)$c['public_path']) : 'woodmain';
+            $path = $dir . '/' . $slug;
+            if (mb_strlen($title) < 2) $err = 'عنوان محصول را بنویسید.';
+            elseif ($cat && !$c) $err = 'دسته نامعتبر است.';
+            elseif (($m = \Ario\Pathing::check($path)) !== null) $err = $m;
+            if ($err === '') {
+                $id = 0;
+                DB::tx(function () use (&$id, $title, $brand, $c, $path) {
+                    $id = DB::insert('products', ['legacy_id' => (int)DB::val('SELECT COALESCE(MAX(legacy_id),900000)+1 FROM {p}products WHERE legacy_id >= 900000'), 'locale' => 'fa', 'title' => mb_substr($title, 0, 300), 'model' => mb_substr(trim(Http::post('model')), 0, 160), 'kind' => 'simple', 'industry' => Http::post('industry') === 'metal' ? 'metal' : 'wood',
+                        'brand_id' => $brand && DB::val('SELECT id FROM {p}brands WHERE id = ?', [$brand]) ? $brand : null, 'status' => 'draft', 'catalog_visibility' => 'visible', 'admin_locked' => 1, 'created_at' => DB::now(), 'updated_at' => DB::now()]);
+                    DB::insert('permalinks', ['path_hash' => Text::pathHash($path), 'path_key' => Text::pathKey($path), 'path_raw' => $path, 'target_type' => 'product', 'target_id' => $id, 'is_canonical' => 1, 'created_at' => DB::now()]);
+                    if ($c) DB::exec('INSERT INTO {p}product_category (product_id, category_id, is_primary) VALUES (?,?,1)', [$id, $c['id']]);
+                });
+                Auth::audit('product.create', 'product', (string)$id); \Ario\Cache::bump(); \Ario\Search::reindex();
+                $this->flash('محصول به‌صورت پیش‌نویس ساخته شد؛ مشخصات، عکس و دسته را کامل کنید و منتشر کنید.'); Http::redirect('/admin/products/' . $id);
+            }
+        }
+        $h = ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . '<form method="post" class="box narrow">' . $this->tok() . '<label>عنوان محصول<input name="title" required maxlength="300" value="' . e(Http::post('title')) . '"></label><label>مدل (اختیاری)<input name="model" dir="ltr" value="' . e(Http::post('model')) . '"></label>'
+            . '<label>برند<select name="brand_id"><option value="">— بدون برند —</option>' . implode('', array_map(fn($b) => '<option value="' . $b['id'] . '">' . e($b['name_fa']) . '</option>', DB::all("SELECT id, name_fa FROM {p}brands WHERE kind = 'brand' ORDER BY name_fa"))) . '</select></label>'
+            . '<label>دسته (نشانی محصول از دسته ساخته می‌شود)<select name="category"><option value="">— فعلاً بدون دسته —</option>' . implode('', array_map(fn($c) => '<option value="' . $c['id'] . '">' . e(\Ario\Plp::familyLabel($c)) . '</option>', DB::all('SELECT * FROM {p}categories WHERE public_path IS NOT NULL ORDER BY id'))) . '</select></label>'
+            . '<label>صنعت<select name="industry"><option value="wood">چوب</option><option value="metal">فلز</option></select></label><label>نامک (خالی = از عنوان و مدل)<input name="slug" dir="ltr" value="' . e(Http::post('slug')) . '"></label><button class="btn">ساخت پیش‌نویس</button></form>';
+        $this->page('محصول تازه', $h);
+    }
+
     private function productInput(array &$errors): array
     {
         $title = trim(Http::post('title'));
@@ -210,7 +270,10 @@ class AdminController
         $rows[] = ['name' => '', 'raw_value' => '', 'short_label' => '', 'is_highlight' => 0, 'is_visible' => 1];
         foreach ($rows as $i => $a) $h .= '<tr><td><input name="attr_name[' . $i . ']" value="' . e($a['name']) . '"></td><td><input name="attr_value[' . $i . ']" value="' . e($a['raw_value']) . '"></td><td><input name="attr_label[' . $i . ']" value="' . e((string)$a['short_label']) . '"></td><td><input type="checkbox" name="attr_highlight[' . $i . ']" value="1"' . ($a['is_highlight'] ? ' checked' : '') . '></td><td><input type="checkbox" name="attr_visible[' . $i . ']" value="1"' . ($a['is_visible'] ? ' checked' : '') . '></td></tr>';
         $h .= '</tbody></table><button type="button" id="add-attr" class="ghost">+ ردیف جدید</button> <small>برای حذف یک ردیف، نام و مقدارش را خالی کنید.</small></fieldset>';
-        $h .= '<fieldset><legend>تصاویر</legend>';
+        $mine = array_column(DB::all('SELECT category_id, is_primary FROM {p}product_category WHERE product_id = ?', [$id]), 'is_primary', 'category_id');
+        $h .= '<fieldset><legend>دسته‌بندی (محصول در فهرست همین دسته‌ها دیده می‌شود)</legend>';
+        foreach (DB::all('SELECT * FROM {p}categories WHERE public_path IS NOT NULL ORDER BY id') as $c) $h .= '<label><input type="checkbox" name="cats[]" value="' . $c['id'] . '"' . (isset($mine[$c['id']]) ? ' checked' : '') . '> ' . e(\Ario\Plp::familyLabel($c)) . ' <input type="radio" name="primary_cat" value="' . $c['id'] . '"' . (!empty($mine[$c['id']]) ? ' checked' : '') . ' aria-label="دستهٔ اصلی"> <small>اصلی</small></label>';
+        $h .= '</fieldset>' . (new AdminContent())->mediaField('main_media', null, 'تصویر اصلی از کتابخانهٔ رسانه (جایگزین تصویر فعلی می‌شود)') . '<fieldset><legend>تصاویر</legend>';
         $h .= '<p>تصویر اصلی فعلی: ' . ($main ? '<img class="thumb" alt="" src="' . e((string)Catalog::mediaUrl($main)) . '">' : '<em>ندارد' . ($main === null && DB::val("SELECT COUNT(*) FROM {p}product_media pm JOIN {p}media m ON m.id=pm.media_id WHERE pm.product_id=? AND pm.role='main' AND m.path IS NULL", [$id]) ? ' (فایل هنوز از سایت قدیم دانلود نشده)' : '') . '</em>') . '</p>';
         $h .= '<label>جایگزینی تصویر اصلی (JPG/PNG/WebP تا ۶MB)<input type="file" name="image_main" accept="image/jpeg,image/png,image/webp"></label>';
         $h .= '<label>افزودن به گالری<input type="file" name="image_gallery[]" accept="image/jpeg,image/png,image/webp" multiple></label>';
@@ -278,7 +341,10 @@ class AdminController
     {
         $d = json_decode($json, true); if (!is_array($d)) return '';
         $lbl = ['company' => 'نام مجموعه', 'city' => 'شهر', 'field' => 'حوزه فعالیت', 'website' => 'وب‌سایت'];
-        $o = ''; foreach ($d as $k => $v) if ($v !== '') $o .= '<dt>' . e($lbl[$k] ?? $k) . '</dt><dd>' . e((string)$v) . '</dd>';
+        $o = ''; foreach ($d as $k => $v) {
+            if ($k === 'custom' && is_array($v)) { foreach ($v as $c) if (!empty($c['label'])) $o .= '<dt>' . e((string)$c['label']) . '</dt><dd>' . e((string)($c['value'] ?? '')) . '</dd>'; continue; }
+            if (is_scalar($v) && $v !== '') $o .= '<dt>' . e($lbl[$k] ?? $k) . '</dt><dd>' . e((string)$v) . '</dd>';
+        }
         return $o;
     }
     private static function local(string $utc): string
@@ -292,6 +358,18 @@ class AdminController
         if (Http::method() === 'POST') {
             $this->csrf();
             $st = Http::post('status');
+            if (Http::post('note_add') !== '' && trim(Http::post('note_add')) !== '') {
+                DB::insert('lead_events', ['lead_id' => $id, 'type' => 'note', 'detail' => mb_substr(trim(Http::post('note_add')), 0, 500), 'user_id' => Auth::user()['id'], 'created_at' => DB::now()]);
+                Auth::audit('lead.note', 'lead', (string)$id);
+            }
+            if (Auth::can('inquiries.assign') && Http::post('assigned_to') !== (string)($l['assigned_to'] ?? '')) {
+                $to = ctype_digit(Http::post('assigned_to')) ? (int)Http::post('assigned_to') : null;
+                if ($to === null || DB::val("SELECT id FROM {p}users WHERE id = ? AND active = 1 AND role IN ('sales','admin')", [$to])) {
+                    DB::update('leads', ['assigned_to' => $to, 'updated_at' => DB::now()], 'id = ?', [$id]);
+                    DB::insert('lead_events', ['lead_id' => $id, 'type' => 'assign', 'detail' => 'ارجاع به: ' . ($to ? (string)DB::val('SELECT COALESCE(NULLIF(display_name,\'\'), username) FROM {p}users WHERE id = ?', [$to]) : 'بدون مسئول'), 'user_id' => Auth::user()['id'], 'created_at' => DB::now()]);
+                    Auth::audit('lead.assign', 'lead', (string)$id);
+                }
+            }
             if (isset(self::STATUS_FA[$st])) {
                 DB::update('leads', ['status' => $st, 'notes' => trim(Http::post('notes')) ?: null, 'updated_at' => DB::now()], 'id = ?', [$id]);
                 DB::insert('lead_events', ['lead_id' => $id, 'type' => 'status', 'detail' => 'وضعیت: ' . self::STATUS_FA[$st], 'user_id' => Auth::user()['id'], 'created_at' => DB::now()]);
@@ -304,7 +382,7 @@ class AdminController
             . '<dt>صفحه مبدأ</dt><dd dir="ltr">' . e($l['source_url']) . '</dd><dt>زمان ثبت</dt><dd dir="ltr">' . e(self::local($l['created_at'])) . '</dd><dt>شناسه ثابت (CRM)</dt><dd dir="ltr">' . e($l['public_id']) . '</dd><dt>وضعیت CRM</dt><dd>' . e($l['crm_state']) . ' (ارسال خارجی غیرفعال)</dd></dl></div>'
             . '<form method="post" class="box narrow">' . $this->tok() . '<label>وضعیت پیگیری<select name="status">';
         foreach (self::STATUS_FA as $k => $lbl) $h .= '<option value="' . $k . '"' . ($l['status'] === $k ? ' selected' : '') . '>' . $lbl . '</option>';
-        $h .= '</select></label><label>یادداشت<textarea name="notes" rows="3">' . e((string)$l['notes']) . '</textarea></label><button class="primary">ذخیره</button> <a href="/admin/inquiries">بازگشت</a></form><h2>تاریخچه</h2><ul>';
+        $h .= '</select></label><label>مسئول پیگیری<select name="assigned_to"><option value="">— بدون مسئول —</option>' . implode('', array_map(fn($u) => '<option value="' . $u['id'] . '"' . ((int)$l['assigned_to'] === (int)$u['id'] ? ' selected' : '') . '>' . e($u['display_name'] ?: $u['username']) . '</option>', DB::all("SELECT id, username, display_name FROM {p}users WHERE active = 1 AND role IN ('sales','admin') ORDER BY username"))) . '</select></label><label>یادداشت ثابت<textarea name="notes" rows="2">' . e((string)$l['notes']) . '</textarea></label><label>افزودن یادداشت داخلی (در تاریخچه می‌ماند)<input name="note_add" maxlength="500"></label><button class="primary">ذخیره</button> <a href="/admin/inquiries">بازگشت</a></form><h2>تاریخچه</h2><ul>';
         foreach ($ev as $e1) $h .= '<li><bdi dir="ltr">' . e(self::local($e1['created_at'])) . '</bdi> — ' . e($e1['type']) . ': ' . e($e1['detail']) . '</li>';
         $this->page('استعلام #' . $id, $h . '</ul>');
     }
@@ -331,7 +409,7 @@ class AdminController
     private function settings(): void
     {
         $fields = ['site_name' => 'نام سایت', 'phone_tel' => 'شماره تماس (برای لینک tel، لاتین)', 'phone_display' => 'شماره تماس (نمایشی)', 'address' => 'نشانی', 'about' => 'متن معرفی فوتر',
-            'metal_cta_label' => 'متن دکمه مشاوره صنعت فلز', 'metal_cta_tel' => 'شماره دکمه مشاوره فلز', 'phone2_tel' => 'تلفن دفتر (برای لینک tel، لاتین)', 'phone2_display' => 'تلفن دفتر (نمایشی)', 'email' => 'ایمیل تماس', 'whatsapp_url' => 'پیوند واتساپ پشتیبانی', 'tour_url' => 'پیوند بازدید مجازی از شوروم', 'hours_1_label' => 'ساعات بازدید ۱: روزها', 'hours_1' => 'ساعات بازدید ۱: ساعت', 'hours_2_label' => 'ساعات بازدید ۲: روزها', 'hours_2' => 'ساعات بازدید ۲: ساعت', 'social_aparat' => 'پیوند آپارات', 'social_linkedin' => 'پیوند لینکدین', 'social_youtube' => 'پیوند یوتیوب', 'social_telegram' => 'پیوند تلگرام', 'social_instagram' => 'پیوند اینستاگرام', 'inquiry_button' => 'متن دکمه استعلام', 'inquiry_ok_message' => 'پیام تأیید ثبت استعلام', 'base_url' => 'آدرس پایه سایت (اختیاری، مثل https://ario.co)'];
+            'metal_cta_label' => 'متن دکمه مشاوره صنعت فلز', 'metal_cta_tel' => 'شماره دکمه مشاوره فلز', 'phone2_tel' => 'تلفن دفتر (برای لینک tel، لاتین)', 'phone2_display' => 'تلفن دفتر (نمایشی)', 'email' => 'ایمیل تماس', 'whatsapp_url' => 'پیوند واتساپ پشتیبانی', 'tour_url' => 'پیوند بازدید مجازی از شوروم', 'hours_1_label' => 'ساعات بازدید ۱: روزها', 'hours_1' => 'ساعات بازدید ۱: ساعت', 'hours_2_label' => 'ساعات بازدید ۲: روزها', 'hours_2' => 'ساعات بازدید ۲: ساعت', 'social_aparat' => 'پیوند آپارات', 'social_linkedin' => 'پیوند لینکدین', 'social_youtube' => 'پیوند یوتیوب', 'social_telegram' => 'پیوند تلگرام', 'social_instagram' => 'پیوند اینستاگرام', 'plp_per_page' => 'تعداد محصول در هر صفحهٔ فهرست (۴ تا ۴۰؛ پیش‌فرض ۱۰)', 'inquiry_button' => 'متن دکمه استعلام', 'inquiry_ok_message' => 'پیام تأیید ثبت استعلام', 'base_url' => 'آدرس پایه سایت (اختیاری، مثل https://ario.co)'];
         if (Http::method() === 'POST') {
             $this->csrf();
             foreach ($fields as $k => $_) { $v = trim(Http::post($k)); if ($k === 'base_url' && $v !== '' && !preg_match('#^https?://[A-Za-z0-9.\-:]+$#', $v)) { continue; } Settings::set($k, $v); }
@@ -519,7 +597,8 @@ class AdminController
         return trim($html);
     }
 
-    private function pageEdit(int $id): void
+    protected function pageExtras(int $id, array $pg): string { return ''; }
+    protected function pageEdit(int $id): void
     {
         $pg = DB::one("SELECT * FROM {p}pages WHERE id = ? AND template = 'page'", [$id]);
         if (!$pg) $this->page('پیدا نشد', '<p>صفحه وجود ندارد.</p>', 404);
@@ -540,6 +619,7 @@ class AdminController
                 header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store');
                 echo (new PageController())->render($draft, $html, $canon, true); exit;
             }
+            if (Http::post('status') === 'published' && !Auth::can('pages.publish')) $this->need('pages.publish');
             DB::update('pages', ['title' => trim(Http::post('title')) ?: $pg['title'], 'seo_title' => trim(Http::post('seo_title')) ?: null, 'seo_description' => trim(Http::post('seo_description')) ?: null, 'status' => Http::post('status') === 'draft' ? 'draft' : 'published', 'updated_at' => DB::now()], 'id = ?', [$id]);
             if ($bid) DB::update('page_blocks', ['data' => json_encode(['html' => $html], JSON_UNESCAPED_UNICODE)], 'id = ?', [$bid]);
             \Ario\Revisions::snapshot($id, trim(Http::post('note')) ?: 'ذخیره از پنل');
@@ -555,6 +635,6 @@ class AdminController
         $h .= '<h2>نسخه‌های قبلی</h2><form method="post">' . $this->tok() . '<table><thead><tr><th>نسخه</th><th>زمان (UTC)</th><th>یادداشت</th><th></th></tr></thead><tbody>';
         foreach (DB::all('SELECT * FROM {p}page_revisions WHERE page_id = ? ORDER BY version DESC LIMIT 15', [$id]) as $r) $h .= '<tr><td>' . e(Text::faDigits((string)$r['version'])) . '</td><td dir="ltr">' . e($r['created_at']) . '</td><td>' . e($r['note']) . '</td><td><button class="ghost" name="act" value="restore:' . (int)$r['version'] . '" onclick="return confirm(\'این نسخه بازیابی شود؟\')">بازیابی</button></td></tr>';
         $h .= '</tbody></table></form>';
-        $this->page('ویرایش صفحه: ' . $pg['title'], $h);
+        $this->page('ویرایش صفحه: ' . $pg['title'], $h . $this->pageExtras($id, $pg));
     }
 }

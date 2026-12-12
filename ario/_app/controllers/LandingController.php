@@ -36,6 +36,7 @@ final class LandingController
 
     public function brand(array $brand): void
     {
+        \Ario\Design::ctx('landing', 'brand:' . (int)$brand['id']);
         $page = DB::one("SELECT * FROM {p}pages WHERE owner_type = 'brand' AND owner_id = ?", [$brand['id']]);
         $preview = false;
         if ($page && !self::isLive($page)) { if ($this->canPreview()) $preview = true; else $page = null; }
@@ -51,6 +52,7 @@ final class LandingController
 
     public function category(array $cat): void
     {
+        \Ario\Design::ctx('landing', 'category:' . (int)$cat['id']);
         $page = DB::one("SELECT * FROM {p}pages WHERE owner_type = 'category' AND owner_id = ?", [$cat['id']]);
         $preview = false;
         if ($page && !self::isLive($page)) { if ($this->canPreview()) $preview = true; else $page = null; }
@@ -87,6 +89,7 @@ final class LandingController
 
     private function out(array $page, array $blocks, array $ctx, string $bodyClass, array $crumb, string $canonical, bool $preview): void
     {
+        if (\Ario\Design::$rec === '') \Ario\Design::ctx('landing', 'page:' . (int)$page['id']);
         $h = '<main class="catalogpage catalog-guide ' . e($bodyClass) . '">';
         if ($preview) $h .= '<p class="ario-preview" role="status">پیش‌نمایش خصوصی — این صفحه برای بازدیدکنندگان منتشر نشده است.</p>';
         $h .= '<nav aria-label="مسیر صفحه" class="crumb">';
