@@ -12,6 +12,7 @@ rsync -a --exclude '_storage/config.php' --exclude '_storage/install.lock' --exc
 mkdir -p "$STAGE/uploads" "$STAGE/wp-content/uploads"; cp ario/uploads/.htaccess ario/uploads/index.html "$STAGE/uploads/"; cp ario/wp-content/uploads/.htaccess ario/wp-content/uploads/index.html "$STAGE/wp-content/uploads/"
 for d in sessions logs cache backups; do mkdir -p "$STAGE/_storage/$d"; : > "$STAGE/_storage/$d/.gitkeep"; done
 cp docs/INSTALL-fa.txt "$STAGE/INSTALL-fa.txt"
+mkdir -p "$STAGE/docs-fa"; cp docs/admin/INSTALL-UPGRADE-fa.md docs/admin/WORK-TABLE-fa.md docs/admin/MANAGER-GUIDE-fa.md "$STAGE/docs-fa/"
 # مجوز فایل‌ها: هاست اشتراکی Apache باید فایل‌های ایستا را بخواند (۶۴۴ و پوشه ۷۵۵)؛ وگرنه CSS/JS/تصویر ۴۰۳ می‌دهد
 find "$STAGE" -type d -exec chmod 755 {} +; find "$STAGE" -type f -exec chmod 644 {} +
 find "$STAGE" -type f -name '*.php' -exec php -l {} \; | grep -v '^No syntax errors' || true

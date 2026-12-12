@@ -255,6 +255,7 @@ class AdminController
         $o = fn($v, $cur) => $v == $cur ? ' selected' : '';
         $h = '';
         foreach ($errors as $er) $h .= '<p class="flash err" role="alert">' . e($er) . '</p>';
+        if ($id) $h .= \Ario\AdminUi::scope('record', 'ذخیره، فقط همین محصول را در سایت تغییر می‌دهد.' . (Auth::can('design.page') ? ' <a href="/admin/design/rec/product:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این محصول ←</a>' : ''));
         $h .= '<form method="post" enctype="multipart/form-data" class="box">' . $this->tok();
         $h .= '<p class="meta">شناسه قدیمی: <bdi dir="ltr">' . (int)$p['legacy_id'] . '</bdi> · مسیر ثابت (مستقل از عنوان، قابل ویرایش در این مرحله نیست): <bdi dir="ltr">' . e((string)$url) . '</bdi>'
             . ($url ? ' · <a target="_blank" rel="noopener" href="' . e($url) . ($p['status'] === 'draft' ? '?preview=1' : '') . '">مشاهده' . ($p['status'] === 'draft' ? ' (پیش‌نمایش خصوصی)' : '') . ' ↗</a>' : '') . '</p>';

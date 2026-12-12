@@ -142,7 +142,7 @@ final class AdminContent extends AdminController
         $selTopics = []; foreach ($topics as $s => $t) if (str_contains(Search::norm((string)$a['category_names']), Search::norm($t['name']))) $selTopics[] = $s;
         $selRel = array_filter(array_map('intval', explode(',', (string)($a['related_product_ids'] ?? ''))));
         $h = ($err ? '<div class="flash err" role="alert"><ul>' . implode('', array_map(fn($x) => '<li>' . e($x) . '</li>', $err)) . '</ul></div>' : '');
-        $h .= AdminUi::scope('record', 'ذخیره، فقط همین مقاله را در سایت تغییر می‌دهد. قالب مشترک مجله از «ویرایشگر سایت» تغییر می‌کند.');
+        $h .= AdminUi::scope('record', 'ذخیره، فقط همین مقاله را در سایت تغییر می‌دهد. قالب مشترک مجله از «ویرایشگر سایت» تغییر می‌کند.' . ($id && Auth::can('design.page') ? ' <a href="/admin/design/rec/article:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این مقاله ←</a>' : ''));
         $h .= '<form method="post" class="split" data-guard>' . $this->tok() . '<input type="hidden" name="v" value="' . (int)$a['version'] . '"><div><div class="box"><label>عنوان<input name="title" required maxlength="300" value="' . e((string)$a['title']) . '"></label>'
             . '<label>نامک (نشانی)<input name="slug" dir="ltr" value="' . e($canon !== null ? $canon : '') . '" placeholder="خالی = از عنوان ساخته می‌شود"></label>'
             . ($url ? '<p class="meta">نشانی فعلی: <bdi dir="ltr">' . e($url) . '</bdi>' . ($a['status'] === 'published' ? ' · <a target="_blank" rel="noopener" href="' . e($url) . '">مشاهده در سایت ↗</a>' : ' · <a target="_blank" rel="noopener" href="' . e($url) . '?preview=1">پیش‌نمایش خصوصی ↗</a>') . '. با تغییر نامک، نشانی قدیمی با ۳۰۱ به جدید می‌رود.</p>' : '')

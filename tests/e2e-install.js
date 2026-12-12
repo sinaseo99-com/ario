@@ -11,7 +11,7 @@ const log = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok)
   log((await page.textContent('#rw')).includes('✓'), 'آزمون rewrite و مسیر فارسی: ' + (await page.textContent('#rw')));
   const bad = await page.$$eval('td.bad', els => els.map(e => e.textContent));
   log(bad.length === 0, 'پیش‌نیازهای اجباری برآورده‌اند ' + JSON.stringify(bad));
-  await page.fill('[name=db_name]', 'ario_test'); await page.fill('[name=db_user]', 'ario'); await page.fill('[name=db_pass]', 'T3st-Pass-9x');
+  await page.fill('[name=db_name]', process.env.DB_NAME || 'ario_test'); await page.fill('[name=db_user]', 'ario'); await page.fill('[name=db_pass]', 'T3st-Pass-9x');
   await page.click('#t'); await page.waitForFunction(() => document.getElementById('tr').textContent.length > 3 && document.getElementById('tr').textContent !== '…');
   const tr = await page.textContent('#tr'); log(tr.includes('موفقیت'), 'آزمون اتصال: ' + tr);
   // گذرواژه کوتاه باید رد شود (اعتبارسنجی مرورگر)
