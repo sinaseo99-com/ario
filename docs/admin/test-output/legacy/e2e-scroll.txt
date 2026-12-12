@@ -1,0 +1,33 @@
+PASS صفحهٔ ۱ بدون JS: ۱۰ کارت در HTML اولیه (10)
+PASS لینک «بعدی» a href واقعی با rel=next
+PASS href واقعی محصول روی هر کارت
+PASS صفحهٔ ۱ canonical بدون page: http://127.0.0.1:8083/product/
+PASS کلیک لینک بعدی بدون JS صفحهٔ ۲ را باز می‌کند
+PASS صفحهٔ ۲: ۱۰ رکورد بعدی بدون تکرار
+PASS صفحهٔ ۲ canonical خودش را دارد
+PASS ورود مستقیم به ?page=2 همان رکوردها را می‌دهد
+PASS ?page=99999 ← 404
+PASS ?page=abc ← 404
+PASS ?page=0 ← 404
+PASS ?page=-1 ← 404
+PASS ?page=1 ← ۳۰۱ به نشانی بدون page
+PASS JSON-LD ItemList /product/: موقعیت‌ها 1…10
+PASS BreadcrumbList در /product/
+PASS JSON-LD ItemList /product/?page=2: موقعیت‌ها 11…20
+PASS BreadcrumbList در /product/?page=2
+PASS ترتیب و شناسهٔ SSR و AJAX صفحهٔ 2 یکی است
+PASS ترتیب و شناسهٔ SSR و AJAX صفحهٔ 3 یکی است
+PASS با JS: شروع با ۱۰ کارت
+PASS کنترل «نمایش پیوسته/۱۰ مدل بعدی» وجود ندارد
+PASS بعد از اسکرول کارت‌ها اضافه شدند: 70
+PASS هیچ کارتی تکراری نیست
+PASS نشانی با صفحهٔ آخرِ بارگیری‌شده به‌روز شد: /product/?page=7
+PASS فوکوس دزدیده نشد
+PASS لینک‌های صفحه‌بندی همچنان در دسترس‌اند
+PASS پس از خطای شبکه دکمهٔ تلاش مجدد دیده می‌شود
+PASS لینک مستقیم صفحهٔ بعد در حالت خطا
+PASS تلاش مجدد موفق شد
+PASS بازگشت از PDP: محدودهٔ بارگیری‌شده بازیابی شد (40 → 40)
+PASS مرتب‌سازی: از صفحهٔ اول شروع می‌شود («استیج میز دورکن کاوا»)
+PASS بدون خطای JS
+ALL OK

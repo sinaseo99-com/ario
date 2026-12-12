@@ -6,6 +6,7 @@ VER=$(grep -oP "ARIO_VERSION = '\K[^']+" ario/_app/bootstrap.php); ZIP=dist/ario
 mysql -e "DROP DATABASE IF EXISTS ario_clean; CREATE DATABASE ario_clean CHARACTER SET utf8mb4; GRANT ALL ON ario_clean.* TO 'ario'@'localhost'"
 rm -rf /var/www/ario-test2; mkdir -p /var/www/ario-test2/sina; unzip -q $ZIP -d /var/www/ario-test2/sina; chown -R www-data:www-data /var/www/ario-test2
 export BASE=http://127.0.0.1:8082/sina DB=ario_clean DB_NAME=ario_clean
+sleep 6  # opcache: پس از جایگزینی فایل‌ها
 node tests/e2e-install.js > $O/01-install-from-zip.txt 2>&1
 node tests/e2e-admin3.js > $O/02-acceptance-from-zip.txt 2>&1
 node tests/e2e-backup.js > $O/03-backup-restore-from-zip.txt 2>&1

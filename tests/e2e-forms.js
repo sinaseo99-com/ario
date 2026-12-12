@@ -1,7 +1,7 @@
 // فرم‌های واقعی صفحه‌های شرکتی (خدمات/مشاوره/عاملیت): اعتبارسنجی سمت سرور، CSRF، خطای هر فیلد، حفظ ورودی، موفقیت فقط پس از ذخیره، ضد ارسال تکراری
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081/sina'; const enc = s => '/' + s.split('/').map(encodeURIComponent).join('/') + '/';
-const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ario_test -e ${JSON.stringify(q)}`).toString().trim();
+const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ${process.env.TDB||process.env.DB||"ario_test"} -e ${JSON.stringify(q)}`).toString().trim();
 let fails = 0; const log = (ok, m) => { console.log((ok ? 'PASS ' : 'FAIL ') + m); if (!ok) fails++; };
 const T = [['service', enc('تعمیر-سرویس-نگهداری-ماشین-آلات-چوب'), { name: 'آزمون سرویس', mobile: '09125550001', service: 'سرویس و نگهداری', model: 'Felder K945S' }],
   ['consult', enc('ارتباط-با-ما'), { name: 'آزمون مشاوره', mobile: '09125550002', industry: 'wood', subject: 'انتخاب دستگاه' }],

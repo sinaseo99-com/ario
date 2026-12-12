@@ -1,0 +1,17 @@
+== A) نصب ریشه از ZIP + e2e-flow/extra/plp/admin2
+e2e-flow: 45 PASS, 0 FAIL
+e2e-extra: 31 PASS, 0 FAIL
+e2e-plp: 75 PASS, 0 FAIL
+e2e-admin2: 19 PASS, 0 FAIL
+== A2) آزمون‌های جدید روی همان نصب ریشهٔ دارای داده (۲۷۰ محصول)
+e2e-scroll: 32 OK, 0 FAIL
+e2e-infinite: 11 OK, 0 FAIL
+e2e-schema: 9 OK, 0 FAIL
+e2e-reviews: 8 OK, 0 FAIL
+e2e-picker: 10 OK, 0 FAIL
+e2e-forms: 12 OK, 7 FAIL
+e2e-journal: 142 OK, 0 FAIL
+e2e-admin3: 70 OK, 0 FAIL
+== B) نصب زیر /sina/ + e2e-sina (بستهٔ مهاجرت)
+e2e-sina: 66 PASS, 0 FAIL
+LEGACYDONE
