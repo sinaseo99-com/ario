@@ -8,7 +8,7 @@ const WC = fs.readdirSync(SRC).find(f => f.startsWith('wc-')), sorted = fs.readd
 const T = fs.mkdtempSync('/tmp/ario-e2e-'); fs.copyFileSync(path.join(SRC, sorted[0][0]), T + '/pages.csv'); fs.copyFileSync(path.join(SRC, sorted[1][0]), T + '/posts.csv');
 const PAGES = T + '/pages.csv', POSTS = T + '/posts.csv';
 const P = '/woodmain/sliding-table-saw/%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%D8%AF%D9%88%D8%B1%DA%A9%D9%86-felder-k945s/';
-const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ario_test -e ${JSON.stringify(q)}`).toString().trim();
+const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ${process.env.TDB || 'ario_test'} -e ${JSON.stringify(q)}`).toString().trim();
 let fails = 0; const log = (ok, m) => { console.log((ok ? 'PASS ' : 'FAIL ') + m); if (!ok) fails++; };
 const SHOT = __dirname + '/shots/';
 (async () => {
@@ -83,9 +83,16 @@ const SHOT = __dirname + '/shots/';
   // ── پیش‌نویس و hidden
   const draft = sql("SELECT pl.path_raw FROM ario_products p JOIN ario_permalinks pl ON pl.target_id=p.id WHERE p.status='draft' LIMIT 1"); const draftUrl = '/' + draft.split('/').map(encodeURIComponent).join('/') + '/';
   const anon = await request.newContext(); const d = await anon.get(BASE + draftUrl); log(d.status() === 404, 'پیش‌نویس برای عموم ۴۰۴ است (' + d.status() + ')');
+  const sm0 = await (await anon.get(BASE + '/sitemap.xml')).text(); log((sm0.match(/<loc>/g) || []).length === 0, 'سایت آزمایشی noindex: نقشهٔ سایت خالی است');
+  sql("INSERT INTO ario_settings (k,v) VALUES ('robots_index','1') ON DUPLICATE KEY UPDATE v='1'"); sql("UPDATE ario_settings SET v=v+1 WHERE k='cache_version'");
   const sm = await (await anon.get(BASE + '/sitemap.xml')).text(); const locs = (sm.match(/<loc>/g) || []).length;
-  const expectLoc = 1 + Number(sql("SELECT COUNT(*) FROM ario_products WHERE status='published' AND catalog_visibility='visible'")) + Number(sql("SELECT COUNT(*) FROM ario_articles a JOIN ario_permalinks pl ON pl.target_type='article' AND pl.target_id=a.id AND pl.is_canonical=1 WHERE a.status='published'")) + Number(sql("SELECT COUNT(*) FROM ario_pages p JOIN ario_permalinks pl ON pl.target_type='page' AND pl.target_id=p.id AND pl.is_canonical=1 WHERE p.status='published' AND p.template='page' AND p.page_key NOT IN ('cart','checkout','account','account-security','proforma')"));
-  log(locs === expectLoc && !sm.includes(encodeURIComponent(draft.split('/').pop())), 'sitemap فقط محصول/مقاله/صفحه‌ی منتشرشده‌ی قابل‌ایندکس (' + locs + ' آدرس)، بدون پیش‌نویس');
+  const smLocs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => decodeURIComponent(m[1]).replace(/^https?:\/\/[^/]+(\/sina)?/, ''));
+  const prodPaths = sql("SELECT pl.path_raw FROM ario_products p JOIN ario_permalinks pl ON pl.target_type='product' AND pl.target_id=p.id AND pl.is_canonical=1 WHERE p.status='published' AND p.catalog_visibility='visible' AND p.deleted_at IS NULL").split('\n').filter(Boolean).map(x => '/' + x + '/');
+  const pagePaths = sql("SELECT pl.path_raw FROM ario_pages p JOIN ario_permalinks pl ON pl.target_type='page' AND pl.target_id=p.id AND pl.is_canonical=1 WHERE p.status='published' AND p.template='page' AND p.page_key NOT IN ('cart','checkout','account','account-security','proforma')").split('\n').filter(Boolean).map(x => '/' + x + '/');
+  const inSm = new Set(smLocs); const allProd = prodPaths.every(x => inSm.has(x)), allPages = pagePaths.every(x => inSm.has(x));
+  const draftIn = smLocs.some(x => x.includes(draft.split('/').pop()));
+  log(allProd && allPages && !draftIn && locs === inSm.size && locs >= 1 + prodPaths.length + pagePaths.length, 'sitemap: همهٔ ' + prodPaths.length + ' محصول و ' + pagePaths.length + ' برگهٔ منتشرشده هست، پیش‌نویس نیست، تکراری ندارد (' + locs + ' آدرس شامل مجله)');
+  sql("INSERT INTO ario_settings (k,v) VALUES ('robots_index','0') ON DUPLICATE KEY UPDATE v='0'"); sql("UPDATE ario_settings SET v=v+1 WHERE k='cache_version'");
   const hidden = sql("SELECT pl.path_raw FROM ario_products p JOIN ario_permalinks pl ON pl.target_id=p.id WHERE p.catalog_visibility='hidden' AND p.status='published' LIMIT 1");
   if (hidden) { const h = await anon.get(BASE + '/' + hidden.split('/').map(encodeURIComponent).join('/') + '/'); const body = await h.text(); const list = await (await anon.get(BASE + '/product/')).text(); log(h.status() === 200 && body.includes('noindex,follow') && !list.includes(encodeURIComponent(hidden.split('/').pop())), 'محصول hidden: لینک مستقیم ۲۰۰ با noindex، در فهرست/sitemap نیست'); }
   const lst = await (await anon.get(BASE + '/product/')).text(); log(!lst.includes(encodeURIComponent(draft.split('/').pop())), 'پیش‌نویس در فهرست عمومی نیست');

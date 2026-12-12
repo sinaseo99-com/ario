@@ -1,7 +1,7 @@
 // PLP، فیلتر، مقایسه، جست‌وجو، PDP (نوار بخش‌ها، مشاهده بیشتر، گالری/ویدئو)، صفحه‌های CMS، مقاله — روی داده واقعی import‌شده.
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process'); const fs = require('fs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081', SHOT = __dirname + '/shots3/'; fs.mkdirSync(SHOT, { recursive: true });
-const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ario_test -e ${JSON.stringify(q)}`).toString().trim();
+const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ${process.env.TDB || 'ario_test'} -e ${JSON.stringify(q)}`).toString().trim();
 let fails = 0; const log = (ok, m) => { console.log((ok ? 'PASS ' : 'FAIL ') + m); if (!ok) fails++; };
 const enc = p => '/' + p.replace(/^\//, '').split('/').map(encodeURIComponent).join('/') + '/';
 const pathOf = legacy => enc(sql(`select path_raw from ario_permalinks pl join ario_products p on p.id=pl.target_id and pl.target_type='product' where p.legacy_id=${legacy}`));
@@ -11,12 +11,14 @@ const DORKAN = '/category/woodmain/sliding-table-saw/';
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/Permissions policy|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   const cardNames = async () => page.$$eval('.units .unit h3', e => e.map(x => x.textContent.trim()));
   // ── ۱. PLP دورکن: صفحه اول ۱۰، صفحه دوم ۹، بدون تکرار
-  await page.goto(BASE + DORKAN); const p1 = await cardNames(); const total = await page.textContent('.count');
+  // بخش صفحه‌بندی با JS خاموش: با JS روشن، صفحهٔ کوتاه خودکار ادامه می‌یابد (اسکرول پیوسته؛ در e2e-scroll/e2e-infinite آزموده می‌شود)
+  const njs = await (await b.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } })).newPage(); const cardNamesN = async () => njs.$$eval('.units .unit h3', e => e.map(x => x.textContent.trim()));
+  await njs.goto(BASE + DORKAN); const p1 = await cardNamesN(); const total = await njs.textContent('.count');
   log(p1.length === 10 && total.includes('۱۹'), `PLP دورکن: صفحه اول ${p1.length} مدل، شمارش «${total.trim()}»`);
-  log(await page.$$eval('.list-pages a.pg', a => a.some(x => x.getAttribute('rel') === 'next')), 'صفحه‌بندی واقعی و لینک‌پذیر (rel=next)');
-  await page.click('.list-pages a[rel=next]'); await page.waitForLoadState('load'); const p2 = await cardNames();
-  log(p2.length === 9 && !p2.some(n => p1.includes(n)) && page.url().includes('page=2'), `صفحه دوم ${p2.length} مدل، بدون تکرار، URL: ${decodeURI(page.url()).replace(BASE, '')}`);
-  await page.goBack(); await page.waitForTimeout(1500); log((await cardNames()).slice(0, 10).join() === p1.join(), 'بازگشت مرورگر به صفحه اول');
+  log(await njs.$$eval('.list-pages a.pg', a => a.some(x => x.getAttribute('rel') === 'next')), 'صفحه‌بندی واقعی و لینک‌پذیر (rel=next)');
+  await njs.click('.list-pages a[rel=next]'); await njs.waitForLoadState('load'); const p2 = await cardNamesN();
+  log(p2.length === 9 && !p2.some(n => p1.includes(n)) && njs.url().includes('page=2'), `صفحه دوم ${p2.length} مدل، بدون تکرار، URL: ${decodeURI(njs.url()).replace(BASE, '')}`);
+  await njs.goBack(); await njs.waitForTimeout(500); log((await cardNamesN()).slice(0, 10).join() === p1.join(), 'بازگشت مرورگر به صفحه اول');
   // ── ۲. فیلتر: چک‌باکس + «یا»/«و» + شمارش + ریست صفحه
   await page.goto(BASE + DORKAN + '?page=2'); await page.screenshot({ path: SHOT + 'plp-dorkan-1440.png', fullPage: true });
   const groups = await page.$$eval('.facet-group summary', s => s.map(x => x.textContent.trim())); console.log('  گروه‌های فیلتر دورکن:', groups.join(' | '));

@@ -30,12 +30,12 @@ class AdminController
             case 'settings': $this->need('settings'); $this->settings(); return;
             case 'import': $this->need('import'); $this->import($seg[1] ?? ''); return;
             case 'review': $this->need('products'); $this->review(); return;
-            case 'feedback': $this->need('products'); $this->feedback(); return;
+            case 'feedback': (new AdminReviews())->route(); return;
             case 'landings': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase': case 'catalog-docs': case 'menus': case 'migration':
                 (new AdminExtra())->route($first, $seg); return;
             case 'design': (new AdminDesign())->route($seg); return;
             case 'forms': case 'users': case 'history': (new AdminSystem())->route($first, $seg); return;
-            case 'search': case 'media': case 'media-pick': case 'articles': case 'topics': case 'authors': case 'categories':
+            case 'search': case 'schema': case 'media': case 'media-pick': case 'articles': case 'topics': case 'authors': case 'categories':
                 (new AdminContent())->route($first, $seg); return;
             case 'pages': $this->need('pages.edit'); (new AdminPages())->route($seg); return;
         }
@@ -255,7 +255,7 @@ class AdminController
         $o = fn($v, $cur) => $v == $cur ? ' selected' : '';
         $h = '';
         foreach ($errors as $er) $h .= '<p class="flash err" role="alert">' . e($er) . '</p>';
-        if ($id) $h .= \Ario\AdminUi::scope('record', 'ذخیره، فقط همین محصول را در سایت تغییر می‌دهد.' . (Auth::can('design.page') ? ' <a href="/admin/design/rec/product:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این محصول ←</a>' : ''));
+        if ($id) $h .= \Ario\AdminUi::scope('record', 'ذخیره، فقط همین محصول را در سایت تغییر می‌دهد.' . (Auth::can('design.page') ? ' <a href="/admin/design/rec/product:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این محصول ←</a>' : '') . ' · <a target="_blank" href="/admin/schema/product/' . $id . '">JSON-LD (همان خروجی عمومی) ↗</a>');
         $h .= '<form method="post" enctype="multipart/form-data" class="box">' . $this->tok();
         $h .= '<p class="meta">شناسه قدیمی: <bdi dir="ltr">' . (int)$p['legacy_id'] . '</bdi> · مسیر ثابت (مستقل از عنوان، قابل ویرایش در این مرحله نیست): <bdi dir="ltr">' . e((string)$url) . '</bdi>'
             . ($url ? ' · <a target="_blank" rel="noopener" href="' . e($url) . ($p['status'] === 'draft' ? '?preview=1' : '') . '">مشاهده' . ($p['status'] === 'draft' ? ' (پیش‌نمایش خصوصی)' : '') . ' ↗</a>' : '') . '</p>';

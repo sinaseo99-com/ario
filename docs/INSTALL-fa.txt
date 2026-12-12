@@ -1,4 +1,4 @@
-نصب آریو (نسخه 0.4.0-sina) — راهنمای کامل: docs-fa/INSTALL-UPGRADE-fa.md
+نصب آریو (نسخه 0.4.1-sina) — راهنمای کامل: docs-fa/INSTALL-UPGRADE-fa.md
 نصب آریو (قدیمی: 0.1.0-phase1) — مانند نصب دستی وردپرس
 ======================================================
 نیازها: هاست لینوکس (cPanel/DirectAdmin) با Apache یا LiteSpeed، PHP 8.1 تا 8.3، MySQL 5.7+/MariaDB 10.3+.

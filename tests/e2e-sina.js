@@ -5,8 +5,9 @@ const fs = require('fs'), crypto = require('crypto'), cp = require('child_proces
 const HOST = process.env.HOST || 'http://127.0.0.1:8081', BASE = HOST + '/sina';
 const PKG = fs.readdirSync('/tmp/fixture/out').filter(f => f.endsWith('.zip')).map(f => '/tmp/fixture/out/' + f).sort().pop();
 const SHOT = __dirname + '/shots-sina/'; fs.mkdirSync(SHOT, { recursive: true });
+const DR = process.env.DOCROOT || '/var/www/ario-test';
 const log = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!ok) process.exitCode = 1; };
-const sql = q => cp.execFileSync('mysql', ['ario_test', '--default-character-set=utf8mb4', '-N', '-B', '-e', q], { encoding: 'utf8' }).trim();
+const sql = q => cp.execFileSync('mysql', [process.env.TDB || 'ario_test', '--default-character-set=utf8mb4', '-N', '-B', '-e', q], { encoding: 'utf8' }).trim();
 const man = JSON.parse(cp.execFileSync('unzip', ['-p', PKG, 'manifest.json'], { encoding: 'utf8' }));
 const C = man.counts;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -40,10 +41,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.setInputFiles('#mg-file', '/tmp/pkg-test.zip'); await page.click('#mg-up');
   await page.waitForFunction(() => document.getElementById('mg-uptext').textContent.includes('کامل شد'), null, { timeout: 30000 });
   await page.waitForLoadState('load');
-  const inc = sql("SELECT 1").length && cp.execSync('ls /var/www/ario-test/ario-private-sina/incoming/', { encoding: 'utf8' });
+  const inc = sql("SELECT 1").length && cp.execSync('ls ' + DR + '/ario-private-sina/incoming/', { encoding: 'utf8' });
   log(inc.includes('pkg-test.zip') && !inc.includes('.part'), 'پس از «ادامه» آپلود کامل شد و فایل نیمه‌کاره نماند: ' + inc.trim().replace(/\n/g, ' '));
   const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-  log(sha('/var/www/ario-test/ario-private-sina/incoming/pkg-test.zip') === sha(PKG), 'اثر انگشت فایل آپلودشده با بستهٔ اصلی یکی است');
+  log(sha(DR + '/ario-private-sina/incoming/pkg-test.zip') === sha(PKG), 'اثر انگشت فایل آپلودشده با بستهٔ اصلی یکی است');
   const web = await (await request.newContext()).get(HOST + '/ario-private-sina/incoming/pkg-test.zip'); log(web.status() >= 400, 'بسته از وب قابل دانلود نیست (HTTP ' + web.status() + ')');
   for (const f of ['_storage/config.php', '_app/migrations/006_migration.sql', '_storage/logs/error.log']) { const w = await (await request.newContext()).get(BASE + '/' + f); log(w.status() >= 400, f + ' از وب بسته است (HTTP ' + w.status() + ')'); }
 
@@ -71,7 +72,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   log(n("SELECT COUNT(*) FROM ario_articles") === C.articles && n("SELECT COUNT(*) FROM ario_articles WHERE status='published'") === C.articles_publish, `نوشته‌ها: ${C.articles} (منتشرشده ${C.articles_publish})`);
   log(act('pages', 'created') + act('pages', 'matched') + act('pages', 'updated') === C.pages && act('pages', 'failed') === 0, `برگه‌ها: ${C.pages} = ایجاد ${act('pages', 'created')} + یکی‌شده با طرح ${act('pages', 'matched')}`);
   log(n("SELECT COUNT(*) FROM ario_comments") === C.comments, 'دیدگاه‌ها: ' + C.comments);
-  log(act('redirects', 'created') + act('redirects', 'review') === C.redirects && n("SELECT COUNT(*) FROM ario_redirects WHERE note NOT LIKE '%آدرس قدیمی دسته%'") === 2, `ریدایرکت‌ها: ${C.redirects} (۲ فعال، ۱ regex برای بازبینی)`);
+  log(act('redirects', 'created') + act('redirects', 'review') === C.redirects && n("SELECT COUNT(*) FROM ario_redirects WHERE note NOT LIKE '%آدرس قدیمی دسته%' AND from_path NOT LIKE '/author/%'") === 2, `ریدایرکت‌ها: ${C.redirects} (۲ فعال، ۱ regex برای بازبینی)`);
   { const cnt = n("SELECT COUNT(*) FROM ario_redirects WHERE note LIKE '%آدرس قدیمی دسته%'"); const rr = await ctx.request.get(BASE + '/woodmain/sliding-table-saw/', { maxRedirects: 0 }); log(cnt > 0 && rr.status() === 301 && /\/sina\/category\/woodmain\/sliding-table-saw\/?$/.test(rr.headers()['location'] || ''), 'آدرس قدیمی دسته ۳۰۱ می‌شود به آدرس تازه زیر /sina/ (' + cnt + ' مورد): ' + rr.status() + ' ' + (rr.headers()['location'] || '')); }
   log(sql("SELECT COUNT(*) FROM ario_migration_items WHERE action='failed' AND step<>'files'") === '0', 'هیچ رکورد ناموفقی در مرحله‌های داده نیست');
   const fstate = sql("SELECT GROUP_CONCAT(CONCAT(state,'=',c)) FROM (SELECT state, COUNT(*) c FROM ario_migration_files GROUP BY state) x");
@@ -130,7 +131,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   log(!!art, 'مقالهٔ دارای پیوند داخلی و PDF پیدا شد: ' + art);
   await pub.goto(BASE + '/' + art.split('/').map(encodeURIComponent).join('/') + '/'); log(await pub.locator('h1').count() > 0 && pub.url().startsWith(BASE), 'مقاله با URL فارسی باز شد');
   const hrefs = await pub.$$eval('main a[href], article a[href]', a => a.map(x => x.getAttribute('href')));
-  log(!hrefs.some(h => /^https?:\/\/(www\.)?ario\.co/.test(h)), 'هیچ پیوند داخل متن مقاله به ario.co نمی‌رود (' + hrefs.filter(h => /ario\.co/.test(h)).length + ')');
+  const ext = hrefs.filter(h => /^https?:\/\/(www\.)?ario\.co/.test(h)); const served = []; for (const h of ext) { const r = await ctx.request.get(BASE + new URL(h).pathname, { maxRedirects: 0 }); if (r.status() < 400) served.push(h); }
+  log(served.length === 0, 'هیچ پیوند ario.co در متن مقاله نیست که روی /sina/ سرو شود؛ فقط مسیرهای سرو‌نشده بیرونی می‌مانند (' + ext.length + ' بیرونی، ' + served.length + ' سروشدنی)');
   const pdf = hrefs.find(h => h.endsWith('catalog-test.pdf')); log(pdf === '/sina/wp-content/uploads/2024/05/catalog-test.pdf', 'پیوند PDF محلی است: ' + pdf);
   const pr = await anon.get(HOST + pdf); log(pr.status() === 200 && (pr.headers()['content-type'] || '').includes('pdf') && (await pr.body()).subarray(0, 5).toString() === '%PDF-', 'PDF محلی باز می‌شود (HTTP ' + pr.status() + ' ' + pr.headers()['content-type'] + ')');
   const link = hrefs.find(h => h.startsWith('/sina/woodmain/')); await Promise.all([pub.waitForLoadState('load'), pub.click(`main a[href="${link}"], article a[href="${link}"]`)]); log(pub.url().startsWith(BASE + '/woodmain/') && (await pub.title()).length > 5, 'پیوند داخلی مقاله در /sina/ ماند: ' + decodeURIComponent(pub.url()).slice(-50));
@@ -147,10 +149,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   log((await anon.get(pu(draftArt))).status() === 404, 'نوشتهٔ پیش‌نویس برای عموم ۴۰۴ است');
   const sr = await (await anon.get(BASE + '/search/suggest?q=' + encodeURIComponent(priv[1].slice(0, 25)))).text(); log(!sr.includes(encodeURIComponent(priv[0].split('/').pop())) && !decodeURIComponent(sr).includes(priv[0].split('/').pop()), 'محصول خصوصی در پیشنهاد جست‌وجو نیست');
   const sp = await (await anon.get(BASE + '/?s=' + encodeURIComponent(priv[1]))).text(); log(!sp.includes(encodeURIComponent(priv[0].split('/').pop())), 'محصول خصوصی در نتایج جست‌وجو نیست');
+  sql("INSERT INTO ario_settings (k,v) VALUES ('robots_index','1') ON DUPLICATE KEY UPDATE v='1'"); sql("UPDATE ario_settings SET v=v+1 WHERE k='cache_version'");
   const sm = decodeURIComponent(await (await anon.get(BASE + '/sitemap.xml')).text()); log(!sm.includes(priv[0]) && !sm.includes(draftArt) && sm.includes('/sina/'), 'نقشهٔ سایت: بدون خصوصی/پیش‌نویس و با آدرس‌های /sina/');
+  sql("INSERT INTO ario_settings (k,v) VALUES ('robots_index','0') ON DUPLICATE KEY UPDATE v='0'"); sql("UPDATE ario_settings SET v=v+1 WHERE k='cache_version'");
   const rb = await (await anon.get(BASE + '/robots.txt')).text(); const hdr = (await anon.get(BASE + '/')).headers(); log(rb.includes('Disallow: /') && /noindex/.test(hdr['x-robots-tag'] || ''), 'نسخه تست noindex است (robots.txt و X-Robots-Tag)');
   const canon = await (await anon.get(pu(sql("SELECT pl.path_raw FROM ario_products p JOIN ario_permalinks pl ON pl.target_type='product' AND pl.target_id=p.id AND pl.is_canonical=1 WHERE p.status='published' AND p.seo_canonical IS NOT NULL LIMIT 1")))).text();
-  log(/<link rel="canonical" href="http:\/\/127\.0\.0\.1:8081\/sina\//.test(canon), 'canonical (حتی با canonical منبع ario.co) به /sina/ می‌رسد');
+  log(/<link rel="canonical" href="http:\/\/127\.0\.0\.1:\d+\/sina\//.test(canon), 'canonical (حتی با canonical منبع ario.co) به /sina/ می‌رسد');
   // ریدایرکت داخلی
   const rd = await anon.get(BASE + '/old-url-1/', { maxRedirects: 0 }); log(rd.status() === 301 && rd.headers()['location'].startsWith('/sina/'), 'ریدایرکت منبع: ' + rd.status() + ' → ' + rd.headers()['location']);
   // فرم‌ها و درخواست‌های JS

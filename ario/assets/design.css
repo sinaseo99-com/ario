@@ -6,4 +6,5 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 @media(max-width:760px){.utility>div{flex-wrap:wrap;gap:4px 12px}}
-@media(max-width:760px){html,body{overflow-x:clip}}
+@media(max-width:860px){.duo-intro,.duo-intro>*{min-width:0;max-width:100%}.duo-intro h1{overflow-wrap:anywhere}.duo-intro .stage-actions{flex-wrap:wrap}.duo-intro .stage-actions a{max-width:100%}}
+header nav{flex-wrap:wrap;min-width:0}header{flex-wrap:wrap}@media(max-width:1100px){header nav{row-gap:4px}}

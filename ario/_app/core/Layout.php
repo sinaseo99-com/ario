@@ -31,8 +31,11 @@ final class Layout
         $t = @filemtime(ARIO_ROOT . '/assets/' . $file);
         return ARIO_VERSION . ($t ? '.' . base_convert((string)$t, 10, 36) : '');
     }
+    /** حالت ضبط: به‌جای ساخت HTML، فقط JSON-LD همان صفحه را برمی‌گرداند (پیش‌نمایش پنل با همان سازندهٔ عمومی) */
+    public static bool $capture = false; public static ?array $captured = null;
     public static function page(array $m, string $main): string
     {
+        if (self::$capture) { self::$captured = $m['jsonld'] ?? []; throw new \RuntimeException('ARIO_LD_CAPTURED'); }
         $robotsGlobal = Settings::get('robots_index') === '1';
         $robots = $m['robots'] ?? ($robotsGlobal ? 'index,follow' : 'noindex,nofollow');
         if (!$robotsGlobal) $robots = 'noindex,nofollow';                    // پیش‌نمایش: هیچ صفحه‌ای ایندکس نمی‌شود
@@ -42,7 +45,7 @@ final class Layout
         // لایهٔ طراحی پنل: بنرها و بخش‌ها بر پایهٔ قالب (tpl) و مورد (rec) همین صفحه
         $tpl = (string)($m['tpl'] ?? Design::$tpl); $rec = (string)($m['rec'] ?? Design::$rec);
         $ban = Design::banners($tpl, $rec); $faq = [];
-        $secHtml = ($tpl !== '' ? Design::sectionsHtml(Design::sections('template', $tpl), $faq) : '') . ($rec !== '' ? Design::sectionsHtml(Design::sections('record', $rec), $faq) : '');
+        $secHtml = ($tpl !== '' ? Design::sectionsHtml(Design::sections('template', $tpl), $faq, 'template') : '') . ($rec !== '' ? Design::sectionsHtml(Design::sections('record', $rec), $faq, 'record') : '');
         if ($ban['top'] . $ban['before_footer'] . $secHtml !== '') $css[] = 'design-site';
         if ($faq) { $m['jsonld'] = array_merge($m['jsonld'] ?? [], [['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(fn($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]], $faq)]]); }
         if (Design::previewing()) $robots = 'noindex,nofollow';
@@ -67,6 +70,7 @@ final class Layout
         $h .= (Design::showUtility() ? Tpl::generated('utility.html') : '') . Tpl::generated('header.html') . $ban['top'];
         $h .= $main . $secHtml . $ban['before_footer'];
         $h .= Tpl::generated('footer.html') . Tpl::generated('menu_dialog.html') . Tpl::generated('inline_menu.js.html') . Tpl::generated('credential_dialog.html');
+        if (Design::previewing() && ($_GET['ario_edit'] ?? '') === '1') $h .= '<link rel="stylesheet" href="/assets/design-pick.css?v=' . self::ver('design-pick.css') . '"><script>window.ARIO_PICK=' . json_encode(['tpl' => $tpl, 'rec' => $rec], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ';</script><script defer src="/assets/design-pick.js?v=' . self::ver('design-pick.js') . '"></script>';
         foreach ($js as $j) $h .= '<script defer src="/assets/' . $j . '.js?v=' . self::ver($j . '.js') . '"></script>';
         return $h . '</body></html>';
     }

@@ -1,7 +1,7 @@
 // صفحه‌های ورود (چوب، فلز، برند فلدر/همر، دسته دورکن) + مدیریت در پنل + ریدایرکت‌ها + غنی‌سازی + مسیرهای کاربر.
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process'); const fs = require('fs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081', SHOT = __dirname + '/shots5/'; fs.mkdirSync(SHOT, { recursive: true });
-const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ario_test -e ${JSON.stringify(q)}`).toString().trim();
+const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ${process.env.TDB || 'ario_test'} -e ${JSON.stringify(q)}`).toString().trim();
 let fails = 0; const log = (ok, m) => { console.log((ok ? 'PASS ' : 'FAIL ') + m); if (!ok) fails++; };
 const DORKAN = '/category/woodmain/sliding-table-saw/', FELDER = '/product/?filter_brand=felder';
 const save = page => Promise.all([page.waitForNavigation(), page.click('button.primary[name=act], button.primary')]);

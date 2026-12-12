@@ -12,6 +12,7 @@ final class AdminContent extends AdminController
         match ($first) {
             'search' => $this->search(),
             'media-pick' => $this->mediaPick(),
+            'schema' => $this->schema($seg),
             'articles' => $this->articles($seg),
             'topics' => $this->topics(),
             'authors' => $this->authors($seg),
@@ -55,6 +56,23 @@ final class AdminContent extends AdminController
         $h .= $q === '' ? '<p class="meta">عبارتی بنویسید. «ی/ي»، «ک/ك» و فاصلهٔ مدل‌ها (مثلاً K 945 S) یکی گرفته می‌شود. فقط بخش‌هایی که نقش شما به آن‌ها دسترسی دارد نشان داده می‌شود.</p>' : '<p>' . Text::faDigits((string)count($res)) . ' نتیجه</p>';
         if ($res) { $h .= '<table><thead><tr><th>نوع</th><th>عنوان</th></tr></thead><tbody>'; foreach ($res as [$t, $title, $href]) $h .= '<tr><td><span class="badge">' . e($t) . '</span></td><td><a href="' . e($href) . '">' . e($title) . '</a></td></tr>'; $h .= '</tbody></table>'; }
         $this->page('جست‌وجو در پنل', $h);
+    }
+
+    /** پیش‌نمایش JSON-LD یک محصول/مقاله: دقیقاً از همان مسیر ساخت صفحهٔ عمومی (Layout::page) */
+    private function schema(array $seg): void
+    {
+        $type = $seg[1] ?? ''; $id = (int)($seg[2] ?? 0);
+        $this->need($type === 'product' ? 'products' : 'articles');
+        $path = (string)DB::val('SELECT path_raw FROM {p}permalinks WHERE target_type = ? AND target_id = ? AND is_canonical = 1 LIMIT 1', [$type, $id]);
+        if ($path === '' || !in_array($type, ['product', 'article'], true)) Http::json(['error' => 'not found'], 404);
+        \Ario\Layout::$capture = true; \Ario\Layout::$captured = null; $_GET['preview'] = '1';
+        ob_start();
+        try {
+            if ($type === 'product') { $p = Catalog::byPath($path); if ($p) (new ProductController())->show($p, $path); }
+            else { $a = DB::one('SELECT * FROM {p}articles WHERE id = ?', [$id]); if ($a) (new ArticleController())->show($a, $path, true); }
+        } catch (\RuntimeException $e) { if ($e->getMessage() !== 'ARIO_LD_CAPTURED') { ob_end_clean(); throw $e; } }
+        ob_end_clean(); \Ario\Layout::$capture = false;
+        Http::json(['type' => $type, 'id' => $id, 'jsonld' => \Ario\Layout::$captured ?? []]);
     }
 
     private function mediaPick(): void
@@ -142,7 +160,7 @@ final class AdminContent extends AdminController
         $selTopics = []; foreach ($topics as $s => $t) if (str_contains(Search::norm((string)$a['category_names']), Search::norm($t['name']))) $selTopics[] = $s;
         $selRel = array_filter(array_map('intval', explode(',', (string)($a['related_product_ids'] ?? ''))));
         $h = ($err ? '<div class="flash err" role="alert"><ul>' . implode('', array_map(fn($x) => '<li>' . e($x) . '</li>', $err)) . '</ul></div>' : '');
-        $h .= AdminUi::scope('record', 'ذخیره، فقط همین مقاله را در سایت تغییر می‌دهد. قالب مشترک مجله از «ویرایشگر سایت» تغییر می‌کند.' . ($id && Auth::can('design.page') ? ' <a href="/admin/design/rec/article:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این مقاله ←</a>' : ''));
+        $h .= AdminUi::scope('record', 'ذخیره، فقط همین مقاله را در سایت تغییر می‌دهد. قالب مشترک مجله از «ویرایشگر سایت» تغییر می‌کند.' . ($id && Auth::can('design.page') ? ' <a href="/admin/design/rec/article:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این مقاله ←</a>' : '') . ($id ? ' · <a target="_blank" href="/admin/schema/article/' . $id . '">JSON-LD (همان خروجی عمومی) ↗</a>' : ''));
         $h .= '<form method="post" class="split" data-guard>' . $this->tok() . '<input type="hidden" name="v" value="' . (int)$a['version'] . '"><div><div class="box"><label>عنوان<input name="title" required maxlength="300" value="' . e((string)$a['title']) . '"></label>'
             . '<label>نامک (نشانی)<input name="slug" dir="ltr" value="' . e($canon !== null ? $canon : '') . '" placeholder="خالی = از عنوان ساخته می‌شود"></label>'
             . ($url ? '<p class="meta">نشانی فعلی: <bdi dir="ltr">' . e($url) . '</bdi>' . ($a['status'] === 'published' ? ' · <a target="_blank" rel="noopener" href="' . e($url) . '">مشاهده در سایت ↗</a>' : ' · <a target="_blank" rel="noopener" href="' . e($url) . '?preview=1">پیش‌نمایش خصوصی ↗</a>') . '. با تغییر نامک، نشانی قدیمی با ۳۰۱ به جدید می‌رود.</p>' : '')

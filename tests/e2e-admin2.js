@@ -1,7 +1,7 @@
 // پنل: ویرایش محتوای غنی محصول، دیدگاه/پرسش با بازبینی، ویرایش صفحه CMS، بی‌اعتبارسازی کش، پیکربندی در لید.
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081';
-const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ario_test -e ${JSON.stringify(q)}`).toString().trim();
+const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ${process.env.TDB || 'ario_test'} -e ${JSON.stringify(q)}`).toString().trim();
 let fails = 0; const log = (ok, m) => { console.log((ok ? 'PASS ' : 'FAIL ') + m); if (!ok) fails++; };
 const enc = p => '/' + p.replace(/^\//, '').split('/').map(encodeURIComponent).join('/') + '/';
 const save = async page => Promise.all([page.waitForNavigation(), page.click('button.primary')]);
@@ -33,7 +33,7 @@ const save = async page => Promise.all([page.waitForNavigation(), page.click('bu
   const r1 = await post('review', 'دستگاه بسیار دقیق است؛ تجربه خوبی بود.', '4'); const r2 = await post('question', 'آیا نسخه سه‌فاز موجود است؟');
   log((await r1.json()).ok && (await r2.json()).ok, 'ارسال دیدگاه و پرسش کاربر ثبت شد (pending)');
   let h2 = await (await anon.get(BASE + path)).text(); log(!h2.includes('تجربه خوبی بود') && !h2.includes('aggregateRating') && h2.includes('هنوز دیدگاه تأییدشده‌ای'), 'پیش از بازبینی: دیدگاه دیده نمی‌شود و امتیاز/شمارش ساخته نمی‌شود');
-  const approve = async (needle, answer) => { await page.goto(BASE + '/admin/feedback'); for (const tr of await page.$$('table tbody tr')) { if ((await tr.textContent()).includes(needle)) { await tr.$eval('select[name=act]', e => e.value = 'published'); if (answer) await tr.$eval('textarea[name=answer]', (e, a) => e.value = a, answer); await Promise.all([page.waitForNavigation(), (await tr.$('button')).click()]); return true; } } return false; };
+  const approve = async (needle, answer) => { await page.goto(BASE + '/admin/feedback?st=pending'); for (const tr of await page.$$('table tbody tr')) { if ((await tr.textContent()).includes(needle)) { if (answer) await tr.$eval('textarea[name=answer]', (e, a) => e.value = a, answer); await Promise.all([page.waitForNavigation(), (await tr.$('button[value=published]')).click()]); return true; } } return false; };
   log(await approve('تجربه خوبی بود'), 'پنل: دیدگاه در صف بازبینی بود و تأیید شد');
   h2 = await (await anon.get(BASE + path)).text(); const ld = JSON.parse(h2.match(/<script type="application\/ld\+json">(\{[^<]*"@type":"Product"[^<]*\})<\/script>/)[1]);
   log(h2.includes('تجربه خوبی بود') && ld.aggregateRating?.reviewCount === 1 && ld.aggregateRating?.ratingValue === 4, 'پس از تأیید: دیدگاه نمایش داده شد و امتیاز فقط از همین یک دیدگاه حساب شد ' + JSON.stringify(ld.aggregateRating));

@@ -1,7 +1,7 @@
 // آزمون‌های تکمیلی پس از e2e-flow: آپلود امن، تزریق، XSS، فرم بدون JS، صفحه‌کلید، پیش‌نمایش خصوصی، عملکرد.
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081';
-const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ario_test -e ${JSON.stringify(q)}`).toString().trim();
+const sql = q => execSync(`mysql --default-character-set=utf8mb4 -N -B ${process.env.TDB || 'ario_test'} -e ${JSON.stringify(q)}`).toString().trim();
 let fails = 0; const log = (ok, m) => { console.log((ok ? 'PASS ' : 'FAIL ') + m); if (!ok) fails++; };
 const P = '/woodmain/sliding-table-saw/%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%D8%AF%D9%88%D8%B1%DA%A9%D9%86-felder-k945s/';
 (async () => {
@@ -38,7 +38,7 @@ const P = '/woodmain/sliding-table-saw/%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%D8%
   t = await edit('/tmp/poly.gif'); log(t.includes('فقط JPG'), 'GIF/PHP چندریختی رد شد');
   t = await edit('/tmp/ok.png'); const upl = sql("SELECT path FROM ario_media WHERE storage='uploads' AND path IS NOT NULL ORDER BY id DESC LIMIT 1"); log(/^\d{4}\/\d{2}\/[a-f0-9]{20}\.png$/.test(upl), 'تصویر PNG معتبر پذیرفته شد، نام تصادفی: ' + upl);
   const imgResp = await anon.get(BASE + '/uploads/' + upl); log(imgResp.status() === 200 && (imgResp.headers()['content-type'] || '').includes('image/png'), 'تصویر آپلودی سرو می‌شود');
-  const shell = require('fs'); execSync(`cp /tmp/evil.jpg /var/www/ario-test/uploads/shell.php && chown www-data /var/www/ario-test/uploads/shell.php`); const sh = await anon.get(BASE + '/uploads/shell.php'); log(sh.status() === 403, 'اجرای PHP داخل uploads بسته است (HTTP ' + sh.status() + ')'); execSync('rm /var/www/ario-test/uploads/shell.php');
+  const shell = require('fs'); execSync(`cp /tmp/evil.jpg ${process.env.DOCROOT || '/var/www/ario-test'}/uploads/shell.php && chown www-data ${process.env.DOCROOT || '/var/www/ario-test'}/uploads/shell.php`); const sh = await anon.get(BASE + '/uploads/shell.php'); log(sh.status() === 403, 'اجرای PHP داخل uploads بسته است (HTTP ' + sh.status() + ')'); execSync('rm ' + (process.env.DOCROOT || '/var/www/ario-test') + '/uploads/shell.php');
   const pageAfter = await (await anon.get(BASE + P)).text(); log(pageAfter.includes('/uploads/' + upl), 'تصویر جدید در صفحه محصول و og:image نمایش داده می‌شود');
   // کاروسل: ردیف مشابه‌ها افقی، دکمه قبلی/بعدی، بدون شمارنده «۱ تا ۳ از ۱۲»
   const cp = await b.newPage({ viewport: { width: 1440, height: 900 } }); await cp.goto(BASE + P); await cp.waitForTimeout(400);

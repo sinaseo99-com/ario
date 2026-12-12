@@ -150,7 +150,7 @@ final class Design
         return $o;
     }
 
-    public static function sectionsHtml(array $items, ?array &$faqOut = null): string
+    public static function sectionsHtml(array $items, ?array &$faqOut = null, string $scope = ''): string
     {
         $h = '';
         foreach ($items as $s) {
@@ -171,7 +171,7 @@ final class Design
                 default => '',
             };
             if (trim($inner) === '') continue;
-            $h .= '<section class="' . $cls . '" id="dz-' . e((string)$s['id']) . '" data-design="section">' . $inner . '</section>';
+            $h .= '<section class="' . $cls . '" id="dz-' . e((string)$s['id']) . '" data-design="section"' . ($scope !== '' ? ' data-scope="' . e($scope) . '"' : '') . '>' . $inner . '</section>';
         }
         return $h;
     }

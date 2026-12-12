@@ -12,6 +12,7 @@ final class AdminDesign extends AdminController
         $this->need('design.page');
         $kind = $seg[1] ?? '';
         if ($kind === '') { $this->index(); return; }
+        if ($kind === 'resolve') { $this->resolve(); return; }
         if ($kind === 'global') { $this->need('design.global'); $this->editor('global', '', 'سراسری سایت'); return; }
         if ($kind === 'tpl' && isset($seg[2]) && isset(Design::TEMPLATES[$seg[2]])) { $this->need('design.template'); $this->editor('template', $seg[2], 'قالب: ' . Design::TEMPLATES[$seg[2]]); return; }
         if ($kind === 'rec' && isset($seg[2]) && preg_match('/^(page|product|article|category|brand|topic|author):([A-Za-z0-9\-]+)$/', $seg[2], $m)) {
@@ -51,7 +52,7 @@ final class AdminDesign extends AdminController
             $path = match ($t) { 'page' => $this->pageUrl((int)$id), 'product' => Catalog::productUrl((int)$id) ?? '/', 'article' => $this->articleUrl((int)$id), 'topic' => '/cat/' . $id . '/', 'author' => '/author/' . $id . '/',
                 'category' => ($p = DB::val('SELECT public_path FROM {p}categories WHERE id = ?', [(int)$id])) ? Text::urlFromPath((string)$p) : '/product/', 'brand' => (($b = DB::one('SELECT * FROM {p}brands WHERE id = ?', [(int)$id])) ? (Catalog::brandUrl($b) ?: '/') : '/'), default => '/' };
         }
-        return $path . (str_contains($path, '?') ? '&' : '?') . 'ario_preview=draft';
+        return $path . (str_contains($path, '?') ? '&' : '?') . 'ario_preview=draft&ario_edit=1';
     }
     private function pageUrl(int $id): string { $p = DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$id]); return $p ? Text::urlFromPath((string)$p) : '/'; }
     private function articleUrl(int $id): string { $p = DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'article' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$id]); return $p ? Text::urlFromPath((string)$p) : '/blog/'; }
@@ -130,14 +131,14 @@ final class AdminDesign extends AdminController
         $live = Design::row($scope, $target, $kind, 'live'); $draft = Design::row($scope, $target, $kind, 'draft');
         $data = ($draft['data'] ?? $live['data'] ?? []);
         $h = AdminUi::scope($scope === 'global' ? 'global' : ($scope === 'template' ? 'template' : 'record'), Design::impact($scope, $target) . '. ' . $label . '.');
-        $h .= '<nav class="tabs" aria-label="بخش‌های ویرایشگر">'; foreach ($tabs as $k => $lb) $h .= '<a href="' . $base . '?tab=' . $k . '"' . ($k === $tab ? ' aria-current="page"' : '') . '>' . e($lb) . '</a>'; $h .= '</nav><div class="split design-ed"><form method="post" data-guard>' . $this->tok() . '<input type="hidden" name="v" value="' . (int)($live['version'] ?? 0) . '"><div class="box">';
+        $h .= '<nav class="tabs" aria-label="بخش‌های ویرایشگر">'; foreach ($tabs as $k => $lb) $h .= '<a href="' . $base . '?tab=' . $k . '"' . ($k === $tab ? ' aria-current="page"' : '') . '>' . e($lb) . '</a>'; $h .= '</nav><div class="split design-ed" data-base="' . e($base) . '" data-tab="' . e($tab) . '" data-can-global="' . (Auth::can('design.global') ? 1 : 0) . '" data-can-template="' . (Auth::can('design.template') ? 1 : 0) . '"><form method="post" data-guard>' . $this->tok() . '<input type="hidden" name="v" value="' . (int)($live['version'] ?? 0) . '"><div class="box">';
         $h .= $draft ? '<p class="flash">پیش‌نویس ذخیره‌نشده در سایت وجود دارد (آخرین ذخیره: <span dir="ltr">' . e($draft['updated_at']) . '</span> UTC).</p>' : '<p class="meta">نسخهٔ منتشرشدهٔ فعلی نمایش داده می‌شود؛ هنوز پیش‌نویسی ندارید.</p>';
         if ($kind === 'site') $h .= $this->siteForm($data); elseif ($kind === 'banner') $h .= $this->bannerForm($data); else $h .= $this->sectionsForm($data);
         $h .= '<label>یادداشت نسخه (اختیاری)<input name="note" maxlength="200"></label><div class="tbar"><button class="btn ghost" name="act" value="save">ذخیرهٔ پیش‌نویس</button><button class="btn" name="act" value="publish">انتشار در سایت</button>' . ($draft ? '<button class="btn ghost" name="act" value="discard" onclick="return confirm(\'پیش‌نویس حذف شود؟\')">رها کردن پیش‌نویس</button>' : '') . '</div></div>';
         $vs = Design::versions($scope, $target, $kind);
         if ($vs) { $h .= '<div class="box"><h2>نسخه‌های منتشرشده</h2><table><thead><tr><th>نسخه</th><th>زمان (UTC)</th><th>یادداشت</th><th></th></tr></thead><tbody>'; foreach ($vs as $r) $h .= '<tr><td>' . Text::faDigits((string)$r['version']) . '</td><td dir="ltr">' . e($r['created_at']) . '</td><td>' . e($r['note']) . '</td><td><button class="btn ghost" name="act" value="restore:' . (int)$r['version'] . '" onclick="return confirm(\'این نسخه بازگردانده و منتشر شود؟\')">بازگردانی</button></td></tr>'; $h .= '</tbody></table></div>'; }
         $pv = $this->previewUrl($scope, $target);
-        $h .= '</form><aside class="box preview"><div class="tbar" role="group" aria-label="اندازهٔ پیش‌نمایش"><button type="button" class="btn ghost" data-device="390">موبایل</button><button type="button" class="btn ghost" data-device="768">تبلت</button><button type="button" class="btn ghost" data-device="100%">دسکتاپ</button></div>'
+        $h .= '</form><aside class="box preview"><div class="tbar" role="group" aria-label="اندازهٔ پیش‌نمایش"><button type="button" class="btn ghost" data-device="390">موبایل</button><button type="button" class="btn ghost" data-device="768">تبلت</button><button type="button" class="btn ghost" data-device="100%">دسکتاپ</button></div>' . $this->outline($scope, $target, $data, $tab) . '<div id="pick-notice" class="scope-note" role="status" aria-live="polite">روی هدر، بنر، بخش، کارت یا فوتر در پیش‌نمایش کلیک کنید تا کنترل مربوط و دامنهٔ اثر آن اینجا نشان داده شود.</div>'
             . '<p class="meta">پیش‌نمایش با همان نمایشگر سایت ساخته می‌شود و پیش‌نویس را نشان می‌دهد (پس از «ذخیرهٔ پیش‌نویس» تازه کنید).</p><iframe title="پیش‌نمایش سایت" data-preview src="' . e($pv) . '" loading="lazy" style="width:100%;height:560px;border:1px solid #d9e0ea;border-radius:12px;background:#fff"></iframe><p><a target="_blank" rel="noopener" href="' . e($pv) . '">باز کردن پیش‌نمایش در تب جدید ↗</a></p></aside></div>';
         $this->page('ویرایشگر سایت — ' . $label, $h);
     }
@@ -157,6 +158,30 @@ final class AdminDesign extends AdminController
             . '<label>عنوان<input name="b_title" maxlength="160" value="' . e((string)$d['title']) . '"></label><label>متن کوتاه<textarea name="b_text" rows="2" maxlength="400">' . e((string)$d['text']) . '</textarea></label><div class="grid2"><label>متن دکمه<input name="b_cta_label" value="' . e((string)$d['cta_label']) . '"></label><label>پیوند دکمه<input name="b_cta_url" dir="ltr" value="' . e((string)$d['cta_url']) . '"></label></div>'
             . $ac->mediaField('b_media', (int)$d['media'] ?: null, 'تصویر (اختیاری)') . '<label><input type="checkbox" name="b_hide_mobile" value="1"' . ((int)$d['hide_mobile'] ? ' checked' : '') . '> در موبایل پنهان</label> <label><input type="checkbox" name="b_hide_desktop" value="1"' . ((int)$d['hide_desktop'] ? ' checked' : '') . '> در دسکتاپ پنهان</label>';
     }
+    /** فهرست ساختار صفحه؛ هر مورد با دامنهٔ اثرش. کلیک روی آن همان انتخابِ پیش‌نمایش را انجام می‌دهد. */
+    private function outline(string $scope, string $target, array $data, string $tab): string
+    {
+        $chip = ['global' => 'سراسری', 'template' => 'قالب', 'record' => 'همین مورد'];
+        $it = fn(array $info, string $label, string $sc) => '<li><button type="button" class="btn ghost" data-pick=\'' . e(json_encode($info, JSON_UNESCAPED_UNICODE)) . '\'>' . e($label) . ' <small class="chip chip-' . $sc . '">' . $chip[$sc] . '</small></button></li>';
+        $h = '<nav class="outline" aria-label="فهرست ساختار صفحه"><b>ساختار صفحه</b><ol>';
+        $h .= $it(['kind' => 'header'], 'هدر و نوار بالا', 'global') . $it(['kind' => 'banner', 'scope' => 'global'], 'بنر سراسری', 'global');
+        if ($scope !== 'global') $h .= $it(['kind' => 'banner', 'scope' => $scope], $scope === 'template' ? 'بنر این قالب' : 'بنر همین مورد', $scope);
+        if ($scope !== 'global') foreach (array_values((array)($tab === 'sections' ? ($data['items'] ?? []) : (Design::row($scope, $target, 'sections', 'draft')['data']['items'] ?? Design::row($scope, $target, 'sections', 'live')['data']['items'] ?? []))) as $i => $sec)
+            $h .= $it(['kind' => 'section', 'scope' => $scope, 'id' => (string)($sec['id'] ?? '')], Text::faDigits((string)($i + 1)) . '. ' . (Design::SECTION_TYPES[$sec['type'] ?? ''] ?? 'بخش') . (($sec['title'] ?? '') !== '' ? ': ' . mb_substr((string)$sec['title'], 0, 24) : ''), $scope);
+        $h .= $it(['kind' => 'footer'], 'فوتر', 'global');
+        return $h . '</ol></nav>';
+    }
+    /** نشانی عمومی کارت ← رکورد قابل ویرایش (برای کلیک روی کارت در پیش‌نمایش) */
+    private function resolve(): void
+    {
+        $u = (string)Http::get('u'); $path = parse_url($u, PHP_URL_PATH) ?: '/'; $path = \Ario\Base::strip($path);
+        $row = DB::one('SELECT target_type, target_id FROM {p}permalinks WHERE path_hash = ? LIMIT 1', [Text::pathHash(trim(rawurldecode($path), '/'))]);
+        $out = ['ok' => false];
+        if ($row && $row['target_type'] === 'product') $out = ['ok' => true, 'label' => 'کارت محصول: ' . (string)DB::val('SELECT title FROM {p}products WHERE id = ?', [(int)$row['target_id']]), 'edit' => '/admin/products/' . (int)$row['target_id'], 'design' => '/admin/design/rec/product:' . (int)$row['target_id'] . '?tab=banner', 'scope' => 'record'];
+        elseif ($row && $row['target_type'] === 'article') $out = ['ok' => true, 'label' => 'کارت مقاله', 'edit' => '/admin/articles/' . (int)$row['target_id'], 'design' => '/admin/design/rec/article:' . (int)$row['target_id'] . '?tab=banner', 'scope' => 'record'];
+        Http::json($out);
+    }
+
     private function sectionsForm(array $d): string
     {
         $items = array_values((array)($d['items'] ?? [])); $ac = new AdminContent(); $h = '<div id="sections">';
