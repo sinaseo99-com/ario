@@ -53,7 +53,8 @@ final class AdminPages extends AdminController
                 $this->flash('برگه ساخته شد (پیش‌نویس). پس از انتشار در نشانی ' . Text::urlFromPath($slug) . ' زنده می‌شود.'); Http::redirect('/admin/pages/' . $id);
             }
         }
-        $this->page('برگهٔ تازه', ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . '<form method="post" class="box narrow">' . $this->tok() . '<label>عنوان<input name="title" required maxlength="255" value="' . e(Http::post('title')) . '"></label><label>نامک (نشانی؛ خالی = از عنوان)<input name="slug" dir="ltr" value="' . e(Http::post('slug')) . '"></label><p class="meta">برگه ابتدا پیش‌نویس است و فقط برای مدیر قابل پیش‌نمایش.</p><button class="btn">ساخت برگه</button></form>');
+        $main = $this->wsGroup('مشخصات برگه', '<label class="wide">عنوان<input name="title" required maxlength="255" value="' . e(Http::post('title')) . '"></label><label class="wide">نامک (نشانی؛ خالی = از عنوان)<input name="slug" dir="ltr" value="' . e(Http::post('slug')) . '"></label>');
+        $this->page('برگهٔ تازه', ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . $this->wsForm($main, 'ساخت برگه', '<p class="meta">برگه ابتدا پیش‌نویس است و فقط برای مدیر قابل پیش‌نمایش. پس از ساخت، محتوا، سئو و انتشار را در ویرایشگر برگه تنظیم می‌کنید.</p>', 'ساخت برگه', '/admin/pages', ''));
     }
 
     private function action(int $id, string $act): void

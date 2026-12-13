@@ -219,11 +219,11 @@ final class AdminContent extends AdminController
         }
         $a = $a ?: ['name' => '', 'slug' => '', 'kind' => 'person', 'bio' => '', 'link_url' => '', 'link_label' => '', 'photo_media_id' => null];
         $h = ($err ? '<div class="flash err" role="alert">' . e(implode(' ', $err)) . '</div>' : '') . AdminUi::scope('template', 'تغییر نویسنده در صفحهٔ او و در هر مقاله‌ای که به او نسبت داده شده دیده می‌شود.')
-            . '<form method="post" class="box" data-guard>' . $this->tok() . '<div class="grid2"><label>نام<input name="name" required value="' . e((string)$a['name']) . '"></label><label>نامک (لاتین)<input name="slug" dir="ltr" value="' . e((string)$a['slug']) . '"' . ($id ? ' readonly' : '') . '></label>'
-            . '<label>نوع<select name="kind"><option value="person"' . ($a['kind'] !== 'organization' ? ' selected' : '') . '>شخص</option><option value="organization"' . ($a['kind'] === 'organization' ? ' selected' : '') . '>سازمان</option></select></label>'
-            . '<label>پیوند (لینکدین، فقط https)<input name="link_url" dir="ltr" value="' . e((string)$a['link_url']) . '"></label><label>برچسب پیوند<input name="link_label" value="' . e((string)$a['link_label']) . '"></label></div>'
-            . '<label>معرفی<textarea name="bio" rows="4">' . e((string)$a['bio']) . '</textarea></label>' . $this->mediaField('photo_media', $a['photo_media_id'] ? (int)$a['photo_media_id'] : null, 'عکس')
-            . '<p class="meta">ایمیل نویسنده ذخیره یا نمایش داده نمی‌شود.</p><button class="btn">ذخیره</button></form>';
+            . $this->wsForm(
+                $this->wsGroup('هویت', '<label>نام<input name="name" required value="' . e((string)$a['name']) . '"></label><label>نامک (لاتین)<input name="slug" dir="ltr" value="' . e((string)$a['slug']) . '"' . ($id ? ' readonly' : '') . '></label><label>نوع<select name="kind"><option value="person"' . ($a['kind'] !== 'organization' ? ' selected' : '') . '>شخص</option><option value="organization"' . ($a['kind'] === 'organization' ? ' selected' : '') . '>سازمان</option></select></label>')
+                . $this->wsGroup('معرفی و عکس', '<label class="wide">معرفی<textarea name="bio" rows="4">' . e((string)$a['bio']) . '</textarea></label>' . $this->mediaField('photo_media', $a['photo_media_id'] ? (int)$a['photo_media_id'] : null, 'عکس'))
+                . $this->wsGroup('پیوند', '<label>پیوند (لینکدین، فقط https)<input name="link_url" dir="ltr" value="' . e((string)$a['link_url']) . '"></label><label>برچسب پیوند<input name="link_label" value="' . e((string)$a['link_label']) . '"></label>'),
+                $id ? 'ذخیرهٔ نویسنده' : 'ساخت نویسنده', '<p class="meta">ایمیل نویسنده ذخیره یا نمایش داده نمی‌شود.</p>', 'ذخیره', '/admin/authors?back=1');
         $this->page($id ? 'ویرایش نویسنده' : 'نویسندهٔ تازه', $h);
     }
 

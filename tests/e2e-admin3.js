@@ -105,7 +105,7 @@ const fetchHtml = async (ctx, path) => { const r = await ctx.request.get(BASE + 
 
   console.log('— ۳) برگه: ساخت، بخش و CTA، جابه‌جایی، منو، موبایل، بازگردانی');
   await a.goto(BASE + '/admin/pages/new'); await a.fill('[name=title]', 'برگهٔ آزمون ' + stamp); const pslug = 'pg-' + stamp; await a.fill('[name=slug]', pslug);
-  await Promise.all([a.waitForURL(/admin\/pages\/\d+/), a.click('form.box button.btn')]);
+  await Promise.all([a.waitForURL(/admin\/pages\/\d+/), a.click('form.editor .savebar button.primary')]);
   const pgid = +a.url().match(/pages\/(\d+)/)[1];
   let [s0] = await fetchHtml(pub, '/' + pslug + '/'); T(s0 === 404, 'برگهٔ پیش‌نویس برای عموم ۴۰۴');
   await a.selectOption('[name=status]', 'published'); await Promise.all([a.waitForLoadState('networkidle'), a.click('#page-form button.primary')]);

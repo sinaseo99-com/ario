@@ -52,6 +52,16 @@ class AdminController
     {
         if (!Csrf::verifySession(Http::post('_csrf'))) $this->page('نشست منقضی شد', '<p>صفحه را تازه کنید و دوباره تلاش کنید.</p>', 400);
     }
+    /** فرم دوستونه: ستون اصلی (بخش‌ها) + کارت کناری و نوار ذخیره؛ نام فیلدها را فراخواننده تعیین می‌کند */
+    protected function wsForm(string $main, string $sideTitle, string $sideBody, string $label, string $cancel, string $attrs = 'data-guard', string $id = ''): string
+    {
+        return '<form method="post" class="editor" ' . $attrs . ($id !== '' ? ' id="' . e($id) . '"' : '') . '>' . $this->tok() . '<div class="main-col">' . $main . '</div><aside class="panel side-card" aria-label="' . e($sideTitle) . '"><h2>' . e($sideTitle) . '</h2>' . $sideBody
+            . '<div class="savebar"><button class="btn primary" type="submit">' . e($label) . '</button><a class="btn" href="' . e($cancel) . '">انصراف</a><span class="dirty-note" data-dirty hidden>تغییر ذخیره‌نشده دارید.</span></div></aside></form>';
+    }
+    protected function wsGroup(string $title, string $body, string $cls = 'fields', string $hint = ''): string
+    {
+        return '<section class="box"><h2 style="margin-top:0">' . e($title) . '</h2>' . ($hint !== '' ? '<p class="meta">' . $hint . '</p>' : '') . '<div class="' . $cls . '">' . $body . '</div></section>';
+    }
     protected function tok(): string { return '<input type="hidden" name="_csrf" value="' . e(Csrf::session()) . '">'; }
     protected function flash(string $msg = ''): string
     {
@@ -202,10 +212,11 @@ class AdminController
                 $this->flash('محصول به‌صورت پیش‌نویس ساخته شد؛ مشخصات، عکس و دسته را کامل کنید و منتشر کنید.'); Http::redirect('/admin/products/' . $id);
             }
         }
-        $h = ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . '<form method="post" class="box narrow">' . $this->tok() . '<label>عنوان محصول<input name="title" required maxlength="300" value="' . e(Http::post('title')) . '"></label><label>مدل (اختیاری)<input name="model" dir="ltr" value="' . e(Http::post('model')) . '"></label>'
-            . '<label>برند<select name="brand_id"><option value="">— بدون برند —</option>' . implode('', array_map(fn($b) => '<option value="' . $b['id'] . '">' . e($b['name_fa']) . '</option>', DB::all("SELECT id, name_fa FROM {p}brands WHERE kind = 'brand' ORDER BY name_fa"))) . '</select></label>'
-            . '<label>دسته (نشانی محصول از دسته ساخته می‌شود)<select name="category"><option value="">— فعلاً بدون دسته —</option>' . implode('', array_map(fn($c) => '<option value="' . $c['id'] . '">' . e(\Ario\Plp::familyLabel($c)) . '</option>', DB::all('SELECT * FROM {p}categories WHERE public_path IS NOT NULL ORDER BY id'))) . '</select></label>'
-            . '<label>صنعت<select name="industry"><option value="wood">چوب</option><option value="metal">فلز</option></select></label><label>نامک (خالی = از عنوان و مدل)<input name="slug" dir="ltr" value="' . e(Http::post('slug')) . '"></label><button class="btn">ساخت پیش‌نویس</button></form>';
+        $brands = implode('', array_map(fn($b) => '<option value="' . $b['id'] . '">' . e($b['name_fa']) . '</option>', DB::all("SELECT id, name_fa FROM {p}brands WHERE kind = 'brand' ORDER BY name_fa")));
+        $cats = implode('', array_map(fn($c) => '<option value="' . $c['id'] . '">' . e(\Ario\Plp::familyLabel($c)) . '</option>', DB::all('SELECT * FROM {p}categories WHERE public_path IS NOT NULL ORDER BY id')));
+        $main = $this->wsGroup('مشخصات اصلی', '<label class="wide">عنوان محصول<input name="title" required maxlength="300" value="' . e(Http::post('title')) . '"></label><label>مدل (اختیاری)<input name="model" dir="ltr" value="' . e(Http::post('model')) . '"></label><label>نامک (خالی = از عنوان و مدل)<input name="slug" dir="ltr" value="' . e(Http::post('slug')) . '"></label>')
+            . $this->wsGroup('طبقه‌بندی', '<label>برند<select name="brand_id"><option value="">— بدون برند —</option>' . $brands . '</select></label><label>دسته (نشانی محصول از دسته ساخته می‌شود)<select name="category"><option value="">— فعلاً بدون دسته —</option>' . $cats . '</select></label><label>صنعت<select name="industry"><option value="wood">چوب</option><option value="metal">فلز</option></select></label>');
+        $h = ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . $this->wsForm($main, 'ساخت پیش‌نویس', '<p class="meta">محصول ابتدا پیش‌نویس ساخته می‌شود و برای بازدیدکننده دیده نمی‌شود. پس از ساخت، ویرایشگر کامل با تب‌های اطلاعات، تصاویر، مشخصات، اسناد، پرسش‌ها و سئو باز می‌شود.</p>', 'ساخت پیش‌نویس', '/admin/products?back=1', '');
         $this->page('محصول تازه', $h);
     }
 
@@ -422,9 +433,11 @@ class AdminController
             $this->flash('ترتیب و وضعیت بلوک‌ها ذخیره شد.'); Http::redirect('/admin/blocks');
         }
         $rows = DB::all('SELECT * FROM {p}page_blocks WHERE page_id = ? ORDER BY position, id', [$page['id']]);
-        $h = '<form method="post" class="box">' . $this->tok() . '<p>عدد کوچک‌تر بالاتر نمایش داده می‌شود. بلوک‌های «ثابت» از طرح تحویلی‌اند؛ فقط «ویترین محصولات» از دیتابیس خوانده می‌شود.</p><table><thead><tr><th>بلوک</th><th>نوع</th><th>ترتیب</th><th>نمایش</th></tr></thead><tbody>';
-        foreach ($rows as $r) $h .= '<tr><td>' . e($r['label']) . ' <small dir="ltr">(' . e($r['block_key']) . ')</small></td><td>' . ($r['type'] === 'product_showcase' ? '<b>پویا (دیتابیس)</b>' : 'ثابت از طرح') . '</td><td><input type="number" name="pos[' . $r['id'] . ']" value="' . (int)$r['position'] . '" style="width:6rem"></td><td><input type="checkbox" name="enabled[' . $r['id'] . ']" value="1"' . ($r['enabled'] ? ' checked' : '') . '></td></tr>';
-        $h .= '</tbody></table><label>عنوان سئوی خانه<input name="seo_title" value="' . e((string)$page['seo_title']) . '"></label><label>توضیح متای خانه<textarea name="seo_description" rows="2">' . e((string)$page['seo_description']) . '</textarea></label><button class="primary">ذخیره</button></form>';
+        $t = '<section class="panel desk-list"><div class="list-heading"><h2>بلوک‌های صفحهٔ اصلی</h2><span class="count">' . Text::faDigits((string)count($rows)) . ' بلوک</span></div><p class="meta" style="padding:0 16px">عدد کوچک‌تر بالاتر نمایش داده می‌شود. بلوک‌های «ثابت» از طرح تحویلی‌اند؛ فقط «ویترین محصولات» از دیتابیس خوانده می‌شود.</p><div class="tablewrap"><table class="inventory"><thead><tr><th>بلوک</th><th>نوع</th><th>ترتیب</th><th>نمایش</th></tr></thead><tbody>';
+        foreach ($rows as $r) $t .= '<tr><td class="idcell"><span class="record"><span class="record-initial" aria-hidden="true">' . e(mb_substr((string)$r['label'], 0, 1)) . '</span><span><b>' . e($r['label']) . '</b><small><bdi dir="ltr">' . e($r['block_key']) . '</bdi></small></span></span></td><td data-label="نوع">' . ($r['type'] === 'product_showcase' ? \Ario\AdminUi::badge('پویا (دیتابیس)', 'ok') : \Ario\AdminUi::badge('ثابت از طرح', 'mute')) . '</td><td data-label="ترتیب"><input type="number" name="pos[' . $r['id'] . ']" aria-label="ترتیب ' . e($r['label']) . '" value="' . (int)$r['position'] . '" style="width:6rem"></td><td data-label="نمایش"><label class="chk"><input type="checkbox" name="enabled[' . $r['id'] . ']" value="1"' . ($r['enabled'] ? ' checked' : '') . '> نمایش داده شود</label></td></tr>';
+        $t .= '</tbody></table></div></section>';
+        $main = $t . $this->wsGroup('سئوی صفحهٔ اصلی', '<label>عنوان سئوی خانه<input name="seo_title" value="' . e((string)$page['seo_title']) . '"></label><label>توضیح متای خانه<textarea name="seo_description" rows="2">' . e((string)$page['seo_description']) . '</textarea></label>', 'fields');
+        $h = $this->wsForm($main, 'ذخیرهٔ ترتیب', '<p class="meta">ترتیب و نمایش بلوک‌ها پس از ذخیره روی صفحهٔ اصلی اعمال می‌شود. بلوک ویترین را از «ترتیب ویترین خانه» تنظیم کنید.</p><a class="btn" href="/admin/showcase">ترتیب ویترین ←</a>', 'ذخیره', '/admin/blocks');
         $this->page('بلوک‌های صفحه خانه', $h);
     }
 

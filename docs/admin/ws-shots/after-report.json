@@ -20,14 +20,14 @@
   "file": "after-inquiries-1440.png"
  },
  {
-  "path": "inquiries/41",
+  "path": "inquiries/46",
   "w": 1440,
   "status": 200,
   "over": 0,
-  "h1": "استعلام #41",
+  "h1": "استعلام #46",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-inquiries_41-1440.png"
+  "file": "after-inquiries_46-1440.png"
  },
  {
   "path": "forms",
@@ -80,14 +80,14 @@
   "file": "after-products_270-1440.png"
  },
  {
-  "path": "products/20",
+  "path": "products/48",
   "w": 1440,
   "status": 200,
   "over": 0,
   "h1": "ویرایش محصول",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-products_20-1440.png"
+  "file": "after-products_48-1440.png"
  },
  {
   "path": "categories",
@@ -250,14 +250,14 @@
   "file": "after-media-1440.png"
  },
  {
-  "path": "media/1245",
+  "path": "media/1256",
   "w": 1440,
   "status": 200,
   "over": 0,
-  "h1": "رسانه #1245",
+  "h1": "رسانه #1256",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-media_1245-1440.png"
+  "file": "after-media_1256-1440.png"
  },
  {
   "path": "design",
@@ -480,14 +480,14 @@
   "file": "after-inquiries-768.png"
  },
  {
-  "path": "inquiries/41",
+  "path": "inquiries/46",
   "w": 768,
   "status": 200,
   "over": 0,
-  "h1": "استعلام #41",
+  "h1": "استعلام #46",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-inquiries_41-768.png"
+  "file": "after-inquiries_46-768.png"
  },
  {
   "path": "forms",
@@ -540,14 +540,14 @@
   "file": "after-products_270-768.png"
  },
  {
-  "path": "products/20",
+  "path": "products/48",
   "w": 768,
   "status": 200,
   "over": 0,
   "h1": "ویرایش محصول",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-products_20-768.png"
+  "file": "after-products_48-768.png"
  },
  {
   "path": "categories",
@@ -710,14 +710,14 @@
   "file": "after-media-768.png"
  },
  {
-  "path": "media/1245",
+  "path": "media/1256",
   "w": 768,
   "status": 200,
   "over": 0,
-  "h1": "رسانه #1245",
+  "h1": "رسانه #1256",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-media_1245-768.png"
+  "file": "after-media_1256-768.png"
  },
  {
   "path": "design",
@@ -940,14 +940,14 @@
   "file": "after-inquiries-390.png"
  },
  {
-  "path": "inquiries/41",
+  "path": "inquiries/46",
   "w": 390,
   "status": 200,
   "over": 0,
-  "h1": "استعلام #41",
+  "h1": "استعلام #46",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-inquiries_41-390.png"
+  "file": "after-inquiries_46-390.png"
  },
  {
   "path": "forms",
@@ -1000,14 +1000,14 @@
   "file": "after-products_270-390.png"
  },
  {
-  "path": "products/20",
+  "path": "products/48",
   "w": 390,
   "status": 200,
   "over": 0,
   "h1": "ویرایش محصول",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-products_20-390.png"
+  "file": "after-products_48-390.png"
  },
  {
   "path": "categories",
@@ -1170,14 +1170,14 @@
   "file": "after-media-390.png"
  },
  {
-  "path": "media/1245",
+  "path": "media/1256",
   "w": 390,
   "status": 200,
   "over": 0,
-  "h1": "رسانه #1245",
+  "h1": "رسانه #1256",
   "rawMarkup": false,
   "errs": [],
-  "file": "after-media_1245-390.png"
+  "file": "after-media_1256-390.png"
  },
  {
   "path": "design",

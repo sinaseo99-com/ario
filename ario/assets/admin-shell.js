@@ -27,7 +27,7 @@ var LAB={global:'سراسری — روی همهٔ صفحه‌های سایت ا�
 function say(sc,txt,link){if(!note)return;note.className='scope-note scope-'+sc;note.textContent='';var b=document.createElement('b');b.textContent='دامنهٔ اثر: '+(LAB[sc]||'');note.appendChild(b);note.appendChild(document.createElement('br'));note.appendChild(document.createTextNode(txt+' '));if(link){var a=document.createElement('a');a.href=SB+link.href;a.textContent=link.text;note.appendChild(a)}}
 function mark(btn){document.querySelectorAll('.outline button[aria-current]').forEach(function(x){x.removeAttribute('aria-current')});if(btn)btn.setAttribute('aria-current','true')}
 function focusIn(kind,id){var el=null;
- if(kind==='section'){var inp=document.querySelector('input[name$="[id]"][value="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');el=inp&&inp.closest('fieldset')}
+ if(kind==='section'){var inp=document.querySelector('input[name$="[id]"][value="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');el=inp&&inp.closest('.sec,fieldset');var dt=el&&el.querySelector('details.mi');if(dt)dt.open=true}
  else if(kind==='banner'||kind==='header'){el=document.querySelector('.design-ed form fieldset, .design-ed form .box, .design-ed form')}
  if(!el)return false;document.querySelectorAll('.picked').forEach(function(x){x.classList.remove('picked')});el.classList.add('picked');el.scrollIntoView({block:'center',behavior:'smooth'});
  var f=el.querySelector('input:not([type=hidden]),textarea,select');if(f)f.focus({preventScroll:true});return true}

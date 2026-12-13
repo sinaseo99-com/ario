@@ -121,3 +121,9 @@
     f.addEventListener('input', on); f.addEventListener('change', on); f.addEventListener('submit', () => { n.hidden = true; });
   });
 })();
+
+/* ویرایشگر سایت: باز/بستن همهٔ بخش‌ها، و باز شدن بخش دارای فیلد نامعتبر */
+(function(){
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-sec-all]');if(!b)return;var d=[].slice.call(document.querySelectorAll('#sections details.mi'));var any=d.some(function(x){return !x.open});d.forEach(function(x){x.open=any});});
+  document.addEventListener('invalid',function(e){var d=e.target.closest&&e.target.closest('details');if(d&&!d.open)d.open=true;},true);
+})();

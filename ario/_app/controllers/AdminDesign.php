@@ -57,24 +57,46 @@ final class AdminDesign extends AdminController
     private function pageUrl(int $id): string { $p = DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$id]); return $p ? Text::urlFromPath((string)$p) : '/'; }
     private function articleUrl(int $id): string { $p = DB::val("SELECT path_raw FROM {p}permalinks WHERE target_type = 'article' AND target_id = ? AND is_canonical = 1 LIMIT 1", [$id]); return $p ? Text::urlFromPath((string)$p) : '/blog/'; }
 
+    private function rowState(string $scope, string $t): array
+    {
+        $b = Design::row($scope, $t, 'banner', 'live'); $sec = Design::row($scope, $t, 'sections', 'live');
+        $dr = Design::row($scope, $t, 'banner', 'draft') || Design::row($scope, $t, 'sections', 'draft');
+        return [(int)($b['data']['enabled'] ?? 0), count($sec['data']['items'] ?? []), (bool)$dr];
+    }
+    private function idRow(string $title, string $href, string $sub): string
+    {
+        return '<a class="record" href="' . e($href) . '"><span class="record-initial" aria-hidden="true">' . e(mb_substr(trim($title) !== '' ? trim($title) : '؟', 0, 1)) . '</span><span><b>' . e($title) . '</b><small>' . e($sub) . '</small></span></a>';
+    }
     private function index(): void
     {
-        $h = '<p class="meta">هر تغییر ابتدا «پیش‌نویس طراحی» است و فقط در پیش‌نمایش پنل دیده می‌شود؛ با «انتشار» به سایت می‌رود و نسخهٔ قبلی برای بازگردانی می‌ماند.</p>';
-        if (Auth::can('design.global')) $h .= AdminUi::scope('global', 'لوگو، دکمهٔ هدر، نوار تماس و بنر سراسری روی همهٔ صفحه‌ها اثر می‌گذارند.') . '<div class="box"><a class="btn" href="/admin/design/global">ویرایش سراسری سایت (لوگو، هدر، بنر سراسری)</a></div>';
+        $h = '<p class="meta lead">هر تغییر ابتدا «پیش‌نویس طراحی» است و فقط در پیش‌نمایش پنل دیده می‌شود؛ با «انتشار» به سایت می‌رود و نسخهٔ قبلی برای بازگردانی می‌ماند.</p>';
+        if (Auth::can('design.global')) {
+            AdminUi::$actions = '<a class="btn primary" href="/admin/design/global">ویرایش سراسری سایت</a>';
+            $h .= '<section class="panel desk-list"><div class="list-heading"><h2>سراسری سایت</h2></div>' . AdminUi::scope('global', 'لوگو، دکمهٔ هدر، نوار تماس و بنر سراسری روی همهٔ صفحه‌ها اثر می‌گذارند.')
+                . '<div class="tablewrap"><table class="inventory"><thead><tr><th>مورد</th><th>اثر</th><th>وضعیت</th></tr></thead><tbody><tr><td class="idcell">' . $this->idRow('هویت و هدر، بنر سراسری', '/admin/design/global', 'لوگو، دکمهٔ هدر، نوار بالایی') . '</td><td data-label="اثر">' . e(Design::impact('global', '')) . '</td><td data-label="وضعیت">'
+                . (Design::row('global', '', 'site', 'draft') || Design::row('global', '', 'banner', 'draft') ? AdminUi::badge('پیش‌نویس دارد', 'warn') : AdminUi::badge('منتشرشده', 'ok')) . '</td></tr></tbody></table></div></section>';
+        }
         if (Auth::can('design.template')) {
-            $h .= '<h2>قالب‌ها</h2>' . AdminUi::scope('template', 'تغییر یک قالب روی همهٔ صفحه‌های آن نوع اثر می‌گذارد (مثلاً همهٔ تک‌محصول‌ها).') . '<table><thead><tr><th>قالب</th><th>اثر</th><th>بنر</th><th>بخش‌ها</th></tr></thead><tbody>';
+            $h .= '<section class="panel desk-list"><div class="list-heading"><h2>قالب‌ها</h2><span class="count">' . Text::faDigits((string)count(Design::TEMPLATES)) . ' قالب</span></div>' . AdminUi::scope('template', 'تغییر یک قالب روی همهٔ صفحه‌های آن نوع اثر می‌گذارد (مثلاً همهٔ تک‌محصول‌ها).')
+                . '<div class="tablewrap"><table class="inventory"><thead><tr><th>قالب</th><th>اثر</th><th>بنر</th><th>بخش‌ها</th><th>پیش‌نویس</th></tr></thead><tbody>';
             foreach (Design::TEMPLATES as $k => $lbl) {
-                $live = Design::row('template', $k, 'banner', 'live'); $sec = Design::row('template', $k, 'sections', 'live');
-                $h .= '<tr><td><a href="/admin/design/tpl/' . e($k) . '">' . e($lbl) . '</a></td><td>' . e(Design::impact('template', $k)) . '</td><td>' . (($live['data']['enabled'] ?? 0) ? '<span class="badge ok">فعال</span>' : '—') . '</td><td>' . Text::faDigits((string)count($sec['data']['items'] ?? [])) . '</td></tr>';
+                [$en, $n, $dr] = $this->rowState('template', $k);
+                $h .= '<tr><td class="idcell">' . $this->idRow($lbl, '/admin/design/tpl/' . $k, 'قالب مشترک') . '</td><td data-label="اثر">' . e(Design::impact('template', $k)) . '</td><td data-label="بنر">' . ($en ? AdminUi::badge('فعال', 'ok') : AdminUi::badge('بدون بنر', 'mute')) . '</td><td data-label="بخش‌ها">' . Text::faDigits((string)$n) . '</td><td data-label="پیش‌نویس">' . ($dr ? AdminUi::badge('دارد', 'warn') : '—') . '</td></tr>';
             }
-            $h .= '</tbody></table>';
+            $h .= '</tbody></table></div></section>';
         }
-        $h .= '<h2>برگه‌ها (اثر فقط روی همان برگه)</h2>' . AdminUi::scope('record', 'بنر یا بخش اضافه‌شده به یک برگه، فقط همان برگه را تغییر می‌دهد.') . '<table><thead><tr><th>برگه</th><th>بنر</th><th>بخش‌ها</th></tr></thead><tbody>';
-        foreach (DB::all("SELECT id, title FROM {p}pages WHERE template = 'page' AND status IN ('published','draft') ORDER BY id") as $p) {
-            $t = 'page:' . $p['id']; $b = Design::row('record', $t, 'banner', 'live'); $s = Design::row('record', $t, 'sections', 'live');
-            $h .= '<tr><td><a href="/admin/design/rec/' . e($t) . '">' . e($p['title']) . '</a></td><td>' . (($b['data']['enabled'] ?? 0) ? '<span class="badge ok">فعال</span>' : '—') . '</td><td>' . Text::faDigits((string)count($s['data']['items'] ?? [])) . '</td></tr>';
+        $pages = DB::all("SELECT id, title FROM {p}pages WHERE template = 'page' AND status IN ('published','draft') ORDER BY id");
+        $h .= '<section class="panel desk-list"><div class="list-heading"><h2>برگه‌ها (اثر فقط روی همان برگه)</h2><span class="count">' . Text::faDigits((string)count($pages)) . ' برگه</span></div>' . AdminUi::scope('record', 'بنر یا بخش اضافه‌شده به یک برگه، فقط همان برگه را تغییر می‌دهد.');
+        if (!$pages) $h .= '<div class="empty">برگه‌ای برای ویرایش طراحی وجود ندارد.</div>';
+        else {
+            $h .= '<div class="tablewrap"><table class="inventory"><thead><tr><th>برگه</th><th>بنر</th><th>بخش‌ها</th><th>پیش‌نویس</th></tr></thead><tbody>';
+            foreach ($pages as $p) {
+                $t = 'page:' . $p['id']; [$en, $n, $dr] = $this->rowState('record', $t);
+                $h .= '<tr><td class="idcell">' . $this->idRow((string)$p['title'], '/admin/design/rec/' . $t, 'فقط همین برگه') . '</td><td data-label="بنر">' . ($en ? AdminUi::badge('فعال', 'ok') : AdminUi::badge('بدون بنر', 'mute')) . '</td><td data-label="بخش‌ها">' . Text::faDigits((string)$n) . '</td><td data-label="پیش‌نویس">' . ($dr ? AdminUi::badge('دارد', 'warn') : '—') . '</td></tr>';
+            }
+            $h .= '</tbody></table></div>';
         }
-        $this->page('ویرایشگر سایت', $h . '</tbody></table>');
+        $this->page('ویرایشگر سایت', $h . '</section>');
     }
 
     private function bannerFromPost(): array
@@ -131,32 +153,42 @@ final class AdminDesign extends AdminController
         $live = Design::row($scope, $target, $kind, 'live'); $draft = Design::row($scope, $target, $kind, 'draft');
         $data = ($draft['data'] ?? $live['data'] ?? []);
         $h = AdminUi::scope($scope === 'global' ? 'global' : ($scope === 'template' ? 'template' : 'record'), Design::impact($scope, $target) . '. ' . $label . '.');
-        $h .= '<nav class="tabs" aria-label="بخش‌های ویرایشگر">'; foreach ($tabs as $k => $lb) $h .= '<a href="' . $base . '?tab=' . $k . '"' . ($k === $tab ? ' aria-current="page"' : '') . '>' . e($lb) . '</a>'; $h .= '</nav><div class="split design-ed" data-base="' . e($base) . '" data-tab="' . e($tab) . '" data-can-global="' . (Auth::can('design.global') ? 1 : 0) . '" data-can-template="' . (Auth::can('design.template') ? 1 : 0) . '"><form method="post" data-guard>' . $this->tok() . '<input type="hidden" name="v" value="' . (int)($live['version'] ?? 0) . '"><div class="box">';
-        $h .= $draft ? '<p class="flash">پیش‌نویس ذخیره‌نشده در سایت وجود دارد (آخرین ذخیره: <span dir="ltr">' . e($draft['updated_at']) . '</span> UTC).</p>' : '<p class="meta">نسخهٔ منتشرشدهٔ فعلی نمایش داده می‌شود؛ هنوز پیش‌نویسی ندارید.</p>';
+        $h .= '<div class="split design-ed ws-design" data-base="' . e($base) . '" data-tab="' . e($tab) . '" data-can-global="' . (Auth::can('design.global') ? 1 : 0) . '" data-can-template="' . (Auth::can('design.template') ? 1 : 0) . '"><form method="post" class="design-main" data-guard>' . $this->tok() . '<input type="hidden" name="v" value="' . (int)($live['version'] ?? 0) . '">';
+        $h .= '<div class="panel flush"><nav class="workspace-tabs" aria-label="بخش‌های ویرایشگر">';
+        foreach ($tabs as $k => $lb) $h .= '<a href="' . $base . '?tab=' . $k . '"' . ($k === $tab ? ' aria-current="page" class="active"' : '') . '>' . e($lb) . '</a>';
+        $h .= '</nav><div class="tabpane"><div class="state-line">' . ($draft ? AdminUi::badge('پیش‌نویس ذخیره‌نشده در سایت', 'warn') . '<span class="meta">آخرین ذخیره: <bdi dir="ltr">' . e($draft['updated_at']) . '</bdi> UTC</span>' : AdminUi::badge('نسخهٔ منتشرشده نمایش داده می‌شود', 'ok') . '<span class="meta">هنوز پیش‌نویسی ندارید.</span>') . '</div>';
         if ($kind === 'site') $h .= $this->siteForm($data); elseif ($kind === 'banner') $h .= $this->bannerForm($data); else $h .= $this->sectionsForm($data);
-        $h .= '<label>یادداشت نسخه (اختیاری)<input name="note" maxlength="200"></label><div class="tbar"><button class="btn ghost" name="act" value="save">ذخیرهٔ پیش‌نویس</button><button class="btn" name="act" value="publish">انتشار در سایت</button>' . ($draft ? '<button class="btn ghost" name="act" value="discard" onclick="return confirm(\'پیش‌نویس حذف شود؟\')">رها کردن پیش‌نویس</button>' : '') . '</div></div>';
+        $h .= '<label>یادداشت نسخه (اختیاری)<input name="note" maxlength="200"></label></div>'
+            . '<div class="savebar"><button class="btn primary" name="act" value="publish">انتشار در سایت</button><button class="btn" name="act" value="save">ذخیرهٔ پیش‌نویس</button>' . ($draft ? '<button class="btn ghost" name="act" value="discard" onclick="return confirm(\'پیش‌نویس حذف شود؟\')">رها کردن پیش‌نویس</button>' : '') . '<span class="dirty-note" data-dirty hidden>تغییر ذخیره‌نشده دارید.</span></div></div>';
         $vs = Design::versions($scope, $target, $kind);
-        if ($vs) { $h .= '<div class="box"><h2>نسخه‌های منتشرشده</h2><table><thead><tr><th>نسخه</th><th>زمان (UTC)</th><th>یادداشت</th><th></th></tr></thead><tbody>'; foreach ($vs as $r) $h .= '<tr><td>' . Text::faDigits((string)$r['version']) . '</td><td dir="ltr">' . e($r['created_at']) . '</td><td>' . e($r['note']) . '</td><td><button class="btn ghost" name="act" value="restore:' . (int)$r['version'] . '" onclick="return confirm(\'این نسخه بازگردانده و منتشر شود؟\')">بازگردانی</button></td></tr>'; $h .= '</tbody></table></div>'; }
+        $h .= '<section class="panel desk-list"><div class="list-heading"><h2>نسخه‌های منتشرشده</h2><span class="count">' . Text::faDigits((string)count($vs)) . ' نسخه</span></div>';
+        if (!$vs) $h .= '<div class="empty">هنوز نسخه‌ای منتشر نشده است؛ پس از اولین انتشار اینجا فهرست می‌شود و می‌توانید به نسخهٔ قبلی برگردید.</div>';
+        else {
+            $h .= '<div class="tablewrap"><table class="inventory"><thead><tr><th>نسخه</th><th>زمان (UTC)</th><th>یادداشت</th><th>اقدام</th></tr></thead><tbody>';
+            foreach ($vs as $r) $h .= '<tr><td data-label="نسخه"><b>' . Text::faDigits((string)$r['version']) . '</b></td><td data-label="زمان"><bdi dir="ltr">' . e($r['created_at']) . '</bdi></td><td data-label="یادداشت">' . ($r['note'] !== '' ? e($r['note']) : '—') . '</td><td data-label="اقدام"><button class="btn ghost" name="act" value="restore:' . (int)$r['version'] . '" onclick="return confirm(\'این نسخه بازگردانده و منتشر شود؟\')">بازگردانی</button></td></tr>';
+            $h .= '</tbody></table></div>';
+        }
         $pv = $this->previewUrl($scope, $target);
-        $h .= '</form><aside class="box preview"><div class="tbar" role="group" aria-label="اندازهٔ پیش‌نمایش"><button type="button" class="btn ghost" data-device="390">موبایل</button><button type="button" class="btn ghost" data-device="768">تبلت</button><button type="button" class="btn ghost" data-device="100%">دسکتاپ</button></div>' . $this->outline($scope, $target, $data, $tab) . '<div id="pick-notice" class="scope-note" role="status" aria-live="polite">روی هدر، بنر، بخش، کارت یا فوتر در پیش‌نمایش کلیک کنید تا کنترل مربوط و دامنهٔ اثر آن اینجا نشان داده شود.</div>'
-            . '<p class="meta">پیش‌نمایش با همان نمایشگر سایت ساخته می‌شود و پیش‌نویس را نشان می‌دهد (پس از «ذخیرهٔ پیش‌نویس» تازه کنید).</p><iframe title="پیش‌نمایش سایت" data-preview src="' . e($pv) . '" loading="lazy" style="width:100%;height:560px;border:1px solid #d9e0ea;border-radius:12px;background:#fff"></iframe><p><a target="_blank" rel="noopener" href="' . e($pv) . '">باز کردن پیش‌نمایش در تب جدید ↗</a></p></aside></div>';
+        $h .= '</section></form><aside class="panel preview side-card" aria-label="پیش‌نمایش"><h2>پیش‌نمایش زنده</h2><div class="seg" role="group" aria-label="اندازهٔ پیش‌نمایش"><button type="button" class="btn ghost" data-device="390">موبایل</button><button type="button" class="btn ghost" data-device="768">تبلت</button><button type="button" class="btn ghost" data-device="100%">دسکتاپ</button></div>' . $this->outline($scope, $target, $data, $tab) . '<div id="pick-notice" class="scope-note" role="status" aria-live="polite">روی هدر، بنر، بخش، کارت یا فوتر در پیش‌نمایش کلیک کنید تا کنترل مربوط و دامنهٔ اثر آن اینجا نشان داده شود.</div>'
+            . '<p class="meta">پیش‌نمایش با همان نمایشگر سایت ساخته می‌شود و پیش‌نویس را نشان می‌دهد (پس از «ذخیرهٔ پیش‌نویس» تازه کنید).</p><iframe title="پیش‌نمایش سایت" data-preview class="preview-frame" src="' . e($pv) . '" loading="lazy"></iframe><p><a target="_blank" rel="noopener" href="' . e($pv) . '">باز کردن پیش‌نمایش در تب جدید ↗</a></p></aside></div>';
         $this->page('ویرایشگر سایت — ' . $label, $h);
     }
 
     private function siteForm(array $d): string
     {
         $d += Design::SITE_DEFAULTS; $ac = new AdminContent();
-        return $ac->mediaField('s_logo_media', (int)$d['logo_media'] ?: null, 'لوگوی مشترک (هدر همهٔ صفحه‌ها)') . '<label>عرض لوگو (پیکسل، ۴۰ تا ۳۲۰؛ خالی = پیش‌فرض)<input name="s_logo_w" type="number" min="40" max="320" value="' . ((int)$d['logo_w'] ?: '') . '"></label>'
-            . '<label>متن دکمهٔ هدر<input name="s_cta_label" maxlength="40" value="' . e((string)$d['cta_label']) . '"></label><label><input type="checkbox" name="s_show_utility" value="1"' . ((int)$d['show_utility'] ? ' checked' : '') . '> نمایش نوار بالایی (تماس و پیوندها)</label>'
+        return '<fieldset class="group"><legend>لوگو</legend>' . $ac->mediaField('s_logo_media', (int)$d['logo_media'] ?: null, 'لوگوی مشترک (هدر همهٔ صفحه‌ها)') . '<label>عرض لوگو (پیکسل، ۴۰ تا ۳۲۰؛ خالی = پیش‌فرض)<input name="s_logo_w" type="number" min="40" max="320" value="' . ((int)$d['logo_w'] ?: '') . '"></label></fieldset>'
+            . '<fieldset class="group"><legend>هدر</legend><label>متن دکمهٔ هدر<input name="s_cta_label" maxlength="40" value="' . e((string)$d['cta_label']) . '"></label><label class="chk"><input type="checkbox" name="s_show_utility" value="1"' . ((int)$d['show_utility'] ? ' checked' : '') . '> نمایش نوار بالایی (تماس و پیوندها)</label></fieldset>'
             . '<p class="meta">شمارهٔ تماس، نشانی و شبکه‌های اجتماعی از «تنظیمات سایت» تغییر می‌کنند و همان‌جا هم در هدر/فوتر/فرم‌ها اعمال می‌شوند.</p>';
     }
     private function bannerForm(array $d): string
     {
         $d += Design::BANNER_DEFAULTS; $ac = new AdminContent();
         $sel = fn(string $n, array $o, string $cur) => '<select name="' . $n . '">' . implode('', array_map(fn($k, $v) => '<option value="' . $k . '"' . ($cur === (string)$k ? ' selected' : '') . '>' . e($v) . '</option>', array_keys($o), $o)) . '</select>';
-        return '<label><input type="checkbox" name="b_enabled" value="1"' . ((int)$d['enabled'] ? ' checked' : '') . '> بنر فعال باشد</label><div class="grid2"><label>جای نمایش' . $sel('b_pos', ['top' => 'زیر هدر', 'before_footer' => 'بالای فوتر'], (string)$d['pos']) . '</label><label>پوسته' . $sel('b_theme', ['blue' => 'آبی', 'cream' => 'کرم', 'dark' => 'سرمه‌ای'], (string)$d['theme']) . '</label></div>'
-            . '<label>عنوان<input name="b_title" maxlength="160" value="' . e((string)$d['title']) . '"></label><label>متن کوتاه<textarea name="b_text" rows="2" maxlength="400">' . e((string)$d['text']) . '</textarea></label><div class="grid2"><label>متن دکمه<input name="b_cta_label" value="' . e((string)$d['cta_label']) . '"></label><label>پیوند دکمه<input name="b_cta_url" dir="ltr" value="' . e((string)$d['cta_url']) . '"></label></div>'
-            . $ac->mediaField('b_media', (int)$d['media'] ?: null, 'تصویر (اختیاری)') . '<label><input type="checkbox" name="b_hide_mobile" value="1"' . ((int)$d['hide_mobile'] ? ' checked' : '') . '> در موبایل پنهان</label> <label><input type="checkbox" name="b_hide_desktop" value="1"' . ((int)$d['hide_desktop'] ? ' checked' : '') . '> در دسکتاپ پنهان</label>';
+        return '<fieldset class="group"><legend>نمایش بنر</legend><label class="chk"><input type="checkbox" name="b_enabled" value="1"' . ((int)$d['enabled'] ? ' checked' : '') . '> بنر فعال باشد</label><div class="fields"><label>جای نمایش' . $sel('b_pos', ['top' => 'زیر هدر', 'before_footer' => 'بالای فوتر'], (string)$d['pos']) . '</label><label>پوسته' . $sel('b_theme', ['blue' => 'آبی', 'cream' => 'کرم', 'dark' => 'سرمه‌ای'], (string)$d['theme']) . '</label></div>'
+            . '<label class="chk"><input type="checkbox" name="b_hide_mobile" value="1"' . ((int)$d['hide_mobile'] ? ' checked' : '') . '> در موبایل پنهان</label><label class="chk"><input type="checkbox" name="b_hide_desktop" value="1"' . ((int)$d['hide_desktop'] ? ' checked' : '') . '> در دسکتاپ پنهان</label></fieldset>'
+            . '<fieldset class="group"><legend>محتوا</legend><label>عنوان<input name="b_title" maxlength="160" value="' . e((string)$d['title']) . '"></label><label>متن کوتاه<textarea name="b_text" rows="2" maxlength="400">' . e((string)$d['text']) . '</textarea></label><div class="fields"><label>متن دکمه<input name="b_cta_label" value="' . e((string)$d['cta_label']) . '"></label><label>پیوند دکمه<input name="b_cta_url" dir="ltr" value="' . e((string)$d['cta_url']) . '"></label></div></fieldset>'
+            . '<fieldset class="group"><legend>تصویر</legend>' . $ac->mediaField('b_media', (int)$d['media'] ?: null, 'تصویر (اختیاری)') . '</fieldset>';
     }
     /** فهرست ساختار صفحه؛ هر مورد با دامنهٔ اثرش. کلیک روی آن همان انتخابِ پیش‌نمایش را انجام می‌دهد. */
     private function outline(string $scope, string $target, array $data, string $tab): string
@@ -184,13 +216,15 @@ final class AdminDesign extends AdminController
 
     private function sectionsForm(array $d): string
     {
-        $items = array_values((array)($d['items'] ?? [])); $ac = new AdminContent(); $h = '<div id="sections">';
+        $items = array_values((array)($d['items'] ?? [])); $ac = new AdminContent(); $focus = (string)Http::get('focus', '');
+        $h = '<div class="sec-head"><b>بخش‌های صفحه (' . Text::faDigits((string)count($items)) . ')</b>' . (count($items) > 1 ? '<button type="button" class="btn ghost" data-sec-all>باز / بستن همه</button>' : '') . '</div><div id="sections" class="sec-list">';
         $opts = fn(string $n, array $o, string $cur) => '<select name="' . $n . '">' . implode('', array_map(fn($k, $v) => '<option value="' . $k . '"' . ($cur === (string)$k ? ' selected' : '') . '>' . e($v) . '</option>', array_keys($o), $o)) . '</select>';
-        if (!$items) $h .= '<p class="meta">هنوز بخشی اضافه نشده است. نوع بخش را انتخاب و «افزودن» را بزنید.</p>';
+        if (!$items) $h .= '<div class="empty">هنوز بخشی اضافه نشده است. نوع بخش را انتخاب و «افزودن بخش» را بزنید.</div>';
         foreach ($items as $i => $s) {
-            $s = Design::sanitizeSection($s); $n = "s[$i]";
-            $h .= '<fieldset class="box"><legend>' . Text::faDigits((string)($i + 1)) . '. ' . e(Design::SECTION_TYPES[$s['type']]) . ($s['hidden'] ? ' (پنهان)' : '') . '</legend><input type="hidden" name="' . $n . '[id]" value="' . e($s['id']) . '"><input type="hidden" name="' . $n . '[type]" value="' . e($s['type']) . '">'
-                . '<div class="tbar"><button class="btn ghost" name="act" value="up:' . $i . '" aria-label="انتقال به بالا">↑</button><button class="btn ghost" name="act" value="down:' . $i . '" aria-label="انتقال به پایین">↓</button><button class="btn ghost" name="act" value="dup:' . $i . '">تکثیر</button><button class="btn ghost" name="act" value="hide:' . $i . '">' . ($s['hidden'] ? 'نمایش' : 'پنهان') . '</button><button class="btn ghost danger-text" name="act" value="del:' . $i . '" onclick="return confirm(\'این بخش حذف شود؟\')">حذف</button></div>'
+            $s = Design::sanitizeSection($s); $n = "s[$i]"; $open = count($items) <= 3 || $focus === $s['id'] || $i === 0;
+            $h .= '<div class="sec"><details class="mi"' . ($open ? ' open' : '') . '><summary><span class="num">' . Text::faDigits((string)($i + 1)) . '</span><span class="stitle"><b>' . e($s['title'] !== '' ? $s['title'] : 'بدون عنوان') . '</b><small>' . e(Design::SECTION_TYPES[$s['type']]) . '</small></span>' . ($s['hidden'] ? AdminUi::badge('پنهان', 'mute') : AdminUi::badge('نمایان', 'ok')) . '</summary>'
+                . '<input type="hidden" name="' . $n . '[id]" value="' . e($s['id']) . '"><input type="hidden" name="' . $n . '[type]" value="' . e($s['type']) . '">'
+                . '<div class="sec-body"><div class="tbar" role="group" aria-label="عملیات بخش ' . Text::faDigits((string)($i + 1)) . '"><button class="btn ghost" name="act" value="up:' . $i . '" aria-label="انتقال به بالا">↑</button><button class="btn ghost" name="act" value="down:' . $i . '" aria-label="انتقال به پایین">↓</button><button class="btn ghost" name="act" value="dup:' . $i . '">تکثیر</button><button class="btn ghost" name="act" value="hide:' . $i . '">' . ($s['hidden'] ? 'نمایش' : 'پنهان') . '</button><button class="btn ghost danger-text" name="act" value="del:' . $i . '" onclick="return confirm(\'این بخش حذف شود؟\')">حذف</button></div>'
                 . '<label>عنوان<input name="' . $n . '[title]" value="' . e($s['title']) . '"></label>';
             if (in_array($s['type'], ['hero', 'cta', 'image', 'text'], true)) $h .= '<label>متن<textarea name="' . $n . '[text]" rows="2">' . e($s['text']) . '</textarea></label>';
             if ($s['type'] === 'text') $h .= '<label>متن غنی (HTML امن)<textarea name="' . $n . '[html]" rows="5" dir="auto">' . e($s['html']) . '</textarea></label>';
@@ -199,10 +233,10 @@ final class AdminDesign extends AdminController
             if ($s['type'] === 'products') $h .= '<div class="grid2"><label>منبع' . $opts($n . '[source]', ['manual' => 'انتخاب دستی (شناسه‌ها)', 'brand' => 'محصولات یک برند', 'showcase' => 'ویترین صفحهٔ اصلی'], $s['source']) . '</label><label>نامک برند<input name="' . $n . '[brand_slug]" dir="ltr" value="' . e($s['brand_slug']) . '"></label><label>شناسهٔ محصولات (با کاما، به ترتیب دلخواه)<input name="' . $n . '[manual_ids]" dir="ltr" value="' . e($s['manual_ids']) . '"></label><label>تعداد<input type="number" min="1" max="12" name="' . $n . '[limit]" value="' . (int)$s['limit'] . '"></label></div><p class="meta">محصولات از دادهٔ زنده خوانده می‌شوند؛ تغییر برند، عنوان یا تصویر محصول خودکار اینجا هم می‌آید.</p>';
             if ($s['type'] === 'articles') { $tp = ['' => '— انتخاب موضوع —'] + array_map(fn($t) => $t['name'], \Ario\Journal::topics()); $h .= '<div class="grid2"><label>منبع' . $opts($n . '[source]', ['latest' => 'تازه‌ترین مقالات', 'topic' => 'مقالات یک موضوع', 'manual' => 'انتخاب دستی (شناسه‌ها)'], $s['source']) . '</label><label>موضوع' . $opts($n . '[topic]', $tp, $s['topic']) . '</label><label>شناسهٔ مقاله‌ها<input name="' . $n . '[manual_ids]" dir="ltr" value="' . e($s['manual_ids']) . '"></label><label>تعداد<input type="number" min="1" max="12" name="' . $n . '[limit]" value="' . (int)$s['limit'] . '"></label></div>'; }
             if ($s['type'] === 'faq') { $faq = $s['faq'] ?: []; $faq[] = ['q' => '', 'a' => '']; foreach ($faq as $j => $f) $h .= '<div class="grid2"><label>پرسش ' . Text::faDigits((string)($j + 1)) . '<input name="' . $n . '[faq][' . $j . '][q]" value="' . e($f['q']) . '"></label><label>پاسخ<input name="' . $n . '[faq][' . $j . '][a]" value="' . e($f['a']) . '"></label></div>'; $h .= '<p class="meta">پرسش‌ها هنگام انتشار برای کاربر دیده می‌شوند و فقط همین‌ها در اسکیمای FAQPage می‌آیند.</p>'; }
-            $h .= '<details><summary>ظاهر و نمایش واکنش‌گرا</summary><div class="grid2"><label>پوسته' . $opts($n . '[theme]', ['cream' => 'کرم', 'white' => 'سفید', 'blue' => 'آبی', 'dark' => 'سرمه‌ای'], $s['theme']) . '</label><label>تراز' . $opts($n . '[align]', ['right' => 'راست', 'center' => 'وسط', 'left' => 'چپ'], $s['align']) . '</label><label>عرض' . $opts($n . '[width]', ['narrow' => 'باریک', 'normal' => 'معمولی', 'wide' => 'تمام‌عرض'], $s['width']) . '</label><label>فاصلهٔ داخلی' . $opts($n . '[pad]', ['sm' => 'کم', 'md' => 'متوسط', 'lg' => 'زیاد'], $s['pad']) . '</label><label>گوشه‌ها' . $opts($n . '[radius]', ['none' => 'تیز', 'md' => 'متوسط', 'lg' => 'گرد'], $s['radius']) . '</label></div><label><input type="checkbox" name="' . $n . '[hide_mobile]" value="1"' . ($s['hide_mobile'] ? ' checked' : '') . '> پنهان در موبایل</label> <label><input type="checkbox" name="' . $n . '[hide_desktop]" value="1"' . ($s['hide_desktop'] ? ' checked' : '') . '> پنهان در دسکتاپ</label>' . ($s['hidden'] ? '<input type="hidden" name="' . $n . '[hidden]" value="1">' : '') . '</details></fieldset>';
+            $h .= '<details class="sub"><summary>ظاهر و نمایش واکنش‌گرا</summary><div class="grid2"><label>پوسته' . $opts($n . '[theme]', ['cream' => 'کرم', 'white' => 'سفید', 'blue' => 'آبی', 'dark' => 'سرمه‌ای'], $s['theme']) . '</label><label>تراز' . $opts($n . '[align]', ['right' => 'راست', 'center' => 'وسط', 'left' => 'چپ'], $s['align']) . '</label><label>عرض' . $opts($n . '[width]', ['narrow' => 'باریک', 'normal' => 'معمولی', 'wide' => 'تمام‌عرض'], $s['width']) . '</label><label>فاصلهٔ داخلی' . $opts($n . '[pad]', ['sm' => 'کم', 'md' => 'متوسط', 'lg' => 'زیاد'], $s['pad']) . '</label><label>گوشه‌ها' . $opts($n . '[radius]', ['none' => 'تیز', 'md' => 'متوسط', 'lg' => 'گرد'], $s['radius']) . '</label></div><label><input type="checkbox" name="' . $n . '[hide_mobile]" value="1"' . ($s['hide_mobile'] ? ' checked' : '') . '> پنهان در موبایل</label> <label><input type="checkbox" name="' . $n . '[hide_desktop]" value="1"' . ($s['hide_desktop'] ? ' checked' : '') . '> پنهان در دسکتاپ</label>' . ($s['hidden'] ? '<input type="hidden" name="' . $n . '[hidden]" value="1">' : '') . '</details></div></details></div>';
         }
-        $h .= '</div><div class="tbar"><select name="new_type" aria-label="نوع بخش تازه">';
+        $h .= '</div><div class="addfield"><select name="new_type" aria-label="نوع بخش تازه">';
         foreach (Design::SECTION_TYPES as $k => $v) $h .= '<option value="' . $k . '">' . e($v) . '</option>';
-        return $h . '</select><button class="btn ghost" name="act" value="add">+ افزودن بخش</button></div>';
+        return $h . '</select><button class="btn" name="act" value="add">+ افزودن بخش</button></div>';
     }
 }

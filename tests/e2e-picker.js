@@ -7,7 +7,7 @@ let bad = 0; const T = (ok, m) => { console.log((ok ? '  OK  ' : '  FAIL ') + m)
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } }); const a = await ctx.newPage(); const st = 'pk' + Date.now().toString(36);
   await a.goto(BASE + '/admin/login'); await a.fill('[name=username]', 'admin'); await a.fill('[name=password]', process.env.ADMIN_PASS || 'Adm1n-Secret-77'); await Promise.all([a.waitForURL('**/admin/**'), a.click('button.primary')]);
   // برگهٔ آزمون با دو بخش
-  await a.goto(BASE + '/admin/pages/new'); await a.fill('[name=title]', 'برگه انتخاب ' + st); await a.fill('[name=slug]', st); await Promise.all([a.waitForURL(/admin\/pages\/\d+/), a.click('form.box button.btn')]);
+  await a.goto(BASE + '/admin/pages/new'); await a.fill('[name=title]', 'برگه انتخاب ' + st); await a.fill('[name=slug]', st); await Promise.all([a.waitForURL(/admin\/pages\/\d+/), a.click('form.editor .savebar button.primary')]);
   const pid = a.url().match(/pages\/(\d+)/)[1];
   await a.selectOption('[name=status]', 'published'); await Promise.all([a.waitForLoadState('networkidle'), a.click('#page-form button.primary')]);
   const ed = BASE + '/admin/design/rec/page:' + pid;

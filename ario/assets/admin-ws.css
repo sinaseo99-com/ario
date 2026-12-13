@@ -153,3 +153,26 @@ progress{width:100%;max-width:520px;height:10px;accent-color:var(--brand)}
 .backup-note{display:block;margin-bottom:8px;padding:8px 12px;border-radius:8px;font-size:13px}.backup-note.ok{background:#e4f7ea;color:#14633a}.backup-note.warn{background:#fff1dd;color:#8a4b05}
 .stickysave>button:not(.ghost):not(.danger){background:var(--brand);color:#fff;border:1px solid var(--brand)}
 .stickysave>button:not(.ghost):not(.danger):hover{background:#194584}
+/* ویرایشگر سایت (/admin/design) */
+.ws-design{display:grid;gap:16px;align-items:start}
+@media(min-width:1100px){.ws-design{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.ws-design .design-main{display:grid;gap:16px;min-width:0}
+.workspace-tabs a{font-size:13px;white-space:nowrap;min-height:36px;display:inline-flex;align-items:center;padding:6px 14px;border-radius:8px;color:#435570;text-decoration:none}
+.workspace-tabs a:hover{background:#eef4fc}.workspace-tabs a.active,.workspace-tabs a[aria-current]{background:#e3edfc;color:#1c5196;font-weight:750}
+.state-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+fieldset.group{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;margin:0;box-shadow:none;background:#fff}
+fieldset.group>legend{font-weight:750;font-size:14px;padding:0 8px;color:var(--navy)}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sec-list{display:grid;gap:8px}
+.sec .mi>summary .num{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:#eef4fc;color:#1c5196;font-weight:750;font-size:13px}
+.sec .stitle{display:grid;min-width:0;flex:1}.sec .stitle b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sec .stitle small{color:#50657d}
+.sec-body{padding:16px;border-top:1px solid var(--line);display:grid;gap:12px}
+.sec details.sub{border:1px dashed var(--line);border-radius:10px;padding:8px 12px}.sec details.sub>summary{cursor:pointer;font-weight:600}
+.sec.picked .mi,.picked{outline:2px solid #1c5196;outline-offset:2px}
+.addfield{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.ws-design aside.preview{position:static}
+@media(min-width:1100px){.ws-design aside.preview{position:sticky;top:76px}}
+.preview-frame{width:100%;height:560px;border:1px solid #d9e0ea;border-radius:12px;background:#fff;max-width:100%}
+.lead{margin:0 0 12px}
+.ws-design .tabpane .tbar{margin:0}
