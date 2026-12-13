@@ -20,3 +20,7 @@ tests/shots*/
 ario/wp-content/uploads/*
 !ario/wp-content/uploads/.htaccess
 !ario/wp-content/uploads/index.html
+
+# خروجی خام آزمون (در بستهٔ شواهد تحویل می‌شود، نه در Git)
+docs/admin/test-output/shots/
+docs/admin/test-output/legacy/
