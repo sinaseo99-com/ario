@@ -1,0 +1,10 @@
+  OK  product #270: پیش‌نمایش پنل JSON-LD داد (3 گراف) و HTML عمومی 3 گراف
+  OK  product: JSON-LD پنل و HTML عمومی از نظر معنایی یکسان است
+  OK  Product.additionalProperty: PropertyValue با نام و مقدار (8)
+  OK  Product: نام و نشانی
+  OK  article #286: پیش‌نمایش پنل JSON-LD داد (1 گراف) و HTML عمومی 1 گراف
+  OK  article: JSON-LD پنل و HTML عمومی از نظر معنایی یکسان است
+  OK  BlogPosting: تاریخ انتشار و ویرایش ISO
+  OK  BlogPosting: نویسنده با نام (مدیر سایت)
+  OK  ناشناس به پیش‌نمایش JSON-LD دسترسی ندارد (200)
+ALL OK
