@@ -1,0 +1,6 @@
+PASS پیش از نصب، خانه به /install/ هدایت می‌شود → http://127.0.0.1:8083/install/
+PASS آزمون rewrite و مسیر فارسی: ✓ کار می‌کند
+PASS پیش‌نیازهای اجباری برآورده‌اند []
+PASS آزمون اتصال: اتصال، ساخت جدول و ذخیره متن فارسی با موفقیت آزمایش شد. (10.11.14-MariaDB-0ubuntu0.24.04.1)
+PASS نصب انجام شد:  نصب آریو 0.5.0-sina نصب انجام شد ✓پیکربندی در _storage/config.php نوشته شدجدول‌ها ساخته شد: 001_init, 002_catalog_content, 003_landings_admin, 004_forms_library, 005_menus, 006_migration, 007_atlas_design, 008_journal, 009_admin, 010_admin_workspaceکاربر مدیر ساخته شدصفحه خانه و بلوک‌ها ساخته شدصفح
+PASS نصب‌کننده پس از نصب قفل است (HTTP 403)

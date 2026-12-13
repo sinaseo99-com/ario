@@ -1,4 +1,4 @@
 ZIP: dist/ario-cms-0.5.0-sina.zip
-حجم (بایت): 4672305
-332c91fddcc4268b7a96447a7d5525d75c055a137344bd58ec9d4ab6251923f1  dist/ario-cms-0.5.0-sina.zip
-7054fba
+حجم (بایت): 4675279
+33cce09c84a86fdc268d3c8a05c86b574449169ca961b0be473db4161356413b  dist/ario-cms-0.5.0-sina.zip
+20627eb

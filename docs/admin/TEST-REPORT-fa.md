@@ -17,7 +17,7 @@
 | جاروی مسیرها `shots-workspace` | ۱۳۸ بررسی، ۰ مشکل | بند ۱ |
 
 ## ۳) مسیرهای پذیرش قبلی روی محیط ایزوله (ZIP تازه + دیتابیس خالی، پورت ۸۳)
-`e2e-flow` ۴۵ PASS · `e2e-extra` ۳۱ · `e2e-plp` ۷۵ · `e2e-admin2` ۱۹ · `e2e-scroll` ۲۹ · `e2e-infinite` ۱۱ · `e2e-schema` ۹ · `e2e-reviews` ۸ · `e2e-picker` ۱۰ · `e2e-forms` ۱۸ · `e2e-journal` ۱۴۲ · `e2e-admin3` ۷۰ · `e2e-sina` ۶۶ (نصب زیر /sina/ + بستهٔ مهاجرت) — همه ۰ FAIL.
+`e2e-flow` ۴۵ PASS · `e2e-extra` ۳۱ · `e2e-plp` ۷۵ · `e2e-admin2` ۱۹ · `e2e-scroll` ۳۲ · `e2e-infinite` ۱۱ · `e2e-schema` ۹ · `e2e-reviews` ۸ · `e2e-picker` ۱۰ · `e2e-forms` ۱۸ · `e2e-journal` ۱۴۲ · `e2e-admin3` ۷۰ · `e2e-workspace` ۶۷ · `e2e-workspace2` ۴۷ · `e2e-workspace3` ۶۹ · `e2e-sina` ۶۶ (نصب زیر /sina/ + بستهٔ مهاجرت) — همه ۰ FAIL.
 (خروجی‌ها در `test-output/isolated/`.) این اجرا روی ZIP نهایی و پس از همهٔ تغییرات انجام شد.
 
 ## ۴) نصب تمیز از روی ZIP (پورت ۸۲)

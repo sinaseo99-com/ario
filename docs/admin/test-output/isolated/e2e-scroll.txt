@@ -27,21 +27,7 @@ PASS لینک‌های صفحه‌بندی همچنان در دسترس‌اند
 PASS پس از خطای شبکه دکمهٔ تلاش مجدد دیده می‌شود
 PASS لینک مستقیم صفحهٔ بعد در حالت خطا
 PASS تلاش مجدد موفق شد
-node:internal/process/promises:394
-    triggerUncaughtException(err, true /* fromPromise */);
-    ^
-
-page.goBack: Timeout 30000ms exceeded.
-Call log:
-[2m  - waiting for navigation until "networkidle"[22m
-[2m    - navigated to "http://127.0.0.1:8083/product/?page=4"[22m
-
-    at /home/user/ario-cms/tests/e2e-scroll.js:65:61 {
-  log: [
-    '  - waiting for navigation until "networkidle"',
-    '    - navigated to "http://127.0.0.1:8083/product/?page=4"'
-  ],
-  name: 'TimeoutError'
-}
-
-Node.js v22.23.5
+PASS بازگشت از PDP: محدودهٔ بارگیری‌شده بازیابی شد (40 → 40)
+PASS مرتب‌سازی: از صفحهٔ اول شروع می‌شود («استیج میز دورکن کاوا»)
+PASS بدون خطای JS
+ALL OK

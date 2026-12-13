@@ -5,7 +5,7 @@ PASS پارامتر مخرب /product/?page=abc → 404 (بدون خطای سر�
 PASS جدول محصولات سالم ماند
 PASS XSS در filter_brand بازتاب نمی‌شود
 PASS نام با HTML ثبت شد (به‌عنوان متن)
-PASS فرم بدون JavaScript: ثبت و صفحه تأیید → /inquiry/thanks?ref=P25AVAZS
+PASS فرم بدون JavaScript: ثبت و صفحه تأیید → /inquiry/thanks?ref=6R5A2QTB
 PASS لید فرم بدون JS ثبت شد
 PASS فرم بدون JS: شماره نامعتبر پیام خطا می‌دهد
 PASS محدودیت درخواست فرم فعال شد (10 پاسخ ۴۲۹)
@@ -15,7 +15,7 @@ PASS Escape دیالوگ را می‌بندد
 PASS همه فیلدهای فرم label دارند
 PASS فایل PHP با پسوند jpg رد شد
 PASS GIF/PHP چندریختی رد شد
-PASS تصویر PNG معتبر پذیرفته شد، نام تصادفی: 2026/12/de3557cb7620967cfcf4.png
+PASS تصویر PNG معتبر پذیرفته شد، نام تصادفی: 2026/12/85f137c1e40bff93a9a6.png
 PASS تصویر آپلودی سرو می‌شود
 PASS اجرای PHP داخل uploads بسته است (HTTP 403)
 PASS تصویر جدید در صفحه محصول و og:image نمایش داده می‌شود
@@ -29,8 +29,8 @@ PASS /admin/inquiries بدون ورود → ریدایرکت به ورود
 PASS /admin/settings بدون ورود → ریدایرکت به ورود
 PASS /admin/import بدون ورود → ریدایرکت به ورود
 PASS POST بدون ورود به تنظیمات اجرا نمی‌شود
-  زمان خانه: 22ms · 84KB (gzip)
-  زمان محصول: 38ms · 210KB (gzip)
-  زمان فهرست: 23ms · 162KB (gzip)
+  زمان خانه: 24ms · 84KB (gzip)
+  زمان محصول: 32ms · 210KB (gzip)
+  زمان فهرست: 31ms · 162KB (gzip)
 
 همه PASS
