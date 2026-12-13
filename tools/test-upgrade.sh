@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # آزمون ارتقا روی کپی: نصب نسخهٔ قبلی ← داده و فایل ← پشتیبان ← Extract نسخهٔ جدید روی آن ← بررسی حفظ داده ← بازگشت از پشتیبان
 cd "$(dirname "$0")/.."; export NODE_PATH=$(npm root -g)
-OLD=${OLD:-dist/ario-cms-0.3.0-sina.zip}; NEW=${NEW:-dist/ario-cms-0.4.1-sina.zip}
+OLD=${OLD:-dist/ario-cms-0.4.1-sina.zip}; NEW=${NEW:-dist/ario-cms-0.5.0-sina.zip}
 DR=/var/www/ario-test2/sina; export BASE=http://127.0.0.1:8082/sina DB_NAME=ario_up; DB=ario_up; O=${OUT:-/tmp/upgrade}; mkdir -p $O; : > $O/report.txt
 ok() { if [ "$2" = "$3" ]; then echo "PASS $1 ($2)" | tee -a $O/report.txt; else echo "FAIL $1 (قبل=$2 بعد=$3)" | tee -a $O/report.txt; fi; }
 q() { mysql "$DB" -N -e "$1"; }
@@ -31,6 +31,9 @@ echo "نسخهٔ فایل‌ها پس از Extract: $(grep -oP "ARIO_VERSION = '
 ok "صفحهٔ اصلی بعد از ارتقا ۲۰۰" 200 $(curl -s -o /dev/null -w "%{http_code}" $BASE/)
 ok "ورود پنل ۲۰۰" 200 $(curl -s -o /dev/null -w "%{http_code}" $BASE/admin/login)
 ok "مایگریشن 009 ثبت شد" 1 $(q "select count(*) from ario_schema_migrations where version='009_admin'")
+ok "مایگریشن 010 (ترجیحات فهرست) ثبت شد" 1 $(q "select count(*) from ario_schema_migrations where version='010_admin_workspace'")
+ok "جدول admin_prefs ساخته شد" 1 $(q "select count(*) from information_schema.tables where table_schema='$DB' and table_name='ario_admin_prefs'")
+ok "دارایی‌های فضای کار پنل در سرور" 200 $(curl -s -o /dev/null -w "%{http_code}" $BASE/assets/admin-ws.css)
 ok "فایل پیکربندی (اتصال دیتابیس) دست‌نخورده" $H_CFG $(sha256sum $DR/_storage/config.php | cut -c1-16)
 ok "فایل بارگذاری‌شده در uploads حفظ شد" $H_UP $(sha256sum $DR/uploads/2026/12/pre-upgrade.png | cut -c1-16)
 ok "تعداد محصولات" $C_P $(q "select count(*) from ario_products")
@@ -52,5 +55,5 @@ ok "بازگشت: صفحهٔ اصلی ۲۰۰" 200 $(curl -s -o /dev/null -w "%{h
 ok "بازگشت: محصولات" $C_P $(q "select count(*) from ario_products")
 ok "بازگشت: مقالات" $C_A $(q "select count(*) from ario_articles")
 ok "بازگشت: درخواست‌ها" $C_L $(q "select count(*) from ario_leads")
-ok "بازگشت: بدون مایگریشن 009" 0 $(q "select count(*) from ario_schema_migrations where version='009_admin'")
+ok "بازگشت: بدون مایگریشن 010" 0 $(q "select count(*) from ario_schema_migrations where version='010_admin_workspace'")
 echo UPGRADEDONE

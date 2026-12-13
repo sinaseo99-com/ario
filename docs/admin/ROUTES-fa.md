@@ -1,0 +1,61 @@
+# جدول پوشش مسیرهای پنل — نسخهٔ 0.5.0-sina
+
+منبع: `tests/routes-registry.js` (همان فهرستی که آزمون و اسکرین‌شات‌ها استفاده می‌کنند) + نتیجهٔ اجرای `tests/shots-workspace.js` در سه عرض ۳۹۰/۷۶۸/۱۴۴۰.
+
+- «مؤلفهٔ مشترک»: صفحه با اجزای PHP/CSS مشترک جدید (AdminList، AdminUi، admin-ws.css/js) بازنویسی شد.
+- «سبک مشترک»: ساختار و رفتار قبلی حفظ شد؛ فقط ظاهر، فاصله‌ها، فوکوس و حالت کارتی موبایل از سبک مشترک آمد.
+- ستون‌های ۳۹۰/۷۶۸/۱۴۴۰: وضعیت HTTP، سرریز افقی صفحه (px)، و خطای JS/نشانهٔ خام؛ ✓ یعنی بدون مشکل.
+
+| مسیر | صفحه | الگو | مجوز | کنترلر | وضعیت پیاده‌سازی | کنترل‌ها | ۳۹۰ | ۷۶۸ | ۱۴۴۰ | تصویر قبل/بعد |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `/admin/` | پیشخوان | پیشخوان/جزئیات | `inquiries.view` | AdminController | سبک مشترک | کارت‌های شمار، آخرین درخواست‌ها | ✓ | ✓ | ✓ | [قبل](ws-shots/before-dashboard-1440.webp) · [بعد](ws-shots/after-dashboard-1440.webp) |
+| `/admin/inquiries` | صندوق درخواست‌ها | فهرست مشترک | `inquiries.view` | AdminController | مؤلفهٔ مشترک | جست‌وجو، فیلتر وضعیت/صنعت/نوع، مرتب‌سازی، صفحه‌بندی | ✓ | ✓ | ✓ | [قبل](ws-shots/before-inquiries-1440.webp) · [بعد](ws-shots/after-inquiries-1440.webp) |
+| `/admin/inquiries/39` | جزئیات درخواست | پیشخوان/جزئیات | `inquiries.view` | AdminController | مؤلفهٔ مشترک | وضعیت پیگیری، مسئول، یادداشت، تاریخچه | ✓ | ✓ | ✓ | [بعد](ws-shots/after-inquiries_39-1440.webp) |
+| `/admin/forms` | فرم‌ساز | ابزار/جادوگر | `forms.view` | AdminSystem | سبک مشترک | فیلد سفارشی: افزودن، فعال/غیرفعال، حذف | ✓ | ✓ | ✓ | [قبل](ws-shots/before-forms-1440.webp) · [بعد](ws-shots/after-forms-1440.webp) |
+| `/admin/feedback` | دیدگاه‌ها و پرسش‌های محصول | ابزار/جادوگر | `comments` | AdminReviews | سبک مشترک | تأیید/رد/پاسخ، اثر بر امتیاز | ✓ | ✓ | ✓ | [قبل](ws-shots/before-feedback-1440.webp) · [بعد](ws-shots/after-feedback-1440.webp) |
+| `/admin/products` | محصولات | فهرست مشترک | `products` | AdminLists | مؤلفهٔ مشترک | جست‌وجو، ۵ فیلتر، مرتب‌سازی، ستون‌ها/تراکم/اندازهٔ صفحه، اقدام گروهی | ✓ | ✓ | ✓ | [قبل](ws-shots/before-products-1440.webp) · [بعد](ws-shots/after-products-1440.webp) |
+| `/admin/products/new` | محصول تازه | فرم بخش‌بندی‌شده | `products` | AdminController | سبک مشترک | عنوان، دسته، برند، نامک | ✓ | ✓ | ✓ | [قبل](ws-shots/before-products_new-1440.webp) · [بعد](ws-shots/after-products_new-1440.webp) |
+| `/admin/products/270` | ویرایش محصول (چسب 704.5) | ویرایشگر برگه‌ای | `products` | AdminController | مؤلفهٔ مشترک | ۸ برگه، کارت جانبی وضعیت/تصویر | ✓ | ✓ | ✓ | [قبل](ws-shots/before-products_270-1440.webp) · [بعد](ws-shots/after-products_270-1440.webp) |
+| `/admin/products/48` | ویرایش محصول پرمشخصه | ویرایشگر برگه‌ای | `products` | AdminController | مؤلفهٔ مشترک | مشخصات، اسناد، پرسش‌ها، بلوک‌ها | — | — | — | [بعد](ws-shots/after-products_48-1440.webp) |
+| `/admin/categories` | دسته‌های محصول | فهرست مشترک | `products` | AdminLists | مؤلفهٔ مشترک | جست‌وجو، صنعت، مسیر عمومی | ✓ | ✓ | ✓ | [قبل](ws-shots/before-categories-1440.webp) · [بعد](ws-shots/after-categories-1440.webp) |
+| `/admin/brands` | برندها | فهرست مشترک | `brands` | AdminLists | مؤلفهٔ مشترک | لوگو، لاتین، گروه مادر، شمار محصول | ✓ | ✓ | ✓ | [قبل](ws-shots/before-brands-1440.webp) · [بعد](ws-shots/after-brands-1440.webp) |
+| `/admin/brands/2` | ویرایش برند | ویرایشگر برگه‌ای | `brands` | AdminController | مؤلفهٔ مشترک | نام، معرفی، لوگو | ✓ | ✓ | ✓ | [قبل](ws-shots/before-brands_2-1440.webp) · [بعد](ws-shots/after-brands_2-1440.webp) |
+| `/admin/catalog-docs` | کاتالوگ و اسناد | ابزار/جادوگر | `blocks` | AdminExtra | سبک مشترک | ترتیب و وضعیت | ✓ | ✓ | ✓ | [قبل](ws-shots/before-catalog_docs-1440.webp) · [بعد](ws-shots/after-catalog_docs-1440.webp) |
+| `/admin/catalog-docs/1` | ویرایش کاتالوگ | فرم بخش‌بندی‌شده | `blocks` | AdminExtra | سبک مشترک | عنوان، فایل، منبع | ✓ | ✓ | ✓ | [قبل](ws-shots/before-catalog_docs_1-1440.webp) · [بعد](ws-shots/after-catalog_docs_1-1440.webp) |
+| `/admin/pages` | برگه‌ها | فهرست مشترک | `pages.edit` | AdminPages | مؤلفهٔ مشترک | جست‌وجو، وضعیت، طراحی | ✓ | ✓ | ✓ | [قبل](ws-shots/before-pages-1440.webp) · [بعد](ws-shots/after-pages-1440.webp) |
+| `/admin/pages/new` | برگهٔ تازه | فرم بخش‌بندی‌شده | `pages.create` | AdminPages | سبک مشترک | عنوان، نامک | ✓ | ✓ | ✓ | [قبل](ws-shots/before-pages_new-1440.webp) · [بعد](ws-shots/after-pages_new-1440.webp) |
+| `/admin/pages/1` | ویرایش برگه | ویرایشگر برگه‌ای | `pages.edit` | AdminPages | سبک مشترک | محتوا، سئو، انتشار، نسخه‌ها | ✓ | ✓ | ✓ | [قبل](ws-shots/before-pages_1-1440.webp) · [بعد](ws-shots/after-pages_1-1440.webp) |
+| `/admin/articles` | مقالات | فهرست مشترک | `articles` | AdminLists | مؤلفهٔ مشترک | جست‌وجو، وضعیت/نویسنده، اقدام گروهی | ✓ | ✓ | ✓ | [قبل](ws-shots/before-articles-1440.webp) · [بعد](ws-shots/after-articles-1440.webp) |
+| `/admin/articles/new` | مقالهٔ تازه | ویرایشگر برگه‌ای | `articles` | AdminContent | سبک مشترک | ویرایشگر بصری، سئو، تصویر | ✓ | ✓ | ✓ | [قبل](ws-shots/before-articles_new-1440.webp) · [بعد](ws-shots/after-articles_new-1440.webp) |
+| `/admin/articles/2` | ویرایش مقاله | ویرایشگر برگه‌ای | `articles` | AdminContent | سبک مشترک | ویرایشگر بصری، سئو، روابط | ✓ | ✓ | ✓ | [قبل](ws-shots/before-articles_2-1440.webp) · [بعد](ws-shots/after-articles_2-1440.webp) |
+| `/admin/topics` | دسته‌های مقاله | فهرست آیتم بازشو | `articles` | AdminContent | مؤلفهٔ مشترک | نام، توضیح، ترتیب | ✓ | ✓ | ✓ | [قبل](ws-shots/before-topics-1440.webp) · [بعد](ws-shots/after-topics-1440.webp) |
+| `/admin/authors` | نویسندگان | فهرست مشترک | `authors` | AdminLists | مؤلفهٔ مشترک | تصویر، نوع، شمار مقاله، مشاهدهٔ صفحه | ✓ | ✓ | ✓ | [قبل](ws-shots/before-authors-1440.webp) · [بعد](ws-shots/after-authors-1440.webp) |
+| `/admin/authors/new` | نویسندهٔ تازه | فرم بخش‌بندی‌شده | `authors` | AdminContent | سبک مشترک | نام، نوع، بیو، تصویر | ✓ | ✓ | ✓ | [قبل](ws-shots/before-authors_new-1440.webp) · [بعد](ws-shots/after-authors_new-1440.webp) |
+| `/admin/authors/1` | ویرایش نویسنده | فرم بخش‌بندی‌شده | `authors` | AdminContent | سبک مشترک | نام، نامک، بیو، تصویر | ✓ | ✓ | ✓ | [قبل](ws-shots/before-authors_1-1440.webp) · [بعد](ws-shots/after-authors_1-1440.webp) |
+| `/admin/media` | کتابخانهٔ رسانه | ابزار/جادوگر | `media` | AdminContent | سبک مشترک | بارگذاری، جست‌وجو، جزئیات | ✓ | ✓ | ✓ | [قبل](ws-shots/before-media-1440.webp) · [بعد](ws-shots/after-media-1440.webp) |
+| `/admin/media/1233` | جزئیات رسانه | فرم بخش‌بندی‌شده | `media` | AdminContent | سبک مشترک | عنوان، توضیح، محل‌های استفاده | ✓ | ✓ | ✓ | [بعد](ws-shots/after-media_1233-1440.webp) |
+| `/admin/design` | ویرایشگر سایت | ویرایشگر/صفحهٔ ویژه | `design.page` | AdminDesign | سبک مشترک | فهرست قالب‌ها و برگه‌ها | ✓ | ✓ | ✓ | [قبل](ws-shots/before-design-1440.webp) · [بعد](ws-shots/after-design-1440.webp) |
+| `/admin/design/global` | طراحی سراسری | ویرایشگر/صفحهٔ ویژه | `design.global` | AdminDesign | سبک مشترک | لوگو، هدر، بنر، پیش‌نمایش | ✓ | ✓ | ✓ | [قبل](ws-shots/before-design_global-1440.webp) · [بعد](ws-shots/after-design_global-1440.webp) |
+| `/admin/design/rec/product:270` | طراحی یک محصول | ویرایشگر/صفحهٔ ویژه | `design.page` | AdminDesign | سبک مشترک | بنر و بخش‌های اختصاصی | ✓ | ✓ | ✓ | [قبل](ws-shots/before-design_rec_product_270-1440.webp) · [بعد](ws-shots/after-design_rec_product_270-1440.webp) |
+| `/admin/landings` | صفحه‌ساز (ورودی‌ها) | ابزار/جادوگر | `blocks` | AdminExtra | سبک مشترک | صفحه‌های ورود | ✓ | ✓ | ✓ | [قبل](ws-shots/before-landings-1440.webp) · [بعد](ws-shots/after-landings-1440.webp) |
+| `/admin/landings/50` | ویرایش صفحهٔ ورود | ویرایشگر برگه‌ای | `blocks` | AdminExtra | سبک مشترک | بخش‌ها | ✓ | ✓ | ✓ | [قبل](ws-shots/before-landings_50-1440.webp) · [بعد](ws-shots/after-landings_50-1440.webp) |
+| `/admin/menus` | منو و فوتر | فهرست آیتم بازشو | `blocks` | AdminExtra | مؤلفهٔ مشترک | بخش/گروه/نوع/ترتیب، جابه‌جایی بالا/پایین | ✓ | ✓ | ✓ | [قبل](ws-shots/before-menus-1440.webp) · [بعد](ws-shots/after-menus-1440.webp) |
+| `/admin/menus?m=footer` | فوتر | فهرست آیتم بازشو | `blocks` | AdminExtra | مؤلفهٔ مشترک | ستون‌های فوتر | ✓ | ✓ | ✓ | [قبل](ws-shots/before-menus_m_footer-1440.webp) · [بعد](ws-shots/after-menus_m_footer-1440.webp) |
+| `/admin/blocks` | بلوک‌های خانه | ابزار/جادوگر | `blocks` | AdminController | سبک مشترک | ترتیب و نمایش | ✓ | ✓ | ✓ | [قبل](ws-shots/before-blocks-1440.webp) · [بعد](ws-shots/after-blocks-1440.webp) |
+| `/admin/redirects` | ریدایرکت‌ها | فهرست مشترک | `settings` | AdminExtra | مؤلفهٔ مشترک | جست‌وجو، کد، حذف گروهی | ✓ | ✓ | ✓ | [قبل](ws-shots/before-redirects-1440.webp) · [بعد](ws-shots/after-redirects-1440.webp) |
+| `/admin/users` | کاربران و نقش‌ها | فهرست آیتم بازشو | `users` | AdminSystem | مؤلفهٔ مشترک | نقش، فعال، گذرواژه، ماتریس | ✓ | ✓ | ✓ | [قبل](ws-shots/before-users-1440.webp) · [بعد](ws-shots/after-users-1440.webp) |
+| `/admin/settings` | تنظیمات سایت | فرم بخش‌بندی‌شده | `settings` | AdminController | سبک مشترک | نام، تماس، سئو | ✓ | ✓ | ✓ | [قبل](ws-shots/before-settings-1440.webp) · [بعد](ws-shots/after-settings-1440.webp) |
+| `/admin/history` | تاریخچهٔ تغییرات | فهرست مشترک | `settings` | AdminSystem | مؤلفهٔ مشترک | جست‌وجو، گروه رویداد | ✓ | ✓ | ✓ | [قبل](ws-shots/before-history-1440.webp) · [بعد](ws-shots/after-history-1440.webp) |
+| `/admin/backups` | بکاپ و به‌روزرسانی | ابزار/جادوگر | `settings` | AdminExtra | مؤلفهٔ مشترک | ساخت، بازیابی، دانلود، ارتقا | ✓ | ✓ | ✓ | [قبل](ws-shots/before-backups-1440.webp) · [بعد](ws-shots/after-backups-1440.webp) |
+| `/admin/import` | ورود داده | ابزار/جادوگر | `import` | AdminController | سبک مشترک | انتخاب فایل، dry-run، نتیجه | ✓ | ✓ | ✓ | [قبل](ws-shots/before-import-1440.webp) · [بعد](ws-shots/after-import-1440.webp) |
+| `/admin/migration` | مهاجرت داده | ابزار/جادوگر | `settings` | AdminMigration | سبک مشترک | مراحل، گزارش | ✓ | ✓ | ✓ | [قبل](ws-shots/before-migration-1440.webp) · [بعد](ws-shots/after-migration-1440.webp) |
+| `/admin/review` | موارد برای بازبینی | ابزار/جادوگر | `products` | AdminController | سبک مشترک | بازبینی تصویر/منبع | ✓ | ✓ | ✓ | [قبل](ws-shots/before-review-1440.webp) · [بعد](ws-shots/after-review-1440.webp) |
+| `/admin/media-import` | انتقال رسانه | ابزار/جادوگر | `settings` | AdminExtra | سبک مشترک | دانلود مرحله‌ای | ✓ | ✓ | ✓ | [قبل](ws-shots/before-media_import-1440.webp) · [بعد](ws-shots/after-media_import-1440.webp) |
+| `/admin/enrichment` | غنی‌سازی محصول | ابزار/جادوگر | `settings` | AdminExtra | سبک مشترک | ورود اسناد | ✓ | ✓ | ✓ | [قبل](ws-shots/before-enrichment-1440.webp) · [بعد](ws-shots/after-enrichment-1440.webp) |
+| `/admin/showcase` | ویترین خانه | ابزار/جادوگر | `blocks` | AdminExtra | سبک مشترک | ترتیب ویترین | ✓ | ✓ | ✓ | [قبل](ws-shots/before-showcase-1440.webp) · [بعد](ws-shots/after-showcase-1440.webp) |
+| `/admin/search?q=چسب` | جست‌وجوی پنل | پیشخوان/جزئیات | `inquiries.view` | AdminContent | سبک مشترک | نتایج گروه‌بندی‌شده | ✓ | ✓ | ✓ | [قبل](ws-shots/before-search_q-1440.webp) · [بعد](ws-shots/after-search_q-1440.webp) |
+
+جمع: 46 مسیر × ۳ عرض = 138 بررسی؛ مورد مشکل‌دار: 0.
+
+پیش از تغییر (نسخهٔ 0.4.1 روی همان داده): 138 بررسی، مشکل‌دار: 13 (سرریز افقی صفحهٔ منوها/ریدایرکت‌ها، و نمایش رشتهٔ خام «<a href…» در بنر دامنهٔ اثر محصول/مقاله).
+

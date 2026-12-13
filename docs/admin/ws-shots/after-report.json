@@ -1,0 +1,1382 @@
+[
+ {
+  "path": "",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "پیشخوان آریو",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-dashboard-1440.png"
+ },
+ {
+  "path": "inquiries",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "صندوق درخواست‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-inquiries-1440.png"
+ },
+ {
+  "path": "inquiries/39",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "استعلام #39",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-inquiries_39-1440.png"
+ },
+ {
+  "path": "forms",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "فرم‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-forms-1440.png"
+ },
+ {
+  "path": "feedback",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "دیدگاه و پرسش‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-feedback-1440.png"
+ },
+ {
+  "path": "products",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "محصولات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products-1440.png"
+ },
+ {
+  "path": "products/new",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "محصول تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_new-1440.png"
+ },
+ {
+  "path": "products/270",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_270-1440.png"
+ },
+ {
+  "path": "products/71",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_71-1440.png"
+ },
+ {
+  "path": "categories",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "دسته‌های محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-categories-1440.png"
+ },
+ {
+  "path": "brands",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "برندها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-brands-1440.png"
+ },
+ {
+  "path": "brands/2",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش برند: فلدر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-brands_2-1440.png"
+ },
+ {
+  "path": "catalog-docs",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "کتابخانه کاتالوگ",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-catalog_docs-1440.png"
+ },
+ {
+  "path": "catalog-docs/1",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش کاتالوگ",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-catalog_docs_1-1440.png"
+ },
+ {
+  "path": "pages",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "برگه‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages-1440.png"
+ },
+ {
+  "path": "pages/new",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "برگهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages_new-1440.png"
+ },
+ {
+  "path": "pages/1",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش صفحه: ماشین‌آلات صنعت چوب و فلز | گروه صنعتی آریو",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages_1-1440.png"
+ },
+ {
+  "path": "articles",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "مقالات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles-1440.png"
+ },
+ {
+  "path": "articles/new",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "مقالهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles_new-1440.png"
+ },
+ {
+  "path": "articles/2",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش مقاله",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles_2-1440.png"
+ },
+ {
+  "path": "topics",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "دسته‌های مقاله",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-topics-1440.png"
+ },
+ {
+  "path": "authors",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "نویسندگان",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors-1440.png"
+ },
+ {
+  "path": "authors/new",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "نویسندهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors_new-1440.png"
+ },
+ {
+  "path": "authors/1",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش نویسنده",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors_1-1440.png"
+ },
+ {
+  "path": "media",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "کتابخانهٔ رسانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media-1440.png"
+ },
+ {
+  "path": "media/1233",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "رسانه #1233",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media_1233-1440.png"
+ },
+ {
+  "path": "design",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design-1440.png"
+ },
+ {
+  "path": "design/global",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت — سراسری سایت",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design_global-1440.png"
+ },
+ {
+  "path": "design/rec/product:270",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت — این محصول: چسب kleiberit UPVC 704.5",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design_rec_product_270-1440.png"
+ },
+ {
+  "path": "landings",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "صفحه‌های ورود",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-landings-1440.png"
+ },
+ {
+  "path": "landings/50",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش: صنعت چوب",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-landings_50-1440.png"
+ },
+ {
+  "path": "menus",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "منو و فوتر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-menus-1440.png"
+ },
+ {
+  "path": "menus?m=footer",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "منو و فوتر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-menus_m_footer-1440.png"
+ },
+ {
+  "path": "blocks",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "بلوک‌های صفحه خانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-blocks-1440.png"
+ },
+ {
+  "path": "redirects",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ریدایرکت‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-redirects-1440.png"
+ },
+ {
+  "path": "users",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "کاربران و نقش‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-users-1440.png"
+ },
+ {
+  "path": "settings",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "تنظیمات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-settings-1440.png"
+ },
+ {
+  "path": "history",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "تاریخچهٔ تغییرات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-history-1440.png"
+ },
+ {
+  "path": "backups",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "بکاپ و به‌روزرسانی",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-backups-1440.png"
+ },
+ {
+  "path": "import",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ورود داده (import)",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-import-1440.png"
+ },
+ {
+  "path": "migration",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "مهاجرت داده از وردپرس",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-migration-1440.png"
+ },
+ {
+  "path": "review",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "موارد برای بازبینی",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-review-1440.png"
+ },
+ {
+  "path": "media-import",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "انتقال رسانه از سایت قدیم",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media_import-1440.png"
+ },
+ {
+  "path": "enrichment",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "صف غنی‌سازی از سازنده",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-enrichment-1440.png"
+ },
+ {
+  "path": "showcase",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "ترتیب ویترین خانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-showcase-1440.png"
+ },
+ {
+  "path": "search?q=چسب",
+  "w": 1440,
+  "status": 200,
+  "over": 0,
+  "h1": "جست‌وجو در پنل",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-search_q_-1440.png"
+ },
+ {
+  "path": "",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "پیشخوان آریو",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-dashboard-768.png"
+ },
+ {
+  "path": "inquiries",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "صندوق درخواست‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-inquiries-768.png"
+ },
+ {
+  "path": "inquiries/39",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "استعلام #39",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-inquiries_39-768.png"
+ },
+ {
+  "path": "forms",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "فرم‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-forms-768.png"
+ },
+ {
+  "path": "feedback",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "دیدگاه و پرسش‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-feedback-768.png"
+ },
+ {
+  "path": "products",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "محصولات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products-768.png"
+ },
+ {
+  "path": "products/new",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "محصول تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_new-768.png"
+ },
+ {
+  "path": "products/270",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_270-768.png"
+ },
+ {
+  "path": "products/71",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_71-768.png"
+ },
+ {
+  "path": "categories",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "دسته‌های محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-categories-768.png"
+ },
+ {
+  "path": "brands",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "برندها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-brands-768.png"
+ },
+ {
+  "path": "brands/2",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش برند: فلدر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-brands_2-768.png"
+ },
+ {
+  "path": "catalog-docs",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "کتابخانه کاتالوگ",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-catalog_docs-768.png"
+ },
+ {
+  "path": "catalog-docs/1",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش کاتالوگ",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-catalog_docs_1-768.png"
+ },
+ {
+  "path": "pages",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "برگه‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages-768.png"
+ },
+ {
+  "path": "pages/new",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "برگهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages_new-768.png"
+ },
+ {
+  "path": "pages/1",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش صفحه: ماشین‌آلات صنعت چوب و فلز | گروه صنعتی آریو",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages_1-768.png"
+ },
+ {
+  "path": "articles",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "مقالات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles-768.png"
+ },
+ {
+  "path": "articles/new",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "مقالهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles_new-768.png"
+ },
+ {
+  "path": "articles/2",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش مقاله",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles_2-768.png"
+ },
+ {
+  "path": "topics",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "دسته‌های مقاله",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-topics-768.png"
+ },
+ {
+  "path": "authors",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "نویسندگان",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors-768.png"
+ },
+ {
+  "path": "authors/new",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "نویسندهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors_new-768.png"
+ },
+ {
+  "path": "authors/1",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش نویسنده",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors_1-768.png"
+ },
+ {
+  "path": "media",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "کتابخانهٔ رسانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media-768.png"
+ },
+ {
+  "path": "media/1233",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "رسانه #1233",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media_1233-768.png"
+ },
+ {
+  "path": "design",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design-768.png"
+ },
+ {
+  "path": "design/global",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت — سراسری سایت",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design_global-768.png"
+ },
+ {
+  "path": "design/rec/product:270",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت — این محصول: چسب kleiberit UPVC 704.5",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design_rec_product_270-768.png"
+ },
+ {
+  "path": "landings",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "صفحه‌های ورود",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-landings-768.png"
+ },
+ {
+  "path": "landings/50",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش: صنعت چوب",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-landings_50-768.png"
+ },
+ {
+  "path": "menus",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "منو و فوتر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-menus-768.png"
+ },
+ {
+  "path": "menus?m=footer",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "منو و فوتر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-menus_m_footer-768.png"
+ },
+ {
+  "path": "blocks",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "بلوک‌های صفحه خانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-blocks-768.png"
+ },
+ {
+  "path": "redirects",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ریدایرکت‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-redirects-768.png"
+ },
+ {
+  "path": "users",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "کاربران و نقش‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-users-768.png"
+ },
+ {
+  "path": "settings",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "تنظیمات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-settings-768.png"
+ },
+ {
+  "path": "history",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "تاریخچهٔ تغییرات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-history-768.png"
+ },
+ {
+  "path": "backups",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "بکاپ و به‌روزرسانی",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-backups-768.png"
+ },
+ {
+  "path": "import",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ورود داده (import)",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-import-768.png"
+ },
+ {
+  "path": "migration",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "مهاجرت داده از وردپرس",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-migration-768.png"
+ },
+ {
+  "path": "review",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "موارد برای بازبینی",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-review-768.png"
+ },
+ {
+  "path": "media-import",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "انتقال رسانه از سایت قدیم",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media_import-768.png"
+ },
+ {
+  "path": "enrichment",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "صف غنی‌سازی از سازنده",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-enrichment-768.png"
+ },
+ {
+  "path": "showcase",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "ترتیب ویترین خانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-showcase-768.png"
+ },
+ {
+  "path": "search?q=چسب",
+  "w": 768,
+  "status": 200,
+  "over": 0,
+  "h1": "جست‌وجو در پنل",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-search_q_-768.png"
+ },
+ {
+  "path": "",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "پیشخوان آریو",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-dashboard-390.png"
+ },
+ {
+  "path": "inquiries",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "صندوق درخواست‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-inquiries-390.png"
+ },
+ {
+  "path": "inquiries/39",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "استعلام #39",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-inquiries_39-390.png"
+ },
+ {
+  "path": "forms",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "فرم‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-forms-390.png"
+ },
+ {
+  "path": "feedback",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "دیدگاه و پرسش‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-feedback-390.png"
+ },
+ {
+  "path": "products",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "محصولات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products-390.png"
+ },
+ {
+  "path": "products/new",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "محصول تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_new-390.png"
+ },
+ {
+  "path": "products/270",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_270-390.png"
+ },
+ {
+  "path": "products/71",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-products_71-390.png"
+ },
+ {
+  "path": "categories",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "دسته‌های محصول",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-categories-390.png"
+ },
+ {
+  "path": "brands",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "برندها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-brands-390.png"
+ },
+ {
+  "path": "brands/2",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش برند: فلدر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-brands_2-390.png"
+ },
+ {
+  "path": "catalog-docs",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "کتابخانه کاتالوگ",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-catalog_docs-390.png"
+ },
+ {
+  "path": "catalog-docs/1",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش کاتالوگ",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-catalog_docs_1-390.png"
+ },
+ {
+  "path": "pages",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "برگه‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages-390.png"
+ },
+ {
+  "path": "pages/new",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "برگهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages_new-390.png"
+ },
+ {
+  "path": "pages/1",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش صفحه: ماشین‌آلات صنعت چوب و فلز | گروه صنعتی آریو",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-pages_1-390.png"
+ },
+ {
+  "path": "articles",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "مقالات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles-390.png"
+ },
+ {
+  "path": "articles/new",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "مقالهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles_new-390.png"
+ },
+ {
+  "path": "articles/2",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش مقاله",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-articles_2-390.png"
+ },
+ {
+  "path": "topics",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "دسته‌های مقاله",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-topics-390.png"
+ },
+ {
+  "path": "authors",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "نویسندگان",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors-390.png"
+ },
+ {
+  "path": "authors/new",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "نویسندهٔ تازه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors_new-390.png"
+ },
+ {
+  "path": "authors/1",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش نویسنده",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-authors_1-390.png"
+ },
+ {
+  "path": "media",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "کتابخانهٔ رسانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media-390.png"
+ },
+ {
+  "path": "media/1233",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "رسانه #1233",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media_1233-390.png"
+ },
+ {
+  "path": "design",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design-390.png"
+ },
+ {
+  "path": "design/global",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت — سراسری سایت",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design_global-390.png"
+ },
+ {
+  "path": "design/rec/product:270",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایشگر سایت — این محصول: چسب kleiberit UPVC 704.5",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-design_rec_product_270-390.png"
+ },
+ {
+  "path": "landings",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "صفحه‌های ورود",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-landings-390.png"
+ },
+ {
+  "path": "landings/50",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ویرایش: صنعت چوب",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-landings_50-390.png"
+ },
+ {
+  "path": "menus",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "منو و فوتر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-menus-390.png"
+ },
+ {
+  "path": "menus?m=footer",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "منو و فوتر",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-menus_m_footer-390.png"
+ },
+ {
+  "path": "blocks",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "بلوک‌های صفحه خانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-blocks-390.png"
+ },
+ {
+  "path": "redirects",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ریدایرکت‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-redirects-390.png"
+ },
+ {
+  "path": "users",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "کاربران و نقش‌ها",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-users-390.png"
+ },
+ {
+  "path": "settings",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "تنظیمات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-settings-390.png"
+ },
+ {
+  "path": "history",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "تاریخچهٔ تغییرات",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-history-390.png"
+ },
+ {
+  "path": "backups",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "بکاپ و به‌روزرسانی",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-backups-390.png"
+ },
+ {
+  "path": "import",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ورود داده (import)",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-import-390.png"
+ },
+ {
+  "path": "migration",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "مهاجرت داده از وردپرس",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-migration-390.png"
+ },
+ {
+  "path": "review",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "موارد برای بازبینی",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-review-390.png"
+ },
+ {
+  "path": "media-import",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "انتقال رسانه از سایت قدیم",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-media_import-390.png"
+ },
+ {
+  "path": "enrichment",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "صف غنی‌سازی از سازنده",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-enrichment-390.png"
+ },
+ {
+  "path": "showcase",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "ترتیب ویترین خانه",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-showcase-390.png"
+ },
+ {
+  "path": "search?q=چسب",
+  "w": 390,
+  "status": 200,
+  "over": 0,
+  "h1": "جست‌وجو در پنل",
+  "rawMarkup": false,
+  "errs": [],
+  "file": "after-search_q_-390.png"
+ }
+]

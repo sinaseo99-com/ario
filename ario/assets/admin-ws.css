@@ -123,3 +123,11 @@ label{font-weight:600;font-size:13px}label input:not([type=checkbox]):not([type=
 .adm input[type=file]{font:inherit;font-size:12px;max-width:100%}
 .adm input[type=file]::file-selector-button{margin-inline-end:12px;min-height:36px;padding:4px 14px;border:1px solid #cdd8e4;border-radius:8px;background:#fff;font:inherit;font-size:12px;font-weight:650;cursor:pointer;color:var(--navy)}
 .adm input[type=file]::file-selector-button:hover{background:#f2f6fb}
+
+/* دکمه‌های بدون کلاس (قدیمی) هم‌شکل دکمه‌های استاندارد */
+button:not([class]),input[type=submit]:not([class]),input[type=button]:not([class]){min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px;font:inherit;font-size:13px;font-weight:650;padding:6px 16px;cursor:pointer;background:#fff;color:var(--navy);border:1px solid #cdd8e4}
+button:not([class]):hover{background:#f2f6fb}
+input[type=file]{max-width:100%}
+progress{width:100%;max-width:520px;height:10px;accent-color:var(--brand)}
+.kv{grid-template-columns:150px minmax(0,1fr)}.kv dd,.kv dt{min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){.kv{grid-template-columns:minmax(0,1fr)}.kv dt{font-size:12px;margin-top:6px}}

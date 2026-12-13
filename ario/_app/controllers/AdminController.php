@@ -480,23 +480,26 @@ class AdminController
             if (!$r) $this->page('پیدا نشد', '<p>اجرا وجود ندارد.</p>', 404);
             $rows = DB::all("SELECT * FROM {p}import_rows WHERE run_id = ? AND action IN ('error','skipped_locked') ORDER BY id LIMIT 200", [$r['id']]);
             $cnt = DB::all('SELECT action, COUNT(*) c FROM {p}import_rows WHERE run_id = ? GROUP BY action', [$r['id']]);
-            $h = '<div class="box"><p>حالت: <b>' . ($r['mode'] === 'dry' ? 'آزمایشی (dry-run) — چیزی نوشته نمی‌شود' : 'واقعی') . '</b> · فایل: <bdi dir="ltr">' . e($r['file_name']) . '</bdi> · وضعیت: <b id="run-state">' . e($r['state']) . '</b></p>'
+            $h = '<div class="box"><p>حالت: <b>' . ($r['mode'] === 'dry' ? 'آزمایشی (dry-run) — چیزی نوشته نمی‌شود' : 'واقعی') . '</b> · فایل: <bdi dir="ltr">' . e($r['file_name']) . '</bdi> · وضعیت: <b id="run-state">' . e($this->runFa((string)$r['state'])) . '</b></p>'
                 . '<progress id="run-bar" max="' . max(1, (int)$r['total_rows']) . '" value="' . (int)$r['cursor_pos'] . '"></progress> <span id="run-text"></span>'
                 . ($r['state'] !== 'done' ? '<p><button class="primary" id="run-go" data-run="' . (int)$r['id'] . '" data-csrf="' . e(Csrf::session()) . '">' . ($r['cursor_pos'] > 0 ? 'ادامه' : 'شروع') . ' اجرا</button> <small>در صورت قطع اتصال، دوباره «ادامه» بزنید؛ از همان ردیف ادامه می‌یابد.</small></p>' : '')
                 . '<table><thead><tr><th>نتیجه</th><th>تعداد</th></tr></thead><tbody>';
-            foreach ($cnt as $c) $h .= '<tr><td>' . e($c['action']) . '</td><td>' . (int)$c['c'] . '</td></tr>';
+            foreach ($cnt as $c) $h .= '<tr><td data-label="نتیجه">' . $this->runBadge((string)$c['action']) . '</td><td data-label="تعداد">' . (int)$c['c'] . '</td></tr>';
             $h .= '</tbody></table></div>';
-            if ($rows) { $h .= '<h2>خطاها و رکوردهای رد‌شده</h2><table><tbody>'; foreach ($rows as $x) $h .= '<tr><td dir="ltr">' . e($x['legacy_id']) . '</td><td>' . e($x['action']) . '</td><td>' . e($x['message']) . '</td></tr>'; $h .= '</tbody></table>'; }
+            if ($rows) { $h .= '<h2>خطاها و رکوردهای رد‌شده</h2><table><tbody>'; foreach ($rows as $x) $h .= '<tr><td data-label="شناسهٔ مبدأ"><bdi dir="ltr">' . e($x['legacy_id']) . '</bdi></td><td data-label="نتیجه">' . $this->runBadge((string)$x['action']) . '</td><td data-label="توضیح">' . e($x['message']) . '</td></tr>'; $h .= '</tbody></table>'; }
             $this->page('اجرای import #' . $r['id'], $h);
         }
         $runs = DB::all('SELECT * FROM {p}import_runs ORDER BY id DESC LIMIT 15');
         $h = '<form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<p>خروجی CSV محصولات ووکامرس را بارگذاری کنید. فایل در پوشه خصوصی ذخیره می‌شود و هرگز در وب باز نمی‌شود. ورود مجدد همان رکورد، محصول تکراری نمی‌سازد؛ محصولی که در پنل ویرایش شده رونویسی نمی‌شود.</p>'
             . '<label>نوع ورودی<select name="kind"><option value="wc_products">محصولات ووکامرس (CSV) — ساخت/به‌روزرسانی محصول</option><option value="wp_post_content">نوشته‌ها (CSV) — ساخت/به‌روزرسانی مقاله با محتوا</option><option value="wp_page">دفتر URL: برگه‌ها (CSV) — فقط ثبت مسیر</option><option value="wp_post">دفتر URL: نوشته‌ها (CSV) — فقط ثبت مسیر</option><option value="homepage_link">دفتر URL: پیوندهای خانه (txt)</option></select></label><label>فایل<input type="file" name="csv" accept=".csv,.txt,text/csv,text/plain" required></label><label>فقط این شناسه‌ها (اختیاری، با کاما؛ مثل 41802)<input name="only_ids" dir="ltr" placeholder="41802"></label>'
-            . '<label>حالت<select name="mode"><option value="dry">آزمایشی (dry-run)</option><option value="real">واقعی</option></select></label><button class="primary">آماده‌سازی اجرا</button></form><h2>اجراهای اخیر</h2><table><thead><tr><th>#</th><th>فایل</th><th>حالت</th><th>وضعیت</th><th>پیشرفت</th></tr></thead><tbody>';
-        foreach ($runs as $r) $h .= '<tr><td><a href="/admin/import/' . $r['id'] . '">' . $r['id'] . '</a></td><td dir="ltr">' . e($r['file_name']) . '</td><td>' . e($r['mode']) . '</td><td>' . e($r['state']) . '</td><td>' . (int)$r['cursor_pos'] . '/' . (int)$r['total_rows'] . '</td></tr>';
+            . '<label>حالت<select name="mode"><option value="dry">آزمایشی (dry-run) — فقط گزارش، چیزی نوشته نمی‌شود</option><option value="real">واقعی — در دیتابیس می‌نویسد</option></select></label><p><small>مراحل: ۱) انتخاب نوع و فایل ← ۲) آماده‌سازی ← ۳) اجرا با نوار پیشرفت (قابل ادامه) ← ۴) گزارش خطاها و ردشده‌ها. توصیه: اول «آزمایشی».</small></p><button class="primary">آماده‌سازی اجرا</button></form><h2>اجراهای اخیر</h2><table><thead><tr><th>#</th><th>فایل</th><th>حالت</th><th>وضعیت</th><th>پیشرفت</th></tr></thead><tbody>';
+        foreach ($runs as $r) $h .= '<tr><td data-label="اجرا"><a href="/admin/import/' . $r['id'] . '">#' . $r['id'] . '</a></td><td data-label="فایل"><bdi dir="ltr">' . e($r['file_name']) . '</bdi></td><td data-label="حالت">' . $this->runBadge((string)$r['mode']) . '</td><td data-label="وضعیت">' . $this->runBadge((string)$r['state']) . '</td><td data-label="پیشرفت">' . (int)$r['cursor_pos'] . ' از ' . (int)$r['total_rows'] . '</td></tr>';
         $this->page('ورود داده (import)', $h . '</tbody></table>');
     }
 
+    private const RUN_FA = ['dry' => 'آزمایشی', 'real' => 'واقعی', 'done' => 'کامل شد', 'ready' => 'آماده', 'running' => 'در حال اجرا', 'prepared' => 'آماده', 'failed' => 'ناموفق', 'error' => 'خطا', 'created' => 'ساخته شد', 'updated' => 'به‌روز شد', 'unchanged' => 'بدون تغییر', 'skipped_locked' => 'رد شد؛ در پنل ویرایش شده', 'skipped' => 'رد شد', 'would_create' => 'ساخته می‌شود', 'would_update' => 'به‌روز می‌شود'];
+    private function runFa(string $k): string { return self::RUN_FA[$k] ?? $k; }
+    private function runBadge(string $k): string { $t = in_array($k, ['done', 'created', 'updated'], true) ? 'ok' : (in_array($k, ['error', 'failed'], true) ? 'no' : (in_array($k, ['skipped_locked', 'skipped'], true) ? 'warn' : 'mute')); return \Ario\AdminUi::badge($this->runFa($k), $t); }
     // ───────── موارد برای بازبینی ─────────
     private function review(): void
     {
