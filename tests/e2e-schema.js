@@ -9,7 +9,7 @@ const norm = o => JSON.parse(JSON.stringify(o)); // ترتیب کلیدها مه
   const b = await chromium.launch(); const a = await (await b.newContext()).newPage(); const pub = await b.newContext();
   await a.goto(BASE + '/admin/login'); await a.fill('[name=username]', 'admin'); await a.fill('[name=password]', process.env.ADMIN_PASS || 'Adm1n-Secret-77'); await Promise.all([a.waitForURL('**/admin/**'), a.click('button.primary')]);
   const pairs = [['product', sql("select p.id from ario_products p join ario_product_attributes a on a.product_id=p.id where p.status='published' and p.deleted_at is null group by p.id order by p.id desc limit 1")],
-                 ['article', sql("select a.id from ario_articles a where a.status='published' and a.author_id is not null and a.deleted_at is null order by a.id desc limit 1")]];
+                 ['article', sql("select a.id from ario_articles a where a.status='published' and a.author_id is not null and a.legacy_id is not null and a.published_at is not null and a.deleted_at is null order by a.id desc limit 1")]];
   for (const [type, id] of pairs) {
     const path = sql(`select path_raw from ario_permalinks where target_type='${type}' and target_id=${id} and is_canonical=1 limit 1`); const url = BASE + '/' + path.split('/').map(encodeURIComponent).join('/') + '/';
     const html = await (await pub.request.get(url)).text(); const pubLd = ld(html);

@@ -61,7 +61,7 @@ const SHOT = __dirname + '/shots/';
   console.log('  کارت بدون لوگوی برند:', await page.$$eval('#products .product', e => e.filter(x => x.querySelector('.brandspace')).length), '· تصویر خراب:', await page.$$eval('#products .product img', e => e.filter(i => i.complete && !i.naturalWidth).length));
   await page.screenshot({ path: SHOT + 'home-after-import.png', fullPage: true });
   // ── ویرایش محصول در پنل
-  await page.goto(BASE + '/admin/products?q=41802'); const href = await page.getAttribute('table a', 'href'); await page.goto(BASE + href);
+  await page.goto(BASE + '/admin/products?q=41802'); const href = await page.getAttribute('table a.record', 'href'); await page.goto(BASE + href);
   const before = await (await ctx.request.get(BASE + P)).text();
   const pid = href.split('/').pop();
   const rows = await page.$$('#attr-rows tr'); let edited = false;
@@ -119,7 +119,7 @@ const SHOT = __dirname + '/shots/';
   log(lead.includes('Felder K945S') && lead.includes('فلدر') && lead.includes('09123456789') && lead.includes('felder-k945s'), 'نام محصول/برند/مبدأ از سمت سرور؛ موبایل فارسی یکسان‌سازی شد');
   // ── مشاهده در پنل
   await page.goto(BASE + '/admin/inquiries'); const t = await page.textContent('table'); log(t.includes('آزمون خودکار') && t.includes('09123456789') && t.includes('Felder K945S'), 'استعلام در پنل دیده می‌شود'); await page.screenshot({ path: SHOT + 'admin-inquiries.png' });
-  await page.click('table a'); await page.selectOption('[name=status]', 'contacted'); await Promise.all([page.waitForLoadState('load'), page.click('button.primary')]); log(sql('SELECT status FROM ario_leads LIMIT 1') === 'contacted', 'تغییر وضعیت پیگیری ذخیره شد');
+  await page.click('table a.record'); await page.selectOption('[name=status]', 'contacted'); await Promise.all([page.waitForLoadState('load'), page.click('button.primary')]); log(sql('SELECT status FROM ario_leads LIMIT 1') === 'contacted', 'تغییر وضعیت پیگیری ذخیره شد');
   log(sql("SELECT COUNT(*) FROM ario_audit_log WHERE detail LIKE '%0912%' OR detail LIKE '%Adm1n%'") === '0', 'لاگ مدیریتی موبایل/رمز ندارد');
   await browser.close(); console.log(fails ? `\n${fails} FAIL` : '\nهمه PASS'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error('CRASH', e); process.exit(2); });

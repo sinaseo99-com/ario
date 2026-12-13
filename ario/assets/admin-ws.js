@@ -58,7 +58,7 @@
 
   // جست‌وجوی دسته‌ها + برچسب‌های انتخاب‌شده + یک دستهٔ اصلی
   $$('[data-catbox]').forEach(box => {
-    const q = box.querySelector('input[type=search]'), rows = $$('.cat-row', box), chips = box.querySelector('.chips');
+    const q = box.querySelector('input[type=search]'), rows = $$('.cat-row', box), chips = (box.closest('fieldset') || box).querySelector('.chips');
     const render = () => {
       if (!chips) return; chips.textContent = '';
       let prim = rows.find(r => r.querySelector('input[type=radio]').checked && r.querySelector('input[type=checkbox]').checked);

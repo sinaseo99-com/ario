@@ -314,10 +314,15 @@ class AdminController
         }
         $logo = Catalog::brand($id)['logo_url'] ?? null;
         $h = ''; foreach ($err as $e1) $h .= '<p class="flash err">' . e($e1) . '</p>';
-        $h .= '<form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<p class="meta">اسلاگ: <bdi dir="ltr">' . e($b['slug']) . '</bdi> · filter_brand قدیم: <bdi dir="ltr">' . e((string)($b['filter_value'] ?? 'تأییدنشده')) . '</bdi></p>'
-            . '<label>نام فارسی<input name="name_fa" required value="' . e($b['name_fa']) . '"></label><label>نام لاتین<input name="name_latin" dir="ltr" value="' . e($b['name_latin']) . '"></label>'
-            . '<label>معرفی<textarea name="intro" rows="5">' . e((string)$b['intro']) . '</textarea></label><p>لوگو: ' . ($logo ? '<img class="thumb" alt="" src="' . e($logo) . '">' : '<em>ندارد؛ لوگوی ساختگی ساخته نمی‌شود</em>') . '</p>'
-            . '<label>جایگزینی لوگو<input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label><button class="primary">ذخیره</button> <a href="/admin/brands">بازگشت</a></form>';
+        $n = (int)DB::val('SELECT COUNT(*) FROM {p}products WHERE brand_id = ? AND deleted_at IS NULL', [$id]);
+        $h .= \Ario\AdminUi::scope('template', 'نام و لوگوی برند در فهرست برندها، صفحهٔ برند و کارت محصولاتِ این برند دیده می‌شود.');
+        $h .= '<form method="post" enctype="multipart/form-data" class="editor" data-guard>' . $this->tok() . '<div class="panel flush"><div class="tabpane" style="padding:24px"><p class="meta">اسلاگ: <bdi dir="ltr">' . e($b['slug']) . '</bdi> · filter_brand قدیم: <bdi dir="ltr">' . e((string)($b['filter_value'] ?? 'تأییدنشده')) . '</bdi></p>'
+            . '<div class="fields"><label>نام فارسی<input name="name_fa" required value="' . e($b['name_fa']) . '"></label><label>نام لاتین<input name="name_latin" dir="ltr" value="' . e($b['name_latin']) . '"></label></div>'
+            . '<label>معرفی<textarea name="intro" rows="6">' . e((string)$b['intro']) . '</textarea></label></div>'
+            . '<div class="savebar"><button class="btn primary">ذخیره</button><a class="btn" href="/admin/brands?back=1">انصراف و بازگشت به فهرست</a><span class="dirty-note" data-dirty hidden>تغییر ذخیره‌نشده دارید.</span></div></div>'
+            . '<aside class="panel side-card" aria-label="لوگو"><h2>لوگو</h2><div class="product-summary">' . ($logo ? '<img alt="لوگوی فعلی" src="' . e($logo) . '">' : '<span class="meta">ندارد؛ لوگوی ساختگی ساخته نمی‌شود</span>') . '</div>'
+            . '<div class="upload"><label>جایگزینی لوگو<input type="file" name="logo" accept="image/jpeg,image/png,image/webp"></label></div>'
+            . '<p class="meta">' . Text::faDigits((string)$n) . ' محصول با این برند · <a href="/admin/products?brand=' . $id . '">نمایش در فهرست محصولات</a></p></aside></form>';
         $this->page('ویرایش برند: ' . $b['name_fa'], $h);
     }
 
@@ -386,13 +391,13 @@ class AdminController
             $this->flash('ذخیره شد.'); Http::redirect('/admin/inquiries/' . $id);
         }
         $ev = DB::all('SELECT * FROM {p}lead_events WHERE lead_id = ? ORDER BY id', [$id]);
-        $h = '<div class="box"><dl class="kv"><dt>نام</dt><dd>' . e($l['name']) . '</dd><dt>موبایل</dt><dd dir="ltr">' . e($l['mobile']) . '</dd><dt>محصول</dt><dd>' . e($l['product_title']) . ($l['product_id'] ? ' <a href="/admin/products/' . (int)$l['product_id'] . '">(پنل)</a>' : '') . '</dd><dt>برند</dt><dd>' . e($l['brand_name'] ?: '—') . '</dd><dt>نوع فرم</dt><dd>' . e(self::TYPE_FA[$l['form_type']] ?? $l['form_type']) . ($l['subtype'] !== '' ? ' — ' . e($l['subtype']) : '') . '</dd><dt>نسخه/پیکربندی/توضیح</dt><dd>' . e((string)($l['config_note'] ?: '—')) . '</dd>' . self::extraRows((string)$l['extra'])
+        $h = '<div class="editor"><div class="box"><h2 style="margin-top:0">مشخصات درخواست</h2><dl class="kv"><dt>نام</dt><dd>' . e($l['name']) . '</dd><dt>موبایل</dt><dd dir="ltr">' . e($l['mobile']) . '</dd><dt>محصول</dt><dd>' . e($l['product_title']) . ($l['product_id'] ? ' <a href="/admin/products/' . (int)$l['product_id'] . '">(پنل)</a>' : '') . '</dd><dt>برند</dt><dd>' . e($l['brand_name'] ?: '—') . '</dd><dt>نوع فرم</dt><dd>' . e(self::TYPE_FA[$l['form_type']] ?? $l['form_type']) . ($l['subtype'] !== '' ? ' — ' . e($l['subtype']) : '') . '</dd><dt>نسخه/پیکربندی/توضیح</dt><dd>' . e((string)($l['config_note'] ?: '—')) . '</dd>' . self::extraRows((string)$l['extra'])
             . '<dt>صفحه مبدأ</dt><dd dir="ltr">' . e($l['source_url']) . '</dd><dt>زمان ثبت</dt><dd dir="ltr">' . e(self::local($l['created_at'])) . '</dd><dt>شناسه ثابت (CRM)</dt><dd dir="ltr">' . e($l['public_id']) . '</dd><dt>وضعیت CRM</dt><dd>' . e($l['crm_state']) . ' (ارسال خارجی غیرفعال)</dd></dl></div>'
-            . '<form method="post" class="box narrow">' . $this->tok() . '<label>وضعیت پیگیری<select name="status">';
+            . '<form method="post" class="panel side-card" data-guard><h2>پیگیری</h2>' . $this->tok() . '<label>وضعیت پیگیری<select name="status">';
         foreach (self::STATUS_FA as $k => $lbl) $h .= '<option value="' . $k . '"' . ($l['status'] === $k ? ' selected' : '') . '>' . $lbl . '</option>';
-        $h .= '</select></label><label>مسئول پیگیری<select name="assigned_to"><option value="">— بدون مسئول —</option>' . implode('', array_map(fn($u) => '<option value="' . $u['id'] . '"' . ((int)$l['assigned_to'] === (int)$u['id'] ? ' selected' : '') . '>' . e($u['display_name'] ?: $u['username']) . '</option>', DB::all("SELECT id, username, display_name FROM {p}users WHERE active = 1 AND role IN ('sales','admin') ORDER BY username"))) . '</select></label><label>یادداشت ثابت<textarea name="notes" rows="2">' . e((string)$l['notes']) . '</textarea></label><label>افزودن یادداشت داخلی (در تاریخچه می‌ماند)<input name="note_add" maxlength="500"></label><button class="primary">ذخیره</button> <a href="/admin/inquiries">بازگشت</a></form><h2>تاریخچه</h2><ul>';
+        $h .= '</select></label><label>مسئول پیگیری<select name="assigned_to"><option value="">— بدون مسئول —</option>' . implode('', array_map(fn($u) => '<option value="' . $u['id'] . '"' . ((int)$l['assigned_to'] === (int)$u['id'] ? ' selected' : '') . '>' . e($u['display_name'] ?: $u['username']) . '</option>', DB::all("SELECT id, username, display_name FROM {p}users WHERE active = 1 AND role IN ('sales','admin') ORDER BY username"))) . '</select></label><label>یادداشت ثابت<textarea name="notes" rows="2">' . e((string)$l['notes']) . '</textarea></label><label>افزودن یادداشت داخلی (در تاریخچه می‌ماند)<input name="note_add" maxlength="500"></label><button class="btn primary">ذخیره</button> <a class="btn" href="/admin/inquiries?back=1">بازگشت به فهرست</a></form></div><section class="box"><h2 style="margin-top:0">تاریخچهٔ پیگیری</h2><ul>';
         foreach ($ev as $e1) $h .= '<li><bdi dir="ltr">' . e(self::local($e1['created_at'])) . '</bdi> — ' . e($e1['type']) . ': ' . e($e1['detail']) . '</li>';
-        $this->page('استعلام #' . $id, $h . '</ul>');
+        $this->page('استعلام #' . $id, $h . '</ul></section>');
     }
 
     // ───────── بلوک‌های خانه ─────────

@@ -34,7 +34,7 @@ const P = '/woodmain/sliding-table-saw/%D8%AF%D8%B3%D8%AA%DA%AF%D8%A7%D9%87-%D8%
   const labels = await page.$$eval('#inquiry-dialog input:not([type=hidden]):not([tabindex="-1"])', els => els.every(e => e.closest('label'))); log(labels, 'همه فیلدهای فرم label دارند');
   // آپلود در پنل
   const adm = await (await chromium.launch()).newContext(); const ap = await adm.newPage(); await ap.goto(BASE + '/admin/login'); await ap.fill('[name=username]', 'admin'); await ap.fill('[name=password]', 'Adm1n-Secret-77'); await Promise.all([ap.waitForURL('**/admin/'), ap.click('button.primary')]);
-  const edit = async file => { await ap.goto(BASE + '/admin/products?q=41802'); await ap.click('table a'); await ap.setInputFiles('[name=image_main]', file); await Promise.all([ap.waitForNavigation(), ap.click('button.primary')]); return (await ap.textContent('main')); };
+  const edit = async file => { await ap.goto(BASE + '/admin/products?q=41802'); await ap.click('table a.record'); await ap.setInputFiles('[name=image_main]', file); await Promise.all([ap.waitForNavigation(), ap.click('button.primary')]); return (await ap.textContent('main')); };
   let t = await edit('/tmp/evil.jpg'); log(t.includes('فقط JPG') || t.includes('معتبر نیست'), 'فایل PHP با پسوند jpg رد شد');
   t = await edit('/tmp/poly.gif'); log(t.includes('فقط JPG'), 'GIF/PHP چندریختی رد شد');
   t = await edit('/tmp/ok.png'); const upl = sql("SELECT path FROM ario_media WHERE storage='uploads' AND path IS NOT NULL ORDER BY id DESC LIMIT 1"); log(/^\d{4}\/\d{2}\/[a-f0-9]{20}\.png$/.test(upl), 'تصویر PNG معتبر پذیرفته شد، نام تصادفی: ' + upl);

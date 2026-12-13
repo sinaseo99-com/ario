@@ -184,7 +184,7 @@ const fetchHtml = async (ctx, path) => { const r = await ctx.request.get(BASE + 
   const ename = 'edit' + stamp.slice(-5); await a.fill('section.side-card form [name=username]', ename); await a.selectOption('section.side-card form [name=role]', 'editor'); await a.fill('section.side-card form [name=password]', spw); await a.click('button[value=add]'); await a.waitForLoadState('networkidle');
   T(sql(`select count(*) from ario_users where username in ('${sname}','${ename}')`) === '2', 'کاربران فروش و ویراستار ساخته شدند');
   await a.goto(BASE + '/admin/inquiries/' + lead); const sid = sql(`select id from ario_users where username='${sname}'`); await a.selectOption('[name=assigned_to]', sid);
-  await a.fill('[name=note_add]', 'یادداشت داخلی ' + stamp); await a.click('form.narrow button.primary'); await a.waitForLoadState('networkidle');
+  await a.fill('[name=note_add]', 'یادداشت داخلی ' + stamp); await a.click('form:has([name=note_add]) button.primary'); await a.waitForLoadState('networkidle');
   T(sql(`select assigned_to from ario_leads where id=${lead}`) === sid && sql(`select count(*) from ario_lead_events where lead_id=${lead} and type='note'`) === '1', 'ارجاع به فروش و یادداشت داخلی');
 
   console.log('— ۷) نقش‌ها: UI و سرور');
