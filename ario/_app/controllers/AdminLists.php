@@ -38,6 +38,8 @@ final class AdminLists extends AdminController
                 'src' => ['label' => 'وضعیت منبع', 'sort' => 'p.source_status', 'cell' => fn($r) => '<bdi dir="ltr">' . e((string)$r['source_status']) . '</bdi>'],
             ],
             'bulk' => ['publish' => ['انتشار', 'products'], 'draft' => ['بازگرداندن به پیش‌نویس', 'products'], 'hide' => ['مخفی‌کردن از کاتالوگ', 'products'], 'show' => ['نمایش در کاتالوگ', 'products']],
+            'undo' => ['snap' => function (string $act, array $ids): array { $in = implode(',', array_fill(0, count($ids), '?')); return DB::all("SELECT id, status, catalog_visibility, admin_locked FROM {p}products WHERE id IN ($in)", $ids); },
+                'restore' => function (array $snap): int { $n = 0; foreach ($snap as $r) $n += DB::exec('UPDATE {p}products SET status = ?, catalog_visibility = ?, admin_locked = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [$r['status'], $r['catalog_visibility'], $r['admin_locked'], $r['id']]); Cache::bump(); Search::reindex(); return $n; }],
             'menu' => function ($r) { $u = Catalog::productUrl((int)$r['id']); $m = [['ویرایش', '/admin/products/' . $r['id']]]; if ($u) $m[] = ['مشاهدهٔ صفحه', $u . ($r['status'] === 'draft' ? '?preview=1' : ''), true]; $m[] = ['JSON-LD (خروجی عمومی)', '/admin/schema/product/' . $r['id'], true]; return $m; },
             'empty' => 'هنوز محصولی ثبت نشده است.',
         ];
@@ -116,6 +118,8 @@ final class AdminLists extends AdminController
             ],
             'bulk' => ['publish' => ['انتشار', 'articles'], 'draft' => ['بازگرداندن به پیش‌نویس', 'articles'], 'archive' => ['بایگانی', 'articles']],
             'menu' => fn($r) => [['ویرایش', '/admin/articles/' . $r['id']], ['JSON-LD (خروجی عمومی)', '/admin/schema/article/' . $r['id'], true]],
+            'undo' => ['snap' => function (string $act, array $ids): array { $in = implode(',', array_fill(0, count($ids), '?')); return DB::all("SELECT id, status, published_at, admin_locked FROM {p}articles WHERE id IN ($in)", $ids); },
+                'restore' => function (array $snap): int { $n = 0; foreach ($snap as $r) $n += DB::exec('UPDATE {p}articles SET status = ?, published_at = ?, admin_locked = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?', [$r['status'], $r['published_at'], $r['admin_locked'], $r['id']]); \Ario\Journal::syncAll(); Cache::bump(); Search::reindex(); return $n; }],
             'empty' => 'هنوز مقاله‌ای ثبت نشده است.',
         ];
         if (Http::method() === 'POST') AdminList::bulk($c, function (string $act, array $ids): int {
@@ -166,6 +170,8 @@ final class AdminLists extends AdminController
             ],
             'bulk' => ['resolve' => ['علامت‌گذاری «رفع‌شده»', 'products'], 'reopen' => ['بازگشایی', 'products']],
             'menu' => fn($r) => array_values(array_filter([$r['pid'] ? ['ویرایش محصول', '/admin/products/' . (int)$r['pid']] : null])),
+            'undo' => ['snap' => function (string $act, array $ids): array { $in = implode(',', array_fill(0, count($ids), '?')); return DB::all("SELECT id, resolved FROM {p}review_flags WHERE id IN ($in)", $ids); },
+                'restore' => function (array $snap): int { $n = 0; foreach ($snap as $r) $n += DB::exec('UPDATE {p}review_flags SET resolved = ? WHERE id = ?', [$r['resolved'], $r['id']]); return $n; }],
             'empty' => 'موردی برای بازبینی نیست.',
         ];
         if (Http::method() === 'POST' && Http::post('bulk') === '') {          // رفع/بازگشایی تکی (فرم قدیمی)

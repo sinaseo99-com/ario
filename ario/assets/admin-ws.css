@@ -143,3 +143,13 @@ progress{width:100%;max-width:520px;height:10px;accent-color:var(--brand)}
 .steps li{padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#5d6b78;font-size:13px}
 .steps li.done{background:#e4f7ea;color:#14633a;border-color:#bfe3cb}.steps li.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:650}
 .promote{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
+/* نوار ذخیرهٔ چسبیده برای فرم‌های ساده */
+.stickysave{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;margin:16px -24px -24px;padding:12px 24px;background:rgba(255,255,255,.96);border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+.stickysave button{min-height:40px}
+@media(max-width:680px){.stickysave{margin:16px -16px -16px;padding:10px 16px}}
+
+.undo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 12px;padding:10px 16px;border:1px solid #bfe3cb;background:#e4f7ea;color:#14633a;border-radius:12px}
+.backup-note{display:block;margin-bottom:8px;padding:8px 12px;border-radius:8px;font-size:13px}.backup-note.ok{background:#e4f7ea;color:#14633a}.backup-note.warn{background:#fff1dd;color:#8a4b05}
+.stickysave>button:not(.ghost):not(.danger){background:var(--brand);color:#fff;border:1px solid var(--brand)}
+.stickysave>button:not(.ghost):not(.danger):hover{background:#194584}

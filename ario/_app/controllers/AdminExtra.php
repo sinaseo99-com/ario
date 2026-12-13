@@ -50,6 +50,12 @@ final class AdminExtra extends AdminController
         $t .= '</select><button class="primary">ساخت از قالب پیش‌فرض</button></form><p class="meta">دسته‌هایی که مسیر تأییدشده ندارند اینجا نیستند؛ تا تأیید نگاشت، فقط در فیلتر «خانواده محصول» دیده می‌شوند.</p></div>';
         $this->page('صفحه‌های ورود', $t);
     }
+    /** واگرد حذف گروهی ریدایرکت: ردیف‌های کامل پیش از حذف نگه داشته و دوباره درج می‌شوند */
+    private static function redirectsUndo(): array
+    {
+        return ['snap' => fn(string $act, array $ids): array => DB::all('SELECT * FROM {p}redirects WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids),
+            'restore' => function (array $snap): int { $n = 0; foreach ($snap as $r) { if (!DB::val('SELECT id FROM {p}redirects WHERE from_hash = ?', [$r['from_hash']])) { DB::insert('redirects', $r); $n++; } } Cache::bump(); return $n; }];
+    }
     private static function statusFa(string $s): string { return ['published' => 'منتشر', 'draft' => 'پیش‌نویس', 'scheduled' => 'زمان‌بندی‌شده'][$s] ?? $s; }
     private static function brandUrl(int $id): string { $b = DB::one('SELECT slug, filter_value FROM {p}brands WHERE id = ?', [$id]); return $b ? ($b['filter_value'] ? '/product/?filter_brand=' . $b['filter_value'] : '/brand/' . $b['slug'] . '/') : ''; }
     private static function catUrl(int $id): string { $p = DB::val('SELECT public_path FROM {p}categories WHERE id = ?', [$id]); return $p ? '/' . trim((string)$p, '/') . '/' : ''; }
@@ -185,7 +191,7 @@ final class AdminExtra extends AdminController
         $err = [];
         if (Http::method() === 'POST') {
             $this->csrf();
-            if (Http::post('bulk') !== '') \Ario\AdminList::bulk(['key' => 'redirects', 'url' => '/admin/redirects', 'noun' => 'ریدایرکت', 'bulk' => ['delete' => ['حذف ریدایرکت‌های انتخاب‌شده', 'settings']]], function (string $act, array $ids): int { $n = DB::exec('DELETE FROM {p}redirects WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids); Cache::bump(); return $n; });
+            if (Http::post('bulk') !== '') \Ario\AdminList::bulk(['key' => 'redirects', 'url' => '/admin/redirects', 'noun' => 'ریدایرکت', 'bulk' => ['delete' => ['حذف ریدایرکت‌های انتخاب‌شده', 'settings']], 'undo' => self::redirectsUndo()], function (string $act, array $ids): int { $n = DB::exec('DELETE FROM {p}redirects WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids); Cache::bump(); return $n; });
             if (Http::post('del')) { DB::exec('DELETE FROM {p}redirects WHERE id = ?', [(int)Http::post('del')]); Cache::bump(); $this->flash('حذف شد.'); Http::redirect('/admin/redirects'); }
             [$ok, $msg] = self::validateRedirect(Http::post('from'), Http::post('to'), (int)Http::post('code', '301'));
             if ($ok) { Auth::audit('redirect.add', 'redirect', Http::post('from')); Cache::bump(); $this->flash('ریدایرکت ثبت شد.'); Http::redirect('/admin/redirects'); }
@@ -205,7 +211,7 @@ final class AdminExtra extends AdminController
                 'hits' => ['label' => 'بازدید', 'sort' => 'r.hits', 'default' => true, 'cell' => fn($r) => Text::faDigits((string)(int)$r['hits'])],
                 'id' => ['label' => 'شناسه', 'sort' => 'r.id', 'cell' => fn($r) => (int)$r['id']],
             ],
-            'bulk' => ['delete' => ['حذف ریدایرکت‌های انتخاب‌شده', 'settings']],
+            'bulk' => ['delete' => ['حذف ریدایرکت‌های انتخاب‌شده', 'settings']], 'undo' => self::redirectsUndo(),
             'empty' => 'هنوز ریدایرکتی ثبت نشده است.',
         ];
         $this->page('ریدایرکت‌ها', $h . \Ario\AdminList::render($c));

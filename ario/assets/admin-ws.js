@@ -104,6 +104,13 @@
   });
   // دروازهٔ تأیید: دکمه تا تیک‌خوردن چک‌باکس غیرفعال است
   $$('[data-gate]').forEach(cb => { const btn = document.querySelector(cb.dataset.gate); if (!btn) return; const sync = () => { btn.disabled = !cb.checked; }; cb.addEventListener('change', sync); sync(); });
+  // فرم‌های قدیمی (box): دکمهٔ ذخیرهٔ پایانی در یک نوار چسبیده به پایین قرار می‌گیرد تا همیشه در دید باشد
+  $$('form.box:not(.editor):not([data-nosticky])').forEach(f => {
+    const last = f.lastElementChild; if (!last || last.tagName !== 'BUTTON' || last.type === 'button' || last.closest('.stickysave')) return;
+    const bar = document.createElement('div'); bar.className = 'stickysave'; f.appendChild(bar); bar.appendChild(last);
+    const note = document.createElement('small'); note.className = 'meta'; note.setAttribute('role', 'status'); bar.appendChild(note);
+    f.addEventListener('input', () => { note.textContent = 'تغییر ذخیره‌نشده دارید.'; }, { once: true });
+  });
 })();
 
 // نشانگر تغییر ذخیره‌نشده در فرم‌های ویرایشگر

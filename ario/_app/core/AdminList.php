@@ -60,11 +60,20 @@ final class AdminList
     {
         if (!Csrf::verifySession(Http::post('_csrf'))) { Auth::start(); $_SESSION['flash'] = 'نشست منقضی شد؛ دوباره تلاش کنید.'; Http::redirect($c['url']); }
         $act = Http::post('bulk'); $ids = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['ids'] ?? [])), fn($i) => $i > 0)));
-        $def = $c['bulk'][$act] ?? null;
         Auth::start();
+        if ($act === '__undo') {                                              // واگرد آخرین اقدام گروهی (۱۵ دقیقه، یک مرحله)
+            $u = $_SESSION['adm_undo'][$c['key']] ?? null;
+            if (!$u || time() - $u['at'] > 900 || !isset($c['undo']) || !Auth::can((string)$u['perm'])) { $_SESSION['flash'] = 'واگردی در دسترس نیست (مهلت ۱۵ دقیقه گذشته یا مجوز ندارید).'; Http::redirect($c['url']); }
+            $n = (int)DB::tx(fn() => ($c['undo']['restore'])($u['snap'])); unset($_SESSION['adm_undo'][$c['key']]);
+            Auth::audit('bulk.undo.' . $c['key'], $c['key'], '', (string)$n);
+            $_SESSION['flash'] = Text::faDigits((string)$n) . ' ' . $c['noun'] . ' به حالت پیش از «' . $u['label'] . '» برگشت.'; Http::redirect($c['url'] . self::qs(['back' => 1]));
+        }
+        $def = $c['bulk'][$act] ?? null;
         if (!$def || !Auth::can((string)$def[1])) { $_SESSION['flash'] = 'این اقدام برای نقش شما مجاز نیست.'; Http::redirect($c['url']); }
         if (!$ids) { $_SESSION['flash'] = 'هیچ موردی انتخاب نشده بود؛ چیزی تغییر نکرد.'; Http::redirect($c['url'] . self::qs(['back' => 1])); }
+        $snap = isset($c['undo']) ? ($c['undo']['snap'])($act, $ids) : null;
         $n = (int)DB::tx(fn() => $apply($act, $ids));
+        if ($snap !== null) $_SESSION['adm_undo'][$c['key']] = ['snap' => $snap, 'at' => time(), 'label' => $def[0], 'n' => $n, 'perm' => $def[1]]; 
         Auth::audit('bulk.' . $c['key'], $c['key'], implode(',', array_slice($ids, 0, 20)), $act . ' · ' . $n);
         $_SESSION['flash'] = Text::faDigits((string)$n) . ' ' . $c['noun'] . ' با اقدام «' . $def[0] . '» تغییر کرد.';
         Http::redirect($c['url'] . self::qs(['back' => 1]));
@@ -110,8 +119,11 @@ final class AdminList
         $keep = http_build_query(array_filter($state + ['page' => $page > 1 ? $page : ''], fn($v) => $v !== '' && $v !== null));
         $_SESSION['adm_lq'][$key] = $keep;
 
+        $undoBar = '';
+        $u = $_SESSION['adm_undo'][$key] ?? null;
+        if ($u && isset($c['undo']) && time() - $u['at'] <= 900 && Auth::can((string)$u['perm'])) $undoBar = '<form method="post" action="' . e($url) . '" class="undo-bar" role="status"><input type="hidden" name="_csrf" value="' . e(Csrf::session()) . '"><input type="hidden" name="bulk" value="__undo"><span>اقدام «' . e($u['label']) . '» روی ' . Text::faDigits((string)$u['n']) . ' ' . e($c['noun']) . ' انجام شد.</span> <button class="btn">واگرد</button></form>';
         $bulkOn = !empty($c['bulk']) && array_filter($c['bulk'], fn($b) => Auth::can((string)$b[1]));
-        $h = '<section class="panel desk-list" aria-labelledby="lh-' . e($key) . '"><div class="list-heading"><h2 id="lh-' . e($key) . '">' . e($c['title']) . '</h2><span class="count" aria-label="تعداد نتیجه">' . Text::faDigits((string)$total) . '</span>';
+        $h = $undoBar . '<section class="panel desk-list" aria-labelledby="lh-' . e($key) . '"><div class="list-heading"><h2 id="lh-' . e($key) . '">' . e($c['title']) . '</h2><span class="count" aria-label="تعداد نتیجه">' . Text::faDigits((string)$total) . '</span>';
         $h .= self::prefsForm($c, $cols, $visible, $pf) . '</div>';
         // ابزار فیلتر
         $h .= '<form class="list-controls" method="get" action="' . e($url) . '" role="search"><label class="searchbox"><span class="sr">جست‌وجو</span>' . AdminUi::icon('search') . '<input type="search" name="q" value="' . e($q) . '" placeholder="' . e($c['placeholder'] ?? 'جست‌وجو…') . '" autocomplete="off"></label>';

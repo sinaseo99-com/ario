@@ -75,6 +75,20 @@ final class Importer
     }
 
     /** @return list<array<string,string>> */
+    /** نگاشت ستون‌های ذخیره‌شده توسط کاربر (run-N.map.json کنار فایل): سرستون فایل ← نام ستون استاندارد؛ مقدار خالی = نادیده */
+    public static function applyMap(string $file, array $head): array
+    {
+        $mf = preg_replace('/\.csv$/', '.map.json', $file);
+        if (!$mf || $mf === $file || !is_file($mf)) return $head;
+        $map = json_decode((string)file_get_contents($mf), true); if (!is_array($map)) return $head;
+        $out = []; $used = [];
+        foreach ($head as $i => $h) {
+            $h = trim((string)$h); $to = array_key_exists($h, $map) ? (string)$map[$h] : $h;
+            $name = $to === '' ? '__ignored_' . $i : $to; if (isset($used[$name])) $name = '__dup_' . $i; $used[$name] = 1; $out[] = $name;
+        }
+        return $out;
+    }
+
     public static function readCsv(string $file): array
     {
         $fh = fopen($file, 'rb');
@@ -82,6 +96,7 @@ final class Importer
         $bom = fread($fh, 3); if ($bom !== "\xEF\xBB\xBF") rewind($fh);
         $head = fgetcsv($fh, 0, ',', '"', '');
         if (!$head) throw new \RuntimeException('سرستون CSV خالی است');
+        $head = self::applyMap($file, $head);
         $rows = [];
         while (($r = fgetcsv($fh, 0, ',', '"', '')) !== false) {
             if ($r === [null]) continue;

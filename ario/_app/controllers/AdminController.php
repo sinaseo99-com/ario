@@ -499,10 +499,20 @@ class AdminController
             Auth::audit('import.start', 'import', (string)$run, $mode);
             Http::redirect('/admin/import/' . $run);
         }
+        if (ctype_digit($sub) && $sub !== '' && Http::method() === 'POST' && Http::post('act') === 'map') {   // ذخیرهٔ نگاشت ستون‌ها (فقط پیش از شروع)
+            $this->csrf(); $rid = (int)$sub; $old = DB::one('SELECT * FROM {p}import_runs WHERE id = ?', [$rid]); $f = $dir . '/run-' . $rid . '.csv';
+            if (!$old || (int)$old['cursor_pos'] > 0 || !is_file($f)) { $this->flash('نگاشت فقط پیش از شروع اجرا قابل تغییر است.'); Http::redirect('/admin/import/' . $rid); }
+            $fh = fopen($f, 'rb'); if (fread($fh, 3) !== "\xEF\xBB\xBF") rewind($fh); $hd = array_map(fn($x) => trim((string)$x), fgetcsv($fh, 0, ',', '"', '') ?: []); fclose($fh);
+            $map = []; $seen = []; $dupe = '';
+            foreach ($hd as $i => $col) { $to = trim((string)(($_POST['map'] ?? [])[$i] ?? '')); $map[$col] = $to; if ($to !== '') { if (isset($seen[$to])) $dupe = $to; $seen[$to] = 1; } }
+            if ($dupe !== '') { $this->flash('دو ستون به «' . $dupe . '» نگاشت شده؛ هر فیلد فقط یک ستون می‌گیرد.'); Http::redirect('/admin/import/' . $rid); }
+            file_put_contents($dir . '/run-' . $rid . '.map.json', json_encode($map, JSON_UNESCAPED_UNICODE)); Auth::audit('import.map', 'import', (string)$rid);
+            $this->flash('نگاشت ستون‌ها ذخیره شد؛ اجرا از همین نگاشت استفاده می‌کند.'); Http::redirect('/admin/import/' . $rid);
+        }
         if (ctype_digit($sub) && $sub !== '' && Http::method() === 'POST') {      // تبدیل اجرای آزمایشی کامل‌شده به اجرای واقعی با همان فایل
             $this->csrf(); $old = DB::one('SELECT * FROM {p}import_runs WHERE id = ?', [(int)$sub]); $oldFile = $dir . '/run-' . (int)$sub . '.csv';
             if (!$old || $old['mode'] !== 'dry' || $old['state'] !== 'done' || !is_file($oldFile) || Http::post('confirm') !== '1') { $this->flash('برای اجرای واقعی، اجرای آزمایشی باید کامل شده و تأیید علامت زده شود.'); Http::redirect('/admin/import/' . (int)$sub); }
-            $new = Importer::startRun((string)$old['source'], (string)$old['file_name'], 'real', $old['only_ids'] ?: null, Auth::user()['id']); copy($oldFile, $dir . '/run-' . $new . '.csv');
+            $new = Importer::startRun((string)$old['source'], (string)$old['file_name'], 'real', $old['only_ids'] ?: null, Auth::user()['id']); copy($oldFile, $dir . '/run-' . $new . '.csv'); if (is_file($dir . '/run-' . (int)$sub . '.map.json')) copy($dir . '/run-' . (int)$sub . '.map.json', $dir . '/run-' . $new . '.map.json');
             Auth::audit('import.start', 'import', (string)$new, 'real-from-dry:' . (int)$sub); Http::redirect('/admin/import/' . $new);
         }
         if (ctype_digit($sub) && $sub !== '') {
@@ -511,10 +521,10 @@ class AdminController
             $rows = DB::all("SELECT * FROM {p}import_rows WHERE run_id = ? AND action IN ('error','skipped_locked') ORDER BY id LIMIT 200", [$r['id']]);
             $cnt = DB::all('SELECT action, COUNT(*) c FROM {p}import_rows WHERE run_id = ? GROUP BY action', [$r['id']]);
             $stepNo = $r['state'] === 'done' ? 4 : ((int)$r['cursor_pos'] > 0 || $r['state'] === 'running' ? 3 : 2);
-            $h = $this->importSteps($stepNo) . $this->importPreview((string)$r['source'], $dir . '/run-' . (int)$r['id'] . '.csv', $r['mode'] === 'real' && $r['state'] !== 'done', (string)$r['mode'], $r['state'] === 'done');
+            $h = $this->importSteps($stepNo) . $this->importPreview((string)$r['source'], $dir . '/run-' . (int)$r['id'] . '.csv', $r['mode'] === 'real' && $r['state'] !== 'done', (string)$r['mode'], $r['state'] === 'done', (int)$r['id'], (int)$r['cursor_pos'] === 0 && $r['state'] !== 'done');
             $h .= '<div class="box"><p>حالت: <b>' . ($r['mode'] === 'dry' ? 'آزمایشی (dry-run) — چیزی نوشته نمی‌شود' : 'واقعی') . '</b> · فایل: <bdi dir="ltr">' . e($r['file_name']) . '</bdi> · وضعیت: <b id="run-state">' . e($this->runFa((string)$r['state'])) . '</b></p>'
                 . '<progress id="run-bar" max="' . max(1, (int)$r['total_rows']) . '" value="' . (int)$r['cursor_pos'] . '"></progress> <span id="run-text"></span>'
-                . ($r['state'] !== 'done' ? '<p>' . ($r['mode'] === 'real' && $r['cursor_pos'] == 0 ? '<label class="chk"><input type="checkbox" data-gate="#run-go"> متوجه‌ام که این اجرا در دیتابیس می‌نویسد (محصول ویرایش‌شده در پنل رونویسی نمی‌شود).</label> ' : '') . '<button class="primary" id="run-go"' . ($r['mode'] === 'real' && $r['cursor_pos'] == 0 ? ' disabled' : '') . ' data-run="' . (int)$r['id'] . '" data-csrf="' . e(Csrf::session()) . '">' . ($r['cursor_pos'] > 0 ? 'ادامه' : 'شروع') . ' اجرا</button> <small>در صورت قطع اتصال، دوباره «ادامه» بزنید؛ از همان ردیف ادامه می‌یابد.</small></p>' : '')
+                . ($r['state'] !== 'done' ? '<p>' . ($r['mode'] === 'real' && $r['cursor_pos'] == 0 ? $this->importBackupNote() . '<label class="chk"><input type="checkbox" data-gate="#run-go"> متوجه‌ام که این اجرا در دیتابیس می‌نویسد؛ بکاپ اخیر دارم و راه بازگشت (بازیابی بکاپ) را می‌دانم. محصول ویرایش‌شده در پنل رونویسی نمی‌شود.</label> ' : '') . '<button class="primary" id="run-go"' . ($r['mode'] === 'real' && $r['cursor_pos'] == 0 ? ' disabled' : '') . ' data-run="' . (int)$r['id'] . '" data-csrf="' . e(Csrf::session()) . '">' . ($r['cursor_pos'] > 0 ? 'ادامه' : 'شروع') . ' اجرا</button> <small>در صورت قطع اتصال، دوباره «ادامه» بزنید؛ از همان ردیف ادامه می‌یابد.</small></p>' : '')
                 . '<table><thead><tr><th>نتیجه</th><th>تعداد</th></tr></thead><tbody>';
             foreach ($cnt as $c) $h .= '<tr><td data-label="نتیجه">' . $this->runBadge((string)$c['action']) . '</td><td data-label="تعداد">' . (int)$c['c'] . '</td></tr>';
             $h .= '</tbody></table>' . ($r['mode'] === 'dry' && $r['state'] === 'done' && is_file($dir . '/run-' . (int)$r['id'] . '.csv') ? '<form method="post" class="promote">' . $this->tok() . '<label class="chk"><input type="checkbox" name="confirm" value="1" required> گزارش آزمایشی را دیدم؛ همین فایل واقعی اجرا شود.</label> <button class="btn primary">ساخت اجرای واقعی با همین فایل</button></form>' : '') . '</div>';
@@ -529,6 +539,13 @@ class AdminController
         $this->page('ورود داده (import)', $h . '</tbody></table>');
     }
 
+    /** پیش از اجرای واقعی: آخرین بکاپ سالم را نشان می‌دهد؛ اگر در ۲۴ ساعت اخیر نبود هشدار با پیوند ساخت بکاپ می‌دهد (راه بازگشت = بازیابی همان بکاپ) */
+    private function importBackupNote(): string
+    {
+        $b = DB::one("SELECT file, created_at FROM {p}backups WHERE state = 'ok' ORDER BY id DESC LIMIT 1");
+        $recent = $b && strtotime((string)$b['created_at'] . ' UTC') > time() - 86400;
+        return '<span class="backup-note ' . ($recent ? 'ok' : 'warn') . '">' . ($recent ? 'آخرین بکاپ سالم: <bdi dir="ltr">' . e((string)$b['created_at']) . '</bdi> (UTC). اگر نتیجه خوب نبود، همان را در «بکاپ» بازیابی کنید.' : 'بکاپ سالمی در ۲۴ ساعت اخیر نیست. <a href="/admin/backups" target="_blank" rel="noopener">اول بکاپ بگیرید ↗</a>، بعد برگردید و اجرا کنید.') . '</span> ';
+    }
     private function importSteps(int $now): string
     {
         $o = '<ol class="steps" aria-label="مراحل ورود داده">';
@@ -536,7 +553,7 @@ class AdminController
         return $o . '</ol>';
     }
     /** سرستون‌های فایل را با ستون‌های شناخته‌شدهٔ ورودی تطبیق می‌دهد و ۵ ردیف نخست را نشان می‌دهد؛ ستون الزامی ناموجود هشدار می‌دهد. */
-    private function importPreview(string $source, string $file, bool $real, string $mode, bool $done): string
+    private function importPreview(string $source, string $file, bool $real, string $mode, bool $done, int $runId = 0, bool $editable = false): string
     {
         if (!is_file($file)) return '<p class="meta">فایل این اجرا دیگر روی سرور نیست؛ فقط گزارش ردیف‌ها در دسترس است.</p>';
         $article = $source === 'wp_posts_content';
@@ -546,15 +563,23 @@ class AdminController
         if (fread($fh, 3) !== "\xEF\xBB\xBF") rewind($fh);
         $head = fgetcsv($fh, 0, ',', '"', '') ?: []; $sample = []; while (count($sample) < 5 && ($r = fgetcsv($fh, 0, ',', '"', '')) !== false) { if ($r !== [null]) $sample[] = $r; }
         $count = count($sample); while (fgetcsv($fh, 0, ',', '"', '') !== false) $count++; fclose($fh);
-        $head = array_map(fn($x) => trim((string)$x), $head); $missing = array_keys(array_filter($known, fn($v, $k) => $v[1] === 1 && !in_array($k, $head, true), ARRAY_FILTER_USE_BOTH));
-        $o = '<section class="box"><h2>پیش‌نمایش فایل و نقشهٔ ستون‌ها</h2><p class="meta">' . Text::faDigits((string)$count) . ' ردیف داده · ' . Text::faDigits((string)count($head)) . ' ستون.' . ($done ? '' : ' ستون‌هایی که شناخته نشوند نادیده گرفته می‌شوند و چیزی از آن‌ها نوشته نمی‌شود.') . '</p>';
-        if ($missing) $o .= '<p class="flash err" role="alert">ستون الزامی در فایل نیست: ' . e(implode('، ', $missing)) . ' — این اجرا خطا می‌دهد؛ فایل درست را بارگذاری کنید.</p>';
+        $head = array_map(fn($x) => trim((string)$x), $head);
+        $mf = preg_replace('/\.csv$/', '.map.json', $file); $saved = is_file($mf) ? (json_decode((string)file_get_contents($mf), true) ?: []) : [];
+        $eff = []; foreach ($head as $i => $col) $eff[$i] = array_key_exists($col, $saved) ? (string)$saved[$col] : $col;
+        $missing = array_keys(array_filter($known, fn($v, $k) => $v[1] === 1 && !in_array($k, $eff, true), ARRAY_FILTER_USE_BOTH));
+        $o = '<section class="box"><h2>پیش‌نمایش فایل و نقشهٔ ستون‌ها</h2><p class="meta">' . Text::faDigits((string)$count) . ' ردیف داده · ' . Text::faDigits((string)count($head)) . ' ستون.' . ($editable ? ' اگر نام ستون‌های فایل شما فرق دارد، برای هر ستون فیلد مقصد را انتخاب کنید و «ذخیرهٔ نگاشت» بزنید؛ ستونِ «نادیده» چیزی نمی‌نویسد.' : '') . '</p>';
+        if ($missing) $o .= '<p class="flash err" role="alert">ستون الزامی در فایل نیست: ' . e(implode('، ', array_map(fn($k) => $known[$k][0], $missing))) . ' — این اجرا خطا می‌دهد؛ نگاشت را اصلاح کنید یا فایل درست را بارگذاری کنید.</p>';
+        if ($editable && $runId) $o .= '<form method="post" action="/admin/import/' . $runId . '">' . $this->tok() . '<input type="hidden" name="act" value="map">';
         $o .= '<div class="tablewrap"><table class="inventory"><thead><tr><th>ستون فایل</th><th>می‌شود</th><th>نمونهٔ ردیف اول</th></tr></thead><tbody>';
         foreach ($head as $i => $col) {
-            $t = $known[$col] ?? null; $attr = !$t && !$article && preg_match('/^(ویژگی|مشخصه)/u', $col);
-            $o .= '<tr><td data-label="ستون فایل"><bdi dir="auto">' . e($col) . '</bdi></td><td data-label="می‌شود">' . ($t ? \Ario\AdminUi::badge($t[0] . ($t[1] ? ' (الزامی)' : ''), 'ok') : ($attr ? \Ario\AdminUi::badge('مشخصهٔ فنی محصول', 'ok') : \Ario\AdminUi::badge('نادیده گرفته می‌شود', 'mute'))) . '</td><td data-label="نمونه"><bdi dir="auto">' . e(Text::truncate((string)($sample[0][$i] ?? ''), 60)) . '</bdi></td></tr>';
+            $to = $eff[$i]; $t = $known[$to] ?? null; $attr = !$t && !$article && $to !== '' && preg_match('/^(ویژگی|مشخصه)/u', $to);
+            $badge = $t ? \Ario\AdminUi::badge($t[0] . ($t[1] ? ' (الزامی)' : ''), 'ok') : ($attr ? \Ario\AdminUi::badge('مشخصهٔ فنی محصول', 'ok') : \Ario\AdminUi::badge('نادیده گرفته می‌شود', 'mute'));
+            $cell = $badge;
+            if ($editable && $runId) { $cell = '<select name="map[' . $i . ']" aria-label="فیلد مقصد برای ستون ' . e($col) . '"><option value=""' . ($t || $attr ? '' : ' selected') . '>— نادیده —</option>'; foreach ($known as $k => $v) $cell .= '<option value="' . e($k) . '"' . ($to === $k ? ' selected' : '') . '>' . e($v[0] . ($v[1] ? ' (الزامی)' : '')) . '</option>'; if ($attr) $cell .= '<option value="' . e($to) . '" selected>مشخصهٔ فنی محصول</option>'; $cell .= '</select> ' . $badge; }
+            $o .= '<tr><td data-label="ستون فایل"><bdi dir="auto">' . e($col) . '</bdi></td><td data-label="می‌شود">' . $cell . '</td><td data-label="نمونه"><bdi dir="auto">' . e(Text::truncate((string)($sample[0][$i] ?? ''), 60)) . '</bdi></td></tr>';
         }
-        return $o . '</tbody></table></div></section>';
+        $o .= '</tbody></table></div>' . ($editable && $runId ? '<p><button class="btn">ذخیرهٔ نگاشت</button></p></form>' : '');
+        return $o . '</section>';
     }
     private const RUN_FA = ['dry' => 'آزمایشی', 'real' => 'واقعی', 'done' => 'کامل شد', 'ready' => 'آماده', 'running' => 'در حال اجرا', 'prepared' => 'آماده', 'failed' => 'ناموفق', 'error' => 'خطا', 'created' => 'ساخته شد', 'updated' => 'به‌روز شد', 'unchanged' => 'بدون تغییر', 'skipped_locked' => 'رد شد؛ در پنل ویرایش شده', 'skipped' => 'رد شد', 'would_create' => 'ساخته می‌شود', 'would_update' => 'به‌روز می‌شود'];
     private function runFa(string $k): string { return self::RUN_FA[$k] ?? $k; }

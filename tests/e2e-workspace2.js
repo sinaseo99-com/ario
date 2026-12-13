@@ -69,6 +69,33 @@ const stamp = Date.now().toString(36).slice(-5);
   sql(`delete from ario_import_rows where run_id in (select id from ario_import_runs where file_name in ('tiny.csv','bad.csv'))`); sql("delete from ario_import_runs where file_name in ('tiny.csv','bad.csv')");
   execSync(`rm -f ${process.env.DOCROOT || '/var/www/ario-test/sina'}/_storage/imports/run-${runId}.* ${process.env.DOCROOT || '/var/www/ario-test/sina'}/_storage/imports/run-${realId}.*`);
 
+
+  console.log('— ۷) نگاشت دستی ستون‌ها در ورود داده');
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'ws3-')); const csv2 = path.join(dir2, 'custom.csv'); const lid2 = '97' + Math.floor(Math.random() * 90000 + 10000);
+  fs.writeFileSync(csv2, `﻿کد,عنوان کالا,توضیح\n${lid2},کالای نگاشت‌شده ${stamp},x\n`);
+  await a.goto(BASE + '/admin/import'); await a.selectOption('[name=kind]', 'wc_products'); await a.setInputFiles('input[name=csv]', csv2); await a.selectOption('[name=mode]', 'dry'); await Promise.all([a.waitForNavigation(), a.click('button.primary')]);
+  const rid2 = a.url().split('/').pop(); T((await a.locator('.flash.err').first().innerText()).includes('ستون الزامی'), 'پیش از نگاشت: هشدار ستون الزامی');
+  await a.selectOption('select[name="map[0]"]', 'شناسه'); await a.selectOption('select[name="map[1]"]', 'نام'); await a.selectOption('select[name="map[2]"]', 'Custom URI');
+  await Promise.all([a.waitForNavigation(), a.click('form input[value=map] ~ p button, form button:has-text("ذخیرهٔ نگاشت")')]);
+  T(await a.locator('.flash.err').count() === 0, 'پس از نگاشت: هشدار برطرف شد'); T(fs.existsSync(`${process.env.DOCROOT || '/var/www/ario-test/sina'}/_storage/imports/run-${rid2}.map.json`), 'نگاشت ذخیره شد');
+  await a.click('#run-go'); await a.waitForTimeout(2500); await a.reload();
+  T(sql(`select count(*) from ario_import_rows where run_id=${rid2} and action='error'`) === '0' && +sql(`select count(*) from ario_import_rows where run_id=${rid2}`) === 1, 'اجرای آزمایشی با نگاشت دستی بدون خطا روی ۱ ردیف');
+  await a.selectOption('select[name="map[0]"]', 'شناسه').catch(() => {});
+  await a.goto(BASE + '/admin/import/' + rid2); T(await a.locator('select[name="map[0]"]').count() === 0, 'پس از شروع اجرا نگاشت دیگر قابل تغییر نیست');
+  sql(`delete from ario_import_rows where run_id=${rid2}`); sql(`delete from ario_import_runs where id=${rid2}`);
+
+  console.log('— ۸) واگرد اقدام گروهی و راه بازگشت');
+  await a.goto(BASE + '/admin/products?status=published&sort=title&dir=asc'); const s2 = a.locator('input[data-sel]'); const pids = []; for (const i of [0, 1]) { await s2.nth(i).check(); pids.push(await s2.nth(i).getAttribute('value')); }
+  await a.selectOption('select[name=bulk]', 'draft'); a.once('dialog', d => d.accept()); await Promise.all([a.waitForNavigation(), a.click('[data-selbar] button')]);
+  T(sql(`select count(*) from ario_products where id in (${pids.join(',')}) and status='draft'`) === '2', 'اقدام گروهی: دو محصول پیش‌نویس شد'); T(await a.locator('.undo-bar').count() === 1, 'نوار «واگرد» نمایش داده شد');
+  await Promise.all([a.waitForNavigation(), a.click('.undo-bar button')]);
+  T(sql(`select count(*) from ario_products where id in (${pids.join(',')}) and status='published'`) === '2', 'واگرد: هر دو محصول به حالت قبل برگشتند'); T(await a.locator('.undo-bar').count() === 0, 'پس از واگرد نوار حذف شد');
+  sql("insert into ario_redirects (from_hash,from_path,to_path,code,enabled,hits,created_at) values (sha1('/ws-undo-" + stamp + "'),'/ws-undo-" + stamp + "','/',301,1,0,now())");
+  const rdid = sql(`select id from ario_redirects where from_path='/ws-undo-${stamp}'`); await a.goto(BASE + '/admin/redirects?q=' + stamp);
+  await a.locator('input[data-sel]').first().check(); await a.selectOption('select[name=bulk]', 'delete'); a.once('dialog', d => d.accept()); await Promise.all([a.waitForNavigation(), a.click('[data-selbar] button')]);
+  T(sql(`select count(*) from ario_redirects where id=${rdid}`) === '0', 'ریدایرکت حذف شد'); await Promise.all([a.waitForNavigation(), a.click('.undo-bar button')]);
+  T(sql(`select count(*) from ario_redirects where id=${rdid} and to_path='/'`) === '1', 'واگرد: ریدایرکت با همان مقدار برگشت'); sql(`delete from ario_redirects where id=${rdid}`);
+
   console.log('— ۶) مهاجرت، پیشخوان، ورودی‌ها، کاتالوگ، بکاپ');
   await a.goto(BASE + '/admin/migration'); T(await a.locator('#mg-steps.inventory').count() === 1 && (await a.locator('.mg-go.btn').count()) >= 1, 'مراحل مهاجرت: جدول و دکمه‌های استاندارد');
   await a.goto(BASE + '/admin'); T(await a.locator('table.inventory').count() >= 1 && (await a.textContent('body')).includes('آخرین بکاپ'), 'پیشخوان: جدول درخواست‌ها و وضعیت بکاپ');
