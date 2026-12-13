@@ -153,15 +153,15 @@ const fetchHtml = async (ctx, path) => { const r = await ctx.request.get(BASE + 
   T(k2.includes('بنر دسته دو ' + stamp) && !k3.includes('بنر دسته دو'), 'بنر اختصاصی فقط در همان دسته');
   // بنر سراسری ویرایش‌شده توسط ویراستار ممنوع (RBAC)
   console.log('— ۵) تنظیم تعداد نتایج؛ صفحهٔ ۲ بدون JS');
-  await a.goto(BASE + '/admin/settings'); await a.fill('[name=plp_per_page]', '40'); await a.click('form.box button.primary'); await a.waitForLoadState('networkidle');
+  await a.goto(BASE + '/admin/settings'); await a.fill('[name=plp_per_page]', '40'); await a.click('form.editor .savebar button.primary'); await a.waitForLoadState('networkidle');
   const cnt = h => (h.match(/<article class="unit"/g) || []).length;
   const [, plAll] = await fetchHtml(pub, '/product/'); const total = (plAll.match(/(\d[\d٠-٩۰-۹]*)\s*(محصول|مدل)/) || [])[0] || ''; const nAll = cnt(plAll);
-  await a.fill('[name=plp_per_page]', '4'); await a.click('form.box button.primary'); await a.waitForLoadState('networkidle');
+  await a.fill('[name=plp_per_page]', '4'); await a.click('form.editor .savebar button.primary'); await a.waitForLoadState('networkidle');
   const [, pl] = await fetchHtml(pub, '/product/'); const cards = cnt(pl);
   T(cards === Math.min(4, nAll), 'تعداد کارت‌ها از تنظیم پنل: ' + cards + ' (کل در ۴۰: ' + nAll + ')');
   if (nAll > 4) { const [s2s, pl2] = await fetchHtml(pub, '/product/?page=2'); T(s2s === 200 && cnt(pl2) >= 1 && cnt(pl2) <= 4, 'صفحهٔ ۲ (HTML سرور، بدون JS): ' + cnt(pl2) + ' کارت'); }
   else console.log('  SKIP صفحهٔ ۲: در این پایگاه فقط ' + nAll + ' محصول است (در پایگاه اصلی آزموده می‌شود)');
-  await a.goto(BASE + '/admin/settings'); await a.fill('[name=plp_per_page]', '10'); await a.click('form.box button.primary'); await a.waitForLoadState('networkidle');
+  await a.goto(BASE + '/admin/settings'); await a.fill('[name=plp_per_page]', '10'); await a.click('form.editor .savebar button.primary'); await a.waitForLoadState('networkidle');
 
   console.log('— ۶) فرم استعلام: فیلد اجباری، ارسال از محصول، صندوق، ارجاع، یادداشت');
   sql("delete from ario_form_fields where form_key='product'"); await a.goto(BASE + '/admin/forms'); const sec = a.locator('section', { hasText: 'استعلام محصول' }).first();

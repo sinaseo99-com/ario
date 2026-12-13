@@ -99,9 +99,19 @@ class AdminController
         foreach ($cards as [$perm, $href, $n, $lbl]) if (Auth::can($perm)) $b .= '<a class="stat" href="' . $href . '"><b>' . $n . '</b><span>' . e($lbl) . '</span></a>';
         $b .= '</div>';
         if (Auth::can('inquiries.view')) {
-            $b .= '<h2>آخرین درخواست‌ها</h2><table><thead><tr><th>نام</th><th>مورد</th><th>وضعیت</th><th>زمان (UTC)</th></tr></thead><tbody>';
-            foreach (DB::all('SELECT id, name, product_title, status, created_at FROM {p}leads ORDER BY id DESC LIMIT 6') as $l) $b .= '<tr><td><a href="/admin/inquiries/' . $l['id'] . '">' . e($l['name']) . '</a></td><td>' . e(Text::truncate((string)$l['product_title'], 50)) . '</td><td>' . e(self::STATUS_FA[$l['status']] ?? $l['status']) . '</td><td dir="ltr">' . e($l['created_at']) . '</td></tr>';
-            $b .= '</tbody></table>';
+            $leads = DB::all('SELECT id, name, product_title, status, created_at FROM {p}leads ORDER BY id DESC LIMIT 6');
+            $b .= '<section class="panel"><div class="list-head"><h2>آخرین درخواست‌ها</h2><a class="btn ghost" href="/admin/inquiries">همهٔ درخواست‌ها</a></div>';
+            if (!$leads) $b .= '<div class="empty"><p><b>هنوز درخواستی ثبت نشده است.</b></p></div>';
+            else {
+                $b .= '<div class="tablewrap"><table class="inventory"><thead><tr><th>نام</th><th>مورد</th><th>وضعیت</th><th>زمان ثبت (UTC)</th></tr></thead><tbody>';
+                foreach ($leads as $l) $b .= '<tr><td class="idcell"><a class="record" href="/admin/inquiries/' . $l['id'] . '"><span class="record-initial" aria-hidden="true">' . e(mb_substr((string)$l['name'], 0, 1)) . '</span><span><b>' . e($l['name']) . '</b></span></a></td><td data-label="مورد">' . e(Text::truncate((string)$l['product_title'], 50)) . '</td><td data-label="وضعیت">' . \Ario\AdminUi::badge(self::STATUS_FA[$l['status']] ?? $l['status'], $l['status'] === 'new' ? 'warn' : 'mute') . '</td><td data-label="زمان ثبت"><bdi dir="ltr">' . e($l['created_at']) . '</bdi></td></tr>';
+                $b .= '</tbody></table></div>';
+            }
+            $b .= '</section>';
+        }
+        if (Auth::can('settings')) {
+            $files = glob(\Ario\Backup::dir() . '/*') ?: []; usort($files, fn($x, $y) => filemtime($y) <=> filemtime($x)); $lastB = $files[0] ?? null;
+            $b .= '<p class="meta">آخرین بکاپ: ' . ($lastB ? '<b><bdi dir="ltr">' . e(date('Y-m-d H:i', filemtime($lastB))) . '</bdi></b> · ' . e(number_format(filesize($lastB) / 1048576, 1)) . ' مگابایت' : '<b>هنوز بکاپی گرفته نشده</b> — پیش از هر ارتقا بگیرید') . ' · <a href="/admin/backups">مدیریت بکاپ</a></p>';
         }
         $b .= '<p class="meta">نسخه ' . e(ARIO_VERSION) . ' · PHP ' . e(PHP_VERSION) . ' · ایندکس موتورهای جست‌وجو: <b>' . (Settings::get('robots_index') === '1' ? 'روشن' : 'خاموش (پیش‌نمایش)') . '</b></p>';
         $this->page('پیشخوان آریو', $b);
@@ -431,9 +441,23 @@ class AdminController
             $this->flash('تنظیمات ذخیره شد.'); Http::redirect('/admin/settings');
         }
         $s = Settings::all();
-        $h = '<form method="post" class="box narrow">' . $this->tok();
-        foreach ($fields as $k => $l) $h .= '<label>' . e($l) . (in_array($k, ['about', 'inquiry_ok_message', 'address'], true) ? '<textarea name="' . $k . '" rows="3">' . e((string)$s[$k]) . '</textarea>' : '<input name="' . $k . '" value="' . e((string)$s[$k]) . '"' . (str_contains($k, 'tel') || str_contains($k, 'url') || str_contains($k, 'social_') || $k === 'email' ? ' dir="ltr"' : '') . '>') . '</label>';
-        $h .= '<label><input type="checkbox" name="robots_index" value="1"' . ($s['robots_index'] === '1' ? ' checked' : '') . '> اجازه ایندکس به موتورهای جست‌وجو (روی نسخه پیش‌نمایش خاموش بماند)</label><button class="primary">ذخیره</button></form>';
+        $groups = [
+            'تماس و نشانی' => ['site_name', 'phone_tel', 'phone_display', 'phone2_tel', 'phone2_display', 'email', 'address', 'hours_1_label', 'hours_1', 'hours_2_label', 'hours_2'],
+            'فوتر و شبکه‌های اجتماعی' => ['about', 'whatsapp_url', 'tour_url', 'social_aparat', 'social_linkedin', 'social_youtube', 'social_telegram', 'social_instagram'],
+            'استعلام و مشاوره' => ['inquiry_button', 'inquiry_ok_message', 'metal_cta_label', 'metal_cta_tel'],
+            'فهرست‌ها و نشانی پایه' => ['plp_per_page', 'base_url'],
+        ];
+        $seen = []; $field = function (string $k) use ($fields, $s, &$seen): string {
+            if (!isset($fields[$k])) return ''; $seen[$k] = 1; $l = $fields[$k];
+            $ltr = str_contains($k, 'tel') || str_contains($k, 'url') || str_contains($k, 'social_') || $k === 'email';
+            return '<label' . (in_array($k, ['about', 'inquiry_ok_message', 'address'], true) ? ' class="wide"' : '') . '>' . e($l) . (in_array($k, ['about', 'inquiry_ok_message', 'address'], true) ? '<textarea name="' . $k . '" rows="3">' . e((string)$s[$k]) . '</textarea>' : '<input name="' . $k . '" value="' . e((string)$s[$k]) . '"' . ($ltr ? ' dir="ltr"' : '') . '>') . '</label>';
+        };
+        $h = '<form method="post" class="editor" data-guard>' . $this->tok() . '<div class="main-col">';
+        foreach ($groups as $gt => $keys) { $h .= '<section class="box"><h2 style="margin-top:0">' . e($gt) . '</h2><div class="fields">'; foreach ($keys as $k) $h .= $field($k); $h .= '</div></section>'; }
+        $rest = ''; foreach ($fields as $k => $_) if (!isset($seen[$k])) $rest .= $field($k);
+        if ($rest !== '') $h .= '<section class="box"><h2 style="margin-top:0">سایر</h2><div class="fields">' . $rest . '</div></section>';
+        $h .= '</div><aside class="panel side-card" aria-label="انتشار"><h2>انتشار و موتورهای جست‌وجو</h2><label class="chk"><input type="checkbox" name="robots_index" value="1"' . ($s['robots_index'] === '1' ? ' checked' : '') . '> اجازه ایندکس به موتورهای جست‌وجو</label><p class="meta">روی نسخهٔ پیش‌نمایش (/sina/) خاموش بماند.</p>'
+            . '<div class="savebar"><button class="primary">ذخیره تنظیمات</button></div></aside></form>';
         $this->page('تنظیمات', $h);
     }
 
@@ -475,17 +499,25 @@ class AdminController
             Auth::audit('import.start', 'import', (string)$run, $mode);
             Http::redirect('/admin/import/' . $run);
         }
+        if (ctype_digit($sub) && $sub !== '' && Http::method() === 'POST') {      // تبدیل اجرای آزمایشی کامل‌شده به اجرای واقعی با همان فایل
+            $this->csrf(); $old = DB::one('SELECT * FROM {p}import_runs WHERE id = ?', [(int)$sub]); $oldFile = $dir . '/run-' . (int)$sub . '.csv';
+            if (!$old || $old['mode'] !== 'dry' || $old['state'] !== 'done' || !is_file($oldFile) || Http::post('confirm') !== '1') { $this->flash('برای اجرای واقعی، اجرای آزمایشی باید کامل شده و تأیید علامت زده شود.'); Http::redirect('/admin/import/' . (int)$sub); }
+            $new = Importer::startRun((string)$old['source'], (string)$old['file_name'], 'real', $old['only_ids'] ?: null, Auth::user()['id']); copy($oldFile, $dir . '/run-' . $new . '.csv');
+            Auth::audit('import.start', 'import', (string)$new, 'real-from-dry:' . (int)$sub); Http::redirect('/admin/import/' . $new);
+        }
         if (ctype_digit($sub) && $sub !== '') {
             $r = DB::one('SELECT * FROM {p}import_runs WHERE id = ?', [(int)$sub]);
             if (!$r) $this->page('پیدا نشد', '<p>اجرا وجود ندارد.</p>', 404);
             $rows = DB::all("SELECT * FROM {p}import_rows WHERE run_id = ? AND action IN ('error','skipped_locked') ORDER BY id LIMIT 200", [$r['id']]);
             $cnt = DB::all('SELECT action, COUNT(*) c FROM {p}import_rows WHERE run_id = ? GROUP BY action', [$r['id']]);
-            $h = '<div class="box"><p>حالت: <b>' . ($r['mode'] === 'dry' ? 'آزمایشی (dry-run) — چیزی نوشته نمی‌شود' : 'واقعی') . '</b> · فایل: <bdi dir="ltr">' . e($r['file_name']) . '</bdi> · وضعیت: <b id="run-state">' . e($this->runFa((string)$r['state'])) . '</b></p>'
+            $stepNo = $r['state'] === 'done' ? 4 : ((int)$r['cursor_pos'] > 0 || $r['state'] === 'running' ? 3 : 2);
+            $h = $this->importSteps($stepNo) . $this->importPreview((string)$r['source'], $dir . '/run-' . (int)$r['id'] . '.csv', $r['mode'] === 'real' && $r['state'] !== 'done', (string)$r['mode'], $r['state'] === 'done');
+            $h .= '<div class="box"><p>حالت: <b>' . ($r['mode'] === 'dry' ? 'آزمایشی (dry-run) — چیزی نوشته نمی‌شود' : 'واقعی') . '</b> · فایل: <bdi dir="ltr">' . e($r['file_name']) . '</bdi> · وضعیت: <b id="run-state">' . e($this->runFa((string)$r['state'])) . '</b></p>'
                 . '<progress id="run-bar" max="' . max(1, (int)$r['total_rows']) . '" value="' . (int)$r['cursor_pos'] . '"></progress> <span id="run-text"></span>'
-                . ($r['state'] !== 'done' ? '<p><button class="primary" id="run-go" data-run="' . (int)$r['id'] . '" data-csrf="' . e(Csrf::session()) . '">' . ($r['cursor_pos'] > 0 ? 'ادامه' : 'شروع') . ' اجرا</button> <small>در صورت قطع اتصال، دوباره «ادامه» بزنید؛ از همان ردیف ادامه می‌یابد.</small></p>' : '')
+                . ($r['state'] !== 'done' ? '<p>' . ($r['mode'] === 'real' && $r['cursor_pos'] == 0 ? '<label class="chk"><input type="checkbox" data-gate="#run-go"> متوجه‌ام که این اجرا در دیتابیس می‌نویسد (محصول ویرایش‌شده در پنل رونویسی نمی‌شود).</label> ' : '') . '<button class="primary" id="run-go"' . ($r['mode'] === 'real' && $r['cursor_pos'] == 0 ? ' disabled' : '') . ' data-run="' . (int)$r['id'] . '" data-csrf="' . e(Csrf::session()) . '">' . ($r['cursor_pos'] > 0 ? 'ادامه' : 'شروع') . ' اجرا</button> <small>در صورت قطع اتصال، دوباره «ادامه» بزنید؛ از همان ردیف ادامه می‌یابد.</small></p>' : '')
                 . '<table><thead><tr><th>نتیجه</th><th>تعداد</th></tr></thead><tbody>';
             foreach ($cnt as $c) $h .= '<tr><td data-label="نتیجه">' . $this->runBadge((string)$c['action']) . '</td><td data-label="تعداد">' . (int)$c['c'] . '</td></tr>';
-            $h .= '</tbody></table></div>';
+            $h .= '</tbody></table>' . ($r['mode'] === 'dry' && $r['state'] === 'done' && is_file($dir . '/run-' . (int)$r['id'] . '.csv') ? '<form method="post" class="promote">' . $this->tok() . '<label class="chk"><input type="checkbox" name="confirm" value="1" required> گزارش آزمایشی را دیدم؛ همین فایل واقعی اجرا شود.</label> <button class="btn primary">ساخت اجرای واقعی با همین فایل</button></form>' : '') . '</div>';
             if ($rows) { $h .= '<h2>خطاها و رکوردهای رد‌شده</h2><table><tbody>'; foreach ($rows as $x) $h .= '<tr><td data-label="شناسهٔ مبدأ"><bdi dir="ltr">' . e($x['legacy_id']) . '</bdi></td><td data-label="نتیجه">' . $this->runBadge((string)$x['action']) . '</td><td data-label="توضیح">' . e($x['message']) . '</td></tr>'; $h .= '</tbody></table>'; }
             $this->page('اجرای import #' . $r['id'], $h);
         }
@@ -497,18 +529,38 @@ class AdminController
         $this->page('ورود داده (import)', $h . '</tbody></table>');
     }
 
+    private function importSteps(int $now): string
+    {
+        $o = '<ol class="steps" aria-label="مراحل ورود داده">';
+        foreach (['۱) انتخاب فایل', '۲) پیش‌نمایش و نقشهٔ ستون‌ها', '۳) اجرا', '۴) نتیجه و خطاها'] as $i => $t) $o .= '<li' . ($i + 1 === $now ? ' aria-current="step" class="on"' : ($i + 1 < $now ? ' class="done"' : '')) . '>' . e($t) . '</li>';
+        return $o . '</ol>';
+    }
+    /** سرستون‌های فایل را با ستون‌های شناخته‌شدهٔ ورودی تطبیق می‌دهد و ۵ ردیف نخست را نشان می‌دهد؛ ستون الزامی ناموجود هشدار می‌دهد. */
+    private function importPreview(string $source, string $file, bool $real, string $mode, bool $done): string
+    {
+        if (!is_file($file)) return '<p class="meta">فایل این اجرا دیگر روی سرور نیست؛ فقط گزارش ردیف‌ها در دسترس است.</p>';
+        $article = $source === 'wp_posts_content';
+        $known = $article ? ['ID' => ['شناسهٔ مبدأ', 1], 'Title' => ['عنوان', 1], 'Content' => ['متن', 0], 'Excerpt' => ['خلاصه', 0], 'Status' => ['وضعیت', 0], 'Date' => ['تاریخ انتشار', 0], 'Custom URI' => ['نشانی', 0], 'Image URL' => ['تصویر', 0], 'Image Alt Text' => ['متن جایگزین تصویر', 0], 'Author First Name' => ['نام نویسنده', 0], 'Author Last Name' => ['نام‌خانوادگی نویسنده', 0], 'Author ID' => ['شناسهٔ نویسنده', 0]]
+            : ['شناسه' => ['شناسهٔ مبدأ', 1], 'نام' => ['عنوان محصول', 1], 'نوع' => ['نوع محصول', 0], 'شناسه محصول' => ['کد/SKU', 0], 'منتشر شده' => ['وضعیت انتشار', 0], 'قابل مشاهده در کاتالوگ' => ['نمایش در کاتالوگ', 0], 'توضیح کوتاه' => ['خلاصه', 0], 'توضیحات' => ['متن', 0], 'دسته‌ها' => ['دسته‌ها', 0], 'تصاویر' => ['تصویرها', 0], 'Custom URI' => ['نشانی', 0]];
+        $fh = @fopen($file, 'rb'); if (!$fh) return '';
+        if (fread($fh, 3) !== "\xEF\xBB\xBF") rewind($fh);
+        $head = fgetcsv($fh, 0, ',', '"', '') ?: []; $sample = []; while (count($sample) < 5 && ($r = fgetcsv($fh, 0, ',', '"', '')) !== false) { if ($r !== [null]) $sample[] = $r; }
+        $count = count($sample); while (fgetcsv($fh, 0, ',', '"', '') !== false) $count++; fclose($fh);
+        $head = array_map(fn($x) => trim((string)$x), $head); $missing = array_keys(array_filter($known, fn($v, $k) => $v[1] === 1 && !in_array($k, $head, true), ARRAY_FILTER_USE_BOTH));
+        $o = '<section class="box"><h2>پیش‌نمایش فایل و نقشهٔ ستون‌ها</h2><p class="meta">' . Text::faDigits((string)$count) . ' ردیف داده · ' . Text::faDigits((string)count($head)) . ' ستون.' . ($done ? '' : ' ستون‌هایی که شناخته نشوند نادیده گرفته می‌شوند و چیزی از آن‌ها نوشته نمی‌شود.') . '</p>';
+        if ($missing) $o .= '<p class="flash err" role="alert">ستون الزامی در فایل نیست: ' . e(implode('، ', $missing)) . ' — این اجرا خطا می‌دهد؛ فایل درست را بارگذاری کنید.</p>';
+        $o .= '<div class="tablewrap"><table class="inventory"><thead><tr><th>ستون فایل</th><th>می‌شود</th><th>نمونهٔ ردیف اول</th></tr></thead><tbody>';
+        foreach ($head as $i => $col) {
+            $t = $known[$col] ?? null; $attr = !$t && !$article && preg_match('/^(ویژگی|مشخصه)/u', $col);
+            $o .= '<tr><td data-label="ستون فایل"><bdi dir="auto">' . e($col) . '</bdi></td><td data-label="می‌شود">' . ($t ? \Ario\AdminUi::badge($t[0] . ($t[1] ? ' (الزامی)' : ''), 'ok') : ($attr ? \Ario\AdminUi::badge('مشخصهٔ فنی محصول', 'ok') : \Ario\AdminUi::badge('نادیده گرفته می‌شود', 'mute'))) . '</td><td data-label="نمونه"><bdi dir="auto">' . e(Text::truncate((string)($sample[0][$i] ?? ''), 60)) . '</bdi></td></tr>';
+        }
+        return $o . '</tbody></table></div></section>';
+    }
     private const RUN_FA = ['dry' => 'آزمایشی', 'real' => 'واقعی', 'done' => 'کامل شد', 'ready' => 'آماده', 'running' => 'در حال اجرا', 'prepared' => 'آماده', 'failed' => 'ناموفق', 'error' => 'خطا', 'created' => 'ساخته شد', 'updated' => 'به‌روز شد', 'unchanged' => 'بدون تغییر', 'skipped_locked' => 'رد شد؛ در پنل ویرایش شده', 'skipped' => 'رد شد', 'would_create' => 'ساخته می‌شود', 'would_update' => 'به‌روز می‌شود'];
     private function runFa(string $k): string { return self::RUN_FA[$k] ?? $k; }
     private function runBadge(string $k): string { $t = in_array($k, ['done', 'created', 'updated'], true) ? 'ok' : (in_array($k, ['error', 'failed'], true) ? 'no' : (in_array($k, ['skipped_locked', 'skipped'], true) ? 'warn' : 'mute')); return \Ario\AdminUi::badge($this->runFa($k), $t); }
     // ───────── موارد برای بازبینی ─────────
-    private function review(): void
-    {
-        if (Http::method() === 'POST') { $this->csrf(); DB::update('review_flags', ['resolved' => Http::post('resolve') === '1' ? 1 : 0], 'id = ?', [(int)Http::post('id')]); Auth::audit('review.update', 'flag', Http::post('id')); Http::redirect('/admin/review'); }
-        $rows = DB::all('SELECT f.*, p.title, p.id pid FROM {p}review_flags f LEFT JOIN {p}products p ON f.entity_type = \'product\' AND p.legacy_id = f.entity_id ORDER BY f.resolved, f.code, f.id LIMIT 300');
-        $t = '<table><thead><tr><th>نوع</th><th>موجودیت</th><th>توضیح</th><th>وضعیت</th></tr></thead><tbody>';
-        foreach ($rows as $r) $t .= '<tr><td>' . e($r['code']) . '</td><td>' . ($r['pid'] ? '<a href="/admin/products/' . (int)$r['pid'] . '">' . e($r['title']) . '</a> <small dir="ltr">#' . e($r['entity_id']) . '</small>' : e($r['entity_type'] . ' #' . $r['entity_id'])) . '</td><td>' . e($r['detail']) . '</td><td><form method="post">' . $this->tok() . '<input type="hidden" name="id" value="' . $r['id'] . '"><input type="hidden" name="resolve" value="' . ($r['resolved'] ? 0 : 1) . '"><button class="ghost">' . ($r['resolved'] ? 'بازگشایی' : 'رفع‌شده') . '</button></form></td></tr>';
-        $this->page('موارد برای بازبینی', $t . '</tbody></table>' . ($rows ? '' : '<p>موردی نیست.</p>'));
-    }
+    private function review(): void { (new AdminLists())->listReview(); }
 
     // ───────── محتوای غنی محصول: اسناد، پرسش‌ها، روابط، بلوک‌ها ─────────
     /** بخش‌های ویرایشگر محصول: اسناد (فهرست بازشو)، پرسش‌ها، روابط، بلوک‌ها. نام فیلدها همان قبلی است. */

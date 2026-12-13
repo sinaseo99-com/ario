@@ -148,4 +148,32 @@ final class AdminLists extends AdminController
         AdminUi::$actions = '<a class="btn primary" href="/admin/authors/new">+ نویسندهٔ تازه</a>';
         $this->page('نویسندگان', AdminList::render($c));
     }
+
+    public function listReview(): void
+    {
+        $codes = []; foreach (DB::all('SELECT code, COUNT(*) c FROM {p}review_flags GROUP BY code ORDER BY code') as $r) $codes[$r['code']] = $r['code'] . ' (' . Text::faDigits((string)$r['c']) . ')';
+        $c = [
+            'key' => 'review', 'url' => '/admin/review', 'noun' => 'مورد', 'title' => 'موارد برای بازبینی', 'placeholder' => 'جست‌وجو در توضیح یا شناسه',
+            'from' => '{p}review_flags f LEFT JOIN {p}products p ON f.entity_type = \'product\' AND p.legacy_id = f.entity_id',
+            'select' => 'f.id, f.code, f.entity_type, f.entity_id, f.detail, f.resolved, p.title, p.id pid',
+            'where' => ['1=1'], 'search' => ['f.detail', 'f.entity_id', 'p.title'], 'tiebreak' => 'f.id', 'sort' => ['status', 'asc'], 'identity' => 'what',
+            'filters' => ['state' => ['وضعیت', ['0' => 'باز', '1' => 'رفع‌شده'], 'f.resolved = ?'], 'code' => ['نوع', $codes, 'f.code = ?']],
+            'columns' => [
+                'what' => ['label' => 'موجودیت', 'sort' => 'p.title', 'cell' => fn($r) => $r['pid'] ? AdminUi::identity((string)$r['title'], '/admin/products/' . (int)$r['pid'], '#' . $r['entity_id']) : e($r['entity_type'] . ' #' . $r['entity_id'])],
+                'code' => ['label' => 'نوع', 'sort' => 'f.code', 'default' => true, 'cell' => fn($r) => '<bdi dir="ltr">' . e((string)$r['code']) . '</bdi>'],
+                'detail' => ['label' => 'توضیح', 'default' => true, 'cell' => fn($r) => e(Text::truncate((string)$r['detail'], 160))],
+                'status' => ['label' => 'وضعیت', 'sort' => 'f.resolved', 'default' => true, 'cell' => fn($r) => AdminUi::badge($r['resolved'] ? 'رفع‌شده' : 'باز', $r['resolved'] ? 'ok' : 'warn')],
+            ],
+            'bulk' => ['resolve' => ['علامت‌گذاری «رفع‌شده»', 'products'], 'reopen' => ['بازگشایی', 'products']],
+            'menu' => fn($r) => array_values(array_filter([$r['pid'] ? ['ویرایش محصول', '/admin/products/' . (int)$r['pid']] : null])),
+            'empty' => 'موردی برای بازبینی نیست.',
+        ];
+        if (Http::method() === 'POST' && Http::post('bulk') === '') {          // رفع/بازگشایی تکی (فرم قدیمی)
+            $this->csrf(); DB::update('review_flags', ['resolved' => Http::post('resolve') === '1' ? 1 : 0], 'id = ?', [(int)Http::post('id')]); Auth::audit('review.update', 'flag', Http::post('id')); Http::redirect('/admin/review?back=1');
+        }
+        if (Http::method() === 'POST') AdminList::bulk($c, function (string $act, array $ids): int {
+            $in = implode(',', array_fill(0, count($ids), '?')); $n = DB::exec("UPDATE {p}review_flags SET resolved = " . ($act === 'resolve' ? 1 : 0) . " WHERE id IN ($in)", $ids); return $n;
+        });
+        $this->page('موارد برای بازبینی', AdminList::render($c));
+    }
 }

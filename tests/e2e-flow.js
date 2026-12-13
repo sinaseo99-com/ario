@@ -26,7 +26,7 @@ const SHOT = __dirname + '/shots/';
     if (mode) await page.selectOption('[name=mode]', mode); if (only) await page.fill('[name=only_ids]', only);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('button.primary')]);
   };
-  const runAll = async () => { await page.click('#run-go'); await page.waitForFunction(() => document.getElementById('run-state')?.textContent === 'done' || false, null, { timeout: 120000 }).catch(() => {}); await page.waitForLoadState('load'); await page.waitForTimeout(800); };
+  const runAll = async () => { if (await page.locator('[data-gate]').count()) await page.check('[data-gate]'); await page.click('#run-go'); await page.waitForFunction(() => ['done', 'کامل شد'].includes(document.getElementById('run-state')?.textContent) || false, null, { timeout: 120000 }).catch(() => {}); await page.waitForLoadState('load'); await page.waitForTimeout(800); };
   const summary = async () => (await page.$$eval('table tbody tr', r => r.slice(0, 8).map(x => x.innerText.replace(/\s+/g, ' ')))).join(' | ');
   await upload('wc_products', path.join(SRC, WC), 'dry', '41802'); await runAll();
   log((await page.textContent('main')).includes('dry-run') || (await page.textContent('main')).includes('آزمایشی'), 'dry-run برای 41802: ' + await summary());
@@ -73,7 +73,7 @@ const SHOT = __dirname + '/shots/';
   log(after.includes('<dd>۱۱ اسب بخار</dd>') && after.includes('<b>۱۱</b>') && !after.includes('<dd>۷.۵ اسب بخار</dd>'), 'صفحه محصول مقدار جدید را از دیتابیس می‌خواند (جدول + شاخص ۱۱)');
   log(sql('SELECT path_raw FROM ario_permalinks WHERE target_id=' + pid).includes('felder-k945s'), 'مسیر ثابت مستقل از ویرایش (' + sql('SELECT path_raw FROM ario_permalinks WHERE target_id=' + pid) + ')');
   await upload('wc_products', path.join(SRC, WC), 'real', '41802'); await runAll();
-  log((await page.textContent('main')).includes('skipped_locked') && sql('SELECT raw_value FROM ario_product_attributes WHERE product_id=' + pid + " AND name='قدرت موتور'") === '11 اسب بخار', 'import مجدد ویرایش دستی را رونویسی نکرد (skipped_locked)');
+  log(/skipped_locked|در پنل ویرایش شده/.test(await page.textContent('main')) && sql('SELECT raw_value FROM ario_product_attributes WHERE product_id=' + pid + " AND name='قدرت موتور'") === '11 اسب بخار', 'import مجدد ویرایش دستی را رونویسی نکرد (skipped_locked)');
   // ── خروجی عمومی: canonical، اسکیما، robots
   await page.goto(BASE + P); await page.screenshot({ path: SHOT + 'product-impl-final.png', fullPage: true });
   const canon = await page.getAttribute('link[rel=canonical]', 'href'); const ld = await page.$$eval('script[type="application/ld+json"]', e => e.map(x => JSON.parse(x.textContent)));

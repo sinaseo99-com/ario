@@ -34,17 +34,17 @@ final class AdminMigration extends AdminController
         $h .= '<div class="box"><h2>۱. بسته مهاجرت</h2><p>پوشهٔ خصوصی (بیرون از وب): <bdi dir="ltr">' . e($pd) . '</bdi></p>';
         $h .= '<p>بستهٔ فعلی: ' . ($zip ? '<bdi dir="ltr">' . e(basename($zip)) . '</bdi> (' . e(number_format((int)filesize($zip) / 1048576, 1)) . ' مگابایت)' : '<b>هنوز آپلود نشده</b>') . '</p>';
         $h .= '<p>یا فایل ZIP را مستقیم از File Manager در همین پوشه، زیرپوشهٔ <bdi dir="ltr">incoming/</bdi> بگذارید؛ یا اینجا انتخاب کنید (قطعه‌قطعه و ادامه‌پذیر آپلود می‌شود):</p>';
-        $h .= '<p><input type="file" id="mg-file" accept=".zip"> <button type="button" id="mg-up">آپلود</button> <progress id="mg-upbar" max="100" value="0" hidden></progress> <span id="mg-uptext" role="status"></span></p></div>';
+        $h .= '<p><input type="file" id="mg-file" accept=".zip"> <button type="button" class="btn" id="mg-up">آپلود</button> <progress id="mg-upbar" max="100" value="0" hidden></progress> <span id="mg-uptext" role="status"></span></p></div>';
         $h .= '<div class="box"><h2>۲. منبع رسانه (wp-content/uploads)</h2><form method="post" action="/admin/migration/settings">' . $this->tok() . '<label>مسیر کامل پوشهٔ uploads وردپرس روی همین هاست<input name="media_source" dir="ltr" value="' . e(Migration::mediaSource()) . '" placeholder="/home/USER/public_html/wp-content/uploads"></label> <button>ذخیره</button></form>';
         $src = Migration::mediaSource();
         $h .= '<p>' . ($src === '' ? '<span class="bad">تنظیم نشده</span>' : (is_dir($src) && is_readable($src) ? '<span class="ok">خواندنی ✓</span>' : '<span class="bad">پیدا نشد یا خوانده نمی‌شود ✗</span>')) . ' · فضای آزاد مقصد: ' . e(number_format((float)@disk_free_space(ARIO_ROOT) / 1073741824, 2)) . ' گیگابایت</p></div>';
         $h .= '<div class="box"><h2>۳. مراحل</h2><p>هر مرحله پس از ثبت موفق هر قطعه ذخیره می‌شود؛ اگر صفحه بسته شد یا قطع شد، «ادامه» از همان‌جا می‌رود. اجرای دوباره رکورد تکراری نمی‌سازد.</p>';
-        $h .= '<table id="mg-steps"><thead><tr><th>مرحله</th><th>وضعیت</th><th>پیشرفت</th><th></th></tr></thead><tbody>';
+        $h .= '<div class="tablewrap"><table class="inventory" id="mg-steps"><thead><tr><th>مرحله</th><th>وضعیت</th><th>پیشرفت</th><th></th></tr></thead><tbody>';
         foreach ($steps as $k => $s) {
-            $h .= '<tr data-step="' . e($k) . '"><td>' . e($s['label']) . '</td><td class="st">' . e($this->stateFa($s['state'])) . ($s['message'] ? '<br><small>' . e($s['message']) . '</small>' : '') . '</td><td class="pg">' . Text::faDigits((string)$s['done_count']) . ' / ' . Text::faDigits((string)$s['total']) . '</td>'
-                . '<td><button type="button" class="mg-go">' . ($s['state'] === 'pending' ? 'شروع' : ($s['state'] === 'done' ? 'اجرای دوباره' : 'ادامه')) . '</button> <button type="button" class="ghost mg-reset">از صفر</button></td></tr>';
+            $h .= '<tr data-step="' . e($k) . '"><td data-label="مرحله">' . e($s['label']) . '</td><td class="st" data-label="وضعیت">' . e($this->stateFa($s['state'])) . ($s['message'] ? '<br><small>' . e($s['message']) . '</small>' : '') . '</td><td class="pg" data-label="پیشرفت">' . Text::faDigits((string)$s['done_count']) . ' / ' . Text::faDigits((string)$s['total']) . '</td>'
+                . '<td class="rowaction"><button type="button" class="btn primary mg-go">' . ($s['state'] === 'pending' ? 'شروع' : ($s['state'] === 'done' ? 'اجرای دوباره' : 'ادامه')) . '</button> <button type="button" class="btn ghost mg-reset">از صفر</button></td></tr>';
         }
-        $h .= '</tbody></table><p><button type="button" id="mg-all">اجرای همهٔ مرحله‌ها پشت‌سرهم</button> <button type="button" class="ghost" id="mg-stop">توقف</button> <span id="mg-msg" role="status"></span></p></div>';
+        $h .= '</tbody></table></div><p><button type="button" class="btn primary" id="mg-all">اجرای همهٔ مرحله‌ها پشت‌سرهم</button> <button type="button" class="btn ghost" id="mg-stop">توقف</button> <span id="mg-msg" role="status"></span></p></div>';
         $h .= '<div class="box"><h2>۴. فایل‌های ناموجود در منبع</h2><p>فقط پس از کپی محلی: فایل‌های «پیدا نشد» از آدرس اصلی سایت قدیم دریافت می‌شوند (فقط تصویر و PDF، میزبان مجاز).</p><form method="post" action="/admin/migration/remote" id="mg-remote">' . $this->tok() . '<button>دریافت ناموفق‌ها از آدرس اصلی</button></form></div>';
         $h .= '<div class="box"><h2>۵. گزارش تطبیق</h2>' . $this->reportTable() . '<p><a href="/admin/migration/report">دریافت گزارش JSON</a> · <a href="/admin/migration/items?action=failed">ناموفق‌ها</a> · <a href="/admin/migration/items?action=review">نیازمند بازبینی</a> · <a href="/admin/migration/items?step=links">پیوندهای داخلی نامعتبر</a> · <a href="/admin/migration/items?step=files&amp;action=failed">فایل‌های ناموجود</a> · <a href="/admin/migration/legacy">محتوای قدیمی صفحه‌ها</a></p></div>';
         $h .= '<script>window.MG={csrf:' . json_encode(\Ario\Csrf::session()) . ',steps:' . json_encode(array_keys($steps)) . '}</script>' . $this->js();
@@ -55,9 +55,10 @@ final class AdminMigration extends AdminController
     private function reportTable(): string
     {
         $r = Migration::report();
-        $t = '<table><thead><tr><th>نوع داده</th><th>در منبع</th><th>منتقل‌شده</th><th>یکی‌شده با موجود</th><th>نیازمند بازبینی</th><th>ردشده</th><th>ناموفق</th><th>اختلاف</th></tr></thead><tbody>';
-        foreach ($r['entities'] as $e) $t .= '<tr><td>' . e($e['label']) . '</td>' . implode('', array_map(fn($k) => '<td>' . Text::faDigits((string)$e[$k]) . '</td>', ['source', 'migrated', 'matched', 'review', 'skipped', 'failed', 'gap'])) . '</tr>';
-        return $t . '</tbody></table>';
+        $t = '<div class="tablewrap"><table class="inventory"><thead><tr><th>نوع داده</th><th>در منبع</th><th>منتقل‌شده</th><th>یکی‌شده با موجود</th><th>نیازمند بازبینی</th><th>ردشده</th><th>ناموفق</th><th>اختلاف</th></tr></thead><tbody>';
+        $lab = ['source' => 'در منبع', 'migrated' => 'منتقل‌شده', 'matched' => 'یکی‌شده با موجود', 'review' => 'نیازمند بازبینی', 'skipped' => 'ردشده', 'failed' => 'ناموفق', 'gap' => 'اختلاف'];
+        foreach ($r['entities'] as $e) $t .= '<tr><td data-label="نوع داده">' . e($e['label']) . '</td>' . implode('', array_map(fn($k) => '<td data-label="' . $lab[$k] . '">' . Text::faDigits((string)$e[$k]) . '</td>', array_keys($lab))) . '</tr>';
+        return $t . '</tbody></table></div>';
     }
 
     private function js(): string

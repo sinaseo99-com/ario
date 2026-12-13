@@ -9,7 +9,7 @@ O=${OUT:-/tmp/legacy}; mkdir -p $O
 echo "== A) نصب ریشه از ZIP + e2e-flow/extra/plp/admin2"; fresh ""
 node tests/e2e-install.js > $O/install.txt 2>&1; for t in e2e-flow e2e-extra e2e-plp e2e-admin2; do timeout 900 node tests/$t.js > $O/$t.txt 2>&1; echo "$t: $(grep -c '^PASS' $O/$t.txt) PASS, $(grep -cE '^FAIL|CRASH' $O/$t.txt) FAIL"; done
 echo "== A2) آزمون‌های جدید روی همان نصب ریشهٔ دارای داده (۲۷۰ محصول)"; export DB=ario_iso
-for t in e2e-scroll e2e-infinite e2e-schema e2e-reviews e2e-picker e2e-forms e2e-journal e2e-admin3 e2e-workspace; do timeout 900 node tests/$t.js > $O/$t.txt 2>&1; echo "$t: $(grep -cE '^(PASS|  OK)' $O/$t.txt) OK, $(grep -cE '^(FAIL|  FAIL|CRASH)' $O/$t.txt) FAIL"; done
+for t in e2e-scroll e2e-infinite e2e-schema e2e-reviews e2e-picker e2e-forms e2e-journal e2e-admin3 e2e-workspace e2e-workspace2; do timeout 900 node tests/$t.js > $O/$t.txt 2>&1; echo "$t: $(grep -cE '^(PASS|  OK)' $O/$t.txt) OK, $(grep -cE '^(FAIL|  FAIL|CRASH)' $O/$t.txt) FAIL"; done
 echo "== B) نصب زیر /sina/ + e2e-sina (بستهٔ مهاجرت)"; fresh "/sina"
 BASE=$HOST/sina node tests/e2e-install.js > $O/install-sina.txt 2>&1
 cp -r /tmp/fixture/out/. "$DR/ario-private-sina/" 2>/dev/null; mkdir -p "$DR/ario-private-sina/incoming"; chown -R www-data:www-data "$DR"

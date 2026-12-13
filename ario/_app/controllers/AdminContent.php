@@ -255,12 +255,19 @@ final class AdminContent extends AdminController
         }
         $q = trim(Http::get('q')); $pageNo = max(1, (int)Http::get('page', '1')); $w = 'path IS NOT NULL'; $par = [];
         if ($q !== '') { $w .= ' AND (alt LIKE ? OR title LIKE ? OR path LIKE ? OR description LIKE ?)'; $l = '%' . addcslashes($q, '%_\\') . '%'; $par = [$l, $l, $l, $l]; }
+        $noAlt = Http::get('alt') === 'none'; if ($noAlt) $w .= " AND (alt IS NULL OR alt = '')";
         $total = (int)DB::val("SELECT COUNT(*) FROM {p}media WHERE $w", $par);
         $rows = DB::all("SELECT * FROM {p}media WHERE $w ORDER BY id DESC LIMIT 48 OFFSET " . (($pageNo - 1) * 48), $par);
         $h = ($err ? '<p class="flash err" role="alert">' . e($err) . '</p>' : '') . '<form method="post" enctype="multipart/form-data" class="box">' . $this->tok() . '<div class="grid2"><label>بارگذاری تصویر (JPG/PNG/WebP، تا ۶ مگابایت)<input type="file" name="files[]" multiple accept="image/jpeg,image/png,image/webp" required></label><label>متن جایگزین (برای همهٔ فایل‌های این بارگذاری)<input name="alt" maxlength="255"></label></div><button class="btn">بارگذاری</button></form>';
-        $h .= '<form class="filters" method="get"><input name="q" value="' . e($q) . '" placeholder="جست‌وجو در نام، متن جایگزین و توضیح" aria-label="جست‌وجو"><button>جست‌وجو</button></form><div class="mgrid">';
-        foreach ($rows as $r) $h .= '<a class="mcard" href="/admin/media/' . $r['id'] . '"><img alt="" loading="lazy" src="' . e((string)Catalog::mediaUrl($r)) . '"><small>' . e($r['alt'] !== '' ? Text::truncate($r['alt'], 30) : ('#' . $r['id'])) . '</small></a>';
-        $h .= '</div><p>' . Text::faDigits((string)$total) . ' فایل. ' . ($total > $pageNo * 48 ? '<a href="?page=' . ($pageNo + 1) . '&amp;q=' . urlencode($q) . '">صفحهٔ بعد ←</a>' : '') . '</p>';
+        $pages = max(1, (int)ceil($total / 48)); $pageNo = min($pageNo, $pages);
+        $qs = fn(int $pg) => '?' . http_build_query(array_filter(['q' => $q, 'alt' => $noAlt ? 'none' : '', 'page' => $pg > 1 ? $pg : ''], fn($v) => $v !== ''));
+        $h .= '<form class="list-controls" method="get" role="search"><label class="searchbox"><span class="sr">جست‌وجو</span><input type="search" name="q" value="' . e($q) . '" placeholder="جست‌وجو در نام، متن جایگزین و توضیح" autocomplete="off"></label>'
+            . '<label class="filt"><span class="sr">فیلتر</span><select name="alt" onchange="this.form.submit()"><option value="">همهٔ تصویرها</option><option value="none"' . ($noAlt ? ' selected' : '') . '>بدون متن جایگزین</option></select></label><button class="btn" type="submit">اعمال</button>' . ($q !== '' || $noAlt ? '<a class="btn ghost" href="/admin/media">پاک‌کردن فیلتر</a>' : '') . '<span class="count" role="status">' . Text::faDigits((string)$total) . ' فایل</span></form>';
+        if (!$rows) $h .= '<div class="empty"><p><b>' . ($q !== '' || $noAlt ? 'تصویری با این فیلتر پیدا نشد.' : 'هنوز تصویری بارگذاری نشده است.') . '</b></p></div>';
+        $h .= '<div class="mgrid">';
+        foreach ($rows as $r) $h .= '<a class="mcard" href="/admin/media/' . $r['id'] . '"><img alt="" loading="lazy" src="' . e((string)Catalog::mediaUrl($r)) . '"><small>' . e($r['alt'] !== '' ? Text::truncate($r['alt'], 30) : ('#' . $r['id'])) . '</small>' . ($r['alt'] === '' ? '<span class="badge warn">بدون متن جایگزین</span>' : '') . '</a>';
+        $h .= '</div>';
+        if ($pages > 1) $h .= '<nav class="pager" aria-label="صفحه‌بندی">' . ($pageNo > 1 ? '<a class="btn ghost" href="' . e($qs($pageNo - 1)) . '">→ قبلی</a>' : '') . '<span>صفحهٔ ' . Text::faDigits((string)$pageNo) . ' از ' . Text::faDigits((string)$pages) . '</span>' . ($pageNo < $pages ? '<a class="btn ghost" href="' . e($qs($pageNo + 1)) . '">بعدی ←</a>' : '') . '</nav>';
         $this->page('کتابخانهٔ رسانه', $h);
     }
     private function mediaOne(int $id): void

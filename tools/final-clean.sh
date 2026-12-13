@@ -12,7 +12,6 @@ node tests/e2e-admin3.js > $O/02-acceptance-from-zip.txt 2>&1
 node tests/e2e-backup.js > $O/03-backup-restore-from-zip.txt 2>&1
 node tests/e2e-picker.js > $O/04-click-to-select-from-zip.txt 2>&1
 node tests/e2e-reviews.js > $O/05-product-reviews-from-zip.txt 2>&1
-node tests/e2e-workspace.js > $O/06-workspace-from-zip.txt 2>&1
 TDB=ario_clean PREFIX=after OUT=$O/shots node tests/shots-workspace.js > $O/07-route-sweep.txt 2>&1
-for f in $O/0[1-6]*.txt; do echo "$(basename $f): $(grep -cE '^(PASS|  OK)' $f) OK / $(grep -cE '^(FAIL|  FAIL|CRASH)' $f) FAIL — $(tail -n1 $f | cut -c1-80)"; done
+for f in $O/0[1-5]*.txt; do echo "$(basename $f): $(grep -cE '^(PASS|  OK)' $f) OK / $(grep -cE '^(FAIL|  FAIL|CRASH)' $f) FAIL — $(tail -n1 $f | cut -c1-80)"; done
 echo CLEANDONE

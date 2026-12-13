@@ -32,9 +32,17 @@ final class AdminExtra extends AdminController
         if (($seg[1] ?? '') === 'new') { $this->createLanding(); return; }
         if ($id) { $this->landingEdit($id); return; }
         $rows = DB::all("SELECT pg.*, (SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = pg.id AND is_canonical = 1 LIMIT 1) path FROM {p}pages pg WHERE pg.template = 'landing' ORDER BY pg.industry, pg.id");
-        $t = '<table><thead><tr><th>صفحه</th><th>نوع</th><th>صنعت</th><th>مسیر</th><th>وضعیت</th></tr></thead><tbody>';
-        foreach ($rows as $r) $t .= '<tr><td><a href="/admin/landings/' . $r['id'] . '">' . e($r['title']) . '</a></td><td>' . e($r['owner_type'] === 'brand' ? 'برند' : ($r['owner_type'] === 'category' ? 'دسته' : 'صنعت')) . '</td><td>' . e($r['industry'] === 'metal' ? 'فلز' : 'چوب') . '</td><td dir="ltr">' . e((string)($r['path'] ?: ($r['owner_type'] === 'brand' ? self::brandUrl((int)$r['owner_id']) : self::catUrl((int)$r['owner_id'])))) . '</td><td>' . e(self::statusFa($r['status'])) . '</td></tr>';
-        $t .= '</tbody></table>';
+        $t = '<section class="panel"><div class="list-heading"><h2>صفحه‌های ورود ویرایش‌پذیر</h2><span class="count" role="status">' . Text::faDigits((string)count($rows)) . ' صفحه</span></div>';
+        if (!$rows) $t .= '<div class="empty"><p><b>هنوز صفحهٔ ورود ویرایش‌پذیری ساخته نشده است.</b></p><p class="meta">از بخش «ساخت صفحهٔ ویرایش‌پذیر» در پایین شروع کنید.</p></div>';
+        else {
+            $t .= '<div class="tablewrap"><table class="inventory"><thead><tr><th>صفحه</th><th>نوع</th><th>صنعت</th><th>وضعیت</th></tr></thead><tbody>';
+            foreach ($rows as $r) {
+                $path = (string)($r['path'] ?: ($r['owner_type'] === 'brand' ? self::brandUrl((int)$r['owner_id']) : self::catUrl((int)$r['owner_id'])));
+                $t .= '<tr><td class="idcell"><a class="record" href="/admin/landings/' . $r['id'] . '"><span class="record-initial" aria-hidden="true">' . e(mb_substr((string)$r['title'], 0, 1)) . '</span><span><b>' . e($r['title']) . '</b><small><bdi dir="ltr">' . e($path) . '</bdi></small></span></a></td><td data-label="نوع">' . e($r['owner_type'] === 'brand' ? 'برند' : ($r['owner_type'] === 'category' ? 'دسته' : 'صنعت')) . '</td><td data-label="صنعت">' . e($r['industry'] === 'metal' ? 'فلز' : 'چوب') . '</td><td data-label="وضعیت">' . \Ario\AdminUi::badge(self::statusFa($r['status']), $r['status'] === 'published' ? 'ok' : 'mute') . '</td></tr>';
+            }
+            $t .= '</tbody></table></div>';
+        }
+        $t .= '</section>';
         // برند/دسته‌هایی که صفحه ویرایش‌پذیر ندارند (قالب پیش‌فرض عمومی دارند)
         $t .= '<h2>ساخت صفحهٔ ویرایش‌پذیر</h2><div class="box"><form method="post" action="/admin/landings/new" class="filters">' . $this->tok() . '<select name="owner"><option value="">— انتخاب برند یا دسته —</option>';
         foreach (DB::all("SELECT b.id, b.name_fa FROM {p}brands b WHERE b.kind = 'brand' AND NOT EXISTS (SELECT 1 FROM {p}pages p WHERE p.owner_type = 'brand' AND p.owner_id = b.id) ORDER BY b.name_fa") as $b) $t .= '<option value="brand:' . $b['id'] . '">برند: ' . e($b['name_fa']) . '</option>';
@@ -374,9 +382,16 @@ final class AdminExtra extends AdminController
             foreach ((array)($_POST['pos'] ?? []) as $did => $pos) DB::update('catalog_docs', ['position' => (int)$pos, 'status' => isset($_POST['on'][$did]) ? 'published' : 'draft', 'updated_at' => DB::now()], 'id = ?', [(int)$did]);
             Auth::audit('catalog.order', 'catalog_docs'); Cache::bump(); $this->flash('ترتیب و وضعیت ذخیره شد.'); Http::redirect('/admin/catalog-docs');
         }
-        $h = '<p><a class="primary" href="/admin/catalog-docs/new">+ کاتالوگ تازه</a></p><form method="post" class="box">' . $this->tok() . '<table><thead><tr><th>عنوان</th><th>برند / خانواده</th><th>فایل</th><th>ترتیب</th><th>منتشر</th><th></th></tr></thead><tbody>';
-        foreach (\Ario\Library::docs(false) as $d) $h .= '<tr><td>' . e($d['title']) . '</td><td>' . e($d['brand'] . ' / ' . $d['family']) . '</td><td dir="ltr"><a href="' . e(\Ario\Library::href($d)) . '" target="_blank" rel="noopener">' . ($d['file_kind'] === 'upload' ? 'بارگذاری‌شده' : 'نشانی خارجی') . '</a></td><td><input type="number" name="pos[' . $d['id'] . ']" value="' . (int)$d['position'] . '" style="width:5rem"></td><td><input type="checkbox" name="on[' . $d['id'] . ']" value="1"' . ($d['status'] === 'published' ? ' checked' : '') . '></td><td><a href="/admin/catalog-docs/' . $d['id'] . '">ویرایش</a></td></tr>';
-        $this->page('کتابخانه کاتالوگ', $h . '</tbody></table><button class="primary">ذخیره ترتیب</button></form><p>کتابخانه عمومی (صفحه /catalog/) همین فهرست را نشان می‌دهد؛ فیلتر برند و خانواده از مقدارهای ثبت‌شده ساخته می‌شود.</p>');
+        \Ario\AdminUi::$actions = '<a class="btn primary" href="/admin/catalog-docs/new">+ کاتالوگ تازه</a>';
+        $docs = \Ario\Library::docs(false);
+        $h = '<form method="post" class="panel">' . $this->tok() . '<div class="list-heading"><h2>کاتالوگ‌ها</h2><span class="count" role="status">' . Text::faDigits((string)count($docs)) . ' مورد</span></div>';
+        if (!$docs) $h .= '<div class="empty"><p><b>هنوز کاتالوگی ثبت نشده است.</b></p></div>';
+        else {
+            $h .= '<div class="tablewrap"><table class="inventory"><thead><tr><th>عنوان</th><th>برند / خانواده</th><th>فایل</th><th>ترتیب</th><th>منتشر</th></tr></thead><tbody>';
+            foreach ($docs as $d) $h .= '<tr><td class="idcell"><a class="record" href="/admin/catalog-docs/' . $d['id'] . '"><span class="record-initial" aria-hidden="true">' . e(mb_substr((string)$d['title'], 0, 1)) . '</span><span><b>' . e($d['title']) . '</b></span></a></td><td data-label="برند / خانواده">' . e($d['brand'] . ' / ' . $d['family']) . '</td><td data-label="فایل"><a href="' . e(\Ario\Library::href($d)) . '" target="_blank" rel="noopener">' . ($d['file_kind'] === 'upload' ? 'بارگذاری‌شده' : 'نشانی خارجی') . ' ↗</a></td><td data-label="ترتیب"><input type="number" name="pos[' . $d['id'] . ']" value="' . (int)$d['position'] . '" aria-label="ترتیب «' . e($d['title']) . '»" style="width:5rem"></td><td data-label="منتشر"><label class="chk"><input type="checkbox" name="on[' . $d['id'] . ']" value="1"' . ($d['status'] === 'published' ? ' checked' : '') . '> منتشر</label></td></tr>';
+            $h .= '</tbody></table></div>';
+        }
+        $this->page('کتابخانه کاتالوگ', $h . '<div class="list-foot"><button class="btn primary">ذخیره ترتیب و وضعیت</button></div></form><p class="meta">کتابخانهٔ عمومی (صفحهٔ /catalog/) همین فهرست را نشان می‌دهد؛ فیلتر برند و خانواده از مقدارهای ثبت‌شده ساخته می‌شود. عدد ترتیب کوچک‌تر بالاتر می‌آید.</p>');
     }
 
     private function catalogDocEdit(int $id): void

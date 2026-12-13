@@ -102,6 +102,8 @@
       const live = document.getElementById('live'); if (live) live.textContent = 'آیتم جابه‌جا شد؛ برای ثبت، «ذخیره» را بزنید.';
     });
   });
+  // دروازهٔ تأیید: دکمه تا تیک‌خوردن چک‌باکس غیرفعال است
+  $$('[data-gate]').forEach(cb => { const btn = document.querySelector(cb.dataset.gate); if (!btn) return; const sync = () => { btn.disabled = !cb.checked; }; cb.addEventListener('change', sync); sync(); });
 })();
 
 // نشانگر تغییر ذخیره‌نشده در فرم‌های ویرایشگر
