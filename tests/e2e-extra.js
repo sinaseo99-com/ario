@@ -1,3 +1,4 @@
+require('./ui-compat');
 // آزمون‌های تکمیلی پس از e2e-flow: آپلود امن، تزریق، XSS، فرم بدون JS، صفحه‌کلید، پیش‌نمایش خصوصی، عملکرد.
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081';

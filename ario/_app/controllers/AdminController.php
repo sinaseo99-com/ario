@@ -31,6 +31,7 @@ class AdminController
             case 'import': $this->need('import'); $this->import($seg[1] ?? ''); return;
             case 'review': $this->need('products'); $this->review(); return;
             case 'feedback': (new AdminReviews())->route(); return;
+            case 'prefs': if (Http::method() === 'POST') \Ario\AdminList::prefsPost(); Http::redirect('/admin'); return;
             case 'landings': case 'redirects': case 'backups': case 'media-import': case 'enrichment': case 'showcase': case 'catalog-docs': case 'menus': case 'migration':
                 (new AdminExtra())->route($first, $seg); return;
             case 'design': (new AdminDesign())->route($seg); return;
@@ -107,21 +108,7 @@ class AdminController
     }
 
     // ───────── محصولات ─────────
-    private function products(): void
-    {
-        $q = trim(Http::get('q')); $st = Http::get('status'); $pageNo = max(1, (int)Http::get('page', '1'));
-        $w = ['p.deleted_at IS NULL']; $par = [];
-        if ($q !== '') { $w[] = '(p.title LIKE ? OR p.model LIKE ? OR p.legacy_id = ?)'; $par = ['%' . $q . '%', '%' . $q . '%', ctype_digit($q) ? (int)$q : 0]; }
-        if (in_array($st, ['published', 'draft'], true)) { $w[] = 'p.status = ?'; $par[] = $st; }
-        $where = implode(' AND ', $w);
-        $total = (int)DB::val("SELECT COUNT(*) FROM {p}products p WHERE $where", $par);
-        $rows = DB::all("SELECT p.*, b.name_fa brand FROM {p}products p LEFT JOIN {p}brands b ON b.id = p.brand_id WHERE $where ORDER BY p.id DESC LIMIT 50 OFFSET " . (($pageNo - 1) * 50), $par);
-        $t = '<div class="tbar"><a class="btn" href="/admin/products/new">+ محصول تازه</a></div><form class="filters" method="get"><input name="q" placeholder="جست‌وجو: عنوان، مدل یا شناسه قدیمی" value="' . e($q) . '"><select name="status"><option value="">همه وضعیت‌ها</option><option value="published"' . ($st === 'published' ? ' selected' : '') . '>منتشرشده</option><option value="draft"' . ($st === 'draft' ? ' selected' : '') . '>پیش‌نویس</option></select><button>فیلتر</button></form>';
-        $t .= '<table><thead><tr><th>شناسه قدیمی</th><th>عنوان</th><th>برند</th><th>وضعیت</th><th>کاتالوگ</th><th>ویرایش</th></tr></thead><tbody>';
-        foreach ($rows as $r) $t .= '<tr><td dir="ltr">' . (int)$r['legacy_id'] . '</td><td><a href="/admin/products/' . $r['id'] . '">' . e($r['title']) . '</a></td><td>' . e((string)$r['brand']) . '</td><td>' . ($r['status'] === 'published' ? 'منتشرشده' : 'پیش‌نویس') . ' <small dir="ltr">(' . e((string)$r['source_status']) . ')</small></td><td>' . ($r['catalog_visibility'] === 'hidden' ? 'مخفی' : 'قابل مشاهده') . '</td><td>' . ($r['admin_locked'] ? 'دستی' : '—') . '</td></tr>';
-        $t .= '</tbody></table><p>' . Text::faDigits((string)$total) . ' محصول. ' . ($total > $pageNo * 50 ? '<a href="?page=' . ($pageNo + 1) . '&q=' . urlencode($q) . '&status=' . urlencode($st) . '">صفحه بعد ←</a>' : '') . '</p>';
-        $this->page('محصولات', $t);
-    }
+    private function products(): void { (new AdminLists())->listProducts(); }
 
     private function productEdit(int $id): void
     {
@@ -253,51 +240,64 @@ class AdminController
         $attrs = DB::all('SELECT * FROM {p}product_attributes WHERE product_id = ? ORDER BY position, id', [$id]);
         $main = Catalog::mainImage($id); $gallery = Catalog::gallery($id);
         $o = fn($v, $cur) => $v == $cur ? ' selected' : '';
+        $rich = $this->richParts($id);
         $h = '';
         foreach ($errors as $er) $h .= '<p class="flash err" role="alert">' . e($er) . '</p>';
-        if ($id) $h .= \Ario\AdminUi::scope('record', 'ذخیره، فقط همین محصول را در سایت تغییر می‌دهد.' . (Auth::can('design.page') ? ' <a href="/admin/design/rec/product:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این محصول ←</a>' : '') . ' · <a target="_blank" href="/admin/schema/product/' . $id . '">JSON-LD (همان خروجی عمومی) ↗</a>');
-        $h .= '<form method="post" enctype="multipart/form-data" class="box">' . $this->tok();
-        $h .= '<p class="meta">شناسه قدیمی: <bdi dir="ltr">' . (int)$p['legacy_id'] . '</bdi> · مسیر ثابت (مستقل از عنوان، قابل ویرایش در این مرحله نیست): <bdi dir="ltr">' . e((string)$url) . '</bdi>'
-            . ($url ? ' · <a target="_blank" rel="noopener" href="' . e($url) . ($p['status'] === 'draft' ? '?preview=1' : '') . '">مشاهده' . ($p['status'] === 'draft' ? ' (پیش‌نمایش خصوصی)' : '') . ' ↗</a>' : '') . '</p>';
-        $h .= '<div class="grid2"><label>عنوان<input name="title" required maxlength="300" value="' . e($p['title']) . '"></label><label>مدل<input name="model" dir="ltr" value="' . e($p['model']) . '"></label>';
-        $h .= '<label>برند (اختیاری)<select name="brand_id"><option value="">— بدون برند —</option>';
-        foreach ($brands as $b) $h .= '<option value="' . $b['id'] . '"' . $o($b['id'], $p['brand_id']) . '>' . e($b['name_fa']) . '</option>';
-        $h .= '</select></label><label>وضعیت انتشار<select name="status"><option value="draft"' . $o('draft', $p['status']) . '>پیش‌نویس</option><option value="published"' . $o('published', $p['status']) . '>منتشرشده</option></select></label>';
-        $h .= '<label>نمایش در کاتالوگ<select name="catalog_visibility"><option value="visible"' . $o('visible', $p['catalog_visibility']) . '>قابل مشاهده</option><option value="hidden"' . $o('hidden', $p['catalog_visibility']) . '>مخفی (فقط با لینک مستقیم)</option></select></label><label>SKU<input name="sku" dir="ltr" value="' . e((string)$p['sku']) . '"></label></div>';
-        $h .= '<label>خلاصه (زیر عنوان)<textarea name="summary" rows="2">' . e((string)$p['summary']) . '</textarea></label>';
-        $h .= '<label>متن معرفی و امکانات (HTML ساده؛ هنگام ذخیره پاک‌سازی می‌شود)<textarea name="body_html" rows="9">' . e((string)$p['body_html']) . '</textarea></label>';
-        $h .= '<fieldset><legend>مشخصات فنی (اگر مقدار عددی + واحد باشد، برای فیلتر عددی هم تحلیل می‌شود؛ مقدار خام همیشه همان‌طور که نوشتید نمایش داده می‌شود)</legend><table class="attrs"><thead><tr><th>نام ویژگی</th><th>مقدار</th><th>برچسب شاخص</th><th>شاخص بالای صفحه</th><th>نمایش</th></tr></thead><tbody id="attr-rows">';
+        if ($id) $h .= \Ario\AdminUi::scope('record', 'ذخیره، فقط همین محصول را در سایت تغییر می‌دهد.', array_values(array_filter([Auth::can('design.page') ? ['بنر و بخش‌های اختصاصی این محصول', '/admin/design/rec/product:' . $id . '?tab=banner'] : null, ['JSON-LD (همان خروجی عمومی)', '/admin/schema/product/' . $id, true]])));
+        $tabs = ['identity' => 'شناسنامه', 'content' => 'محتوا', 'specs' => 'مشخصات', 'cats' => 'دسته‌بندی', 'media' => 'رسانه و اسناد', 'faq' => 'پرسش‌ها و روابط', 'seo' => 'سئو', 'showcase' => 'ویترین'];
+        $h .= '<form method="post" enctype="multipart/form-data" class="editor" data-guard>' . $this->tok() . '<div class="panel flush"><div class="workspace-tabs" role="tablist" aria-label="بخش‌های محصول" data-tabs>';
+        foreach ($tabs as $k => $l) $h .= '<button type="button" role="tab" id="tab-' . $k . '" data-tab="' . $k . '" aria-controls="pane-' . $k . '" aria-selected="false">' . e($l) . '</button>';
+        $h .= '</div>';
+        $pane = fn(string $k, string $inner) => '<section class="tabpane" role="tabpanel" id="pane-' . $k . '" data-pane="' . $k . '" aria-labelledby="tab-' . $k . '" hidden>' . $inner . '</section>';
+        // شناسنامه
+        $i = '<p class="meta">شناسهٔ قدیمی: <bdi dir="ltr">' . (int)$p['legacy_id'] . '</bdi> · مسیر ثابت (مستقل از عنوان): <bdi dir="ltr">' . e((string)$url) . '</bdi></p>';
+        $i .= '<div class="fields"><label>عنوان<input name="title" required maxlength="300" value="' . e($p['title']) . '"></label><label>مدل<input name="model" dir="ltr" value="' . e($p['model']) . '"></label>';
+        $i .= '<label>برند (اختیاری)<select name="brand_id"><option value="">— بدون برند —</option>';
+        foreach ($brands as $b) $i .= '<option value="' . $b['id'] . '"' . $o($b['id'], $p['brand_id']) . '>' . e($b['name_fa']) . '</option>';
+        $i .= '</select></label><label>SKU<input name="sku" dir="ltr" value="' . e((string)$p['sku']) . '"></label></div>';
+        $i .= '<label>خلاصه (زیر عنوان)<textarea name="summary" rows="3">' . e((string)$p['summary']) . '</textarea></label>';
+        $h .= $pane('identity', $i);
+        // محتوا (ویرایشگر بصری؛ کد HTML فقط با انتخاب کاربر)
+        $h .= $pane('content', '<label for="body-wys">متن معرفی و امکانات (هنگام ذخیره پاک‌سازی می‌شود)</label>' . AdminContent::wys('body_html', (string)$p['body_html'], 'متن معرفی و امکانات محصول'));
+        // مشخصات: ردیف‌ها با نام، مقدار، برچسب، شاخص، نمایش و حذف
+        $s = '<fieldset><legend>مشخصات فنی</legend><p class="meta">اگر مقدار عددی + واحد باشد، برای فیلتر عددی هم تحلیل می‌شود؛ مقدار خام همیشه همان‌طور که نوشتید نمایش داده می‌شود. ردیف خالی ذخیره نمی‌شود.</p><table class="attrs" aria-label="مشخصات فنی"><thead><tr><th>نام ویژگی</th><th>مقدار</th><th>برچسب شاخص</th><th>شاخص بالای صفحه</th><th>نمایش</th><th>عملیات</th></tr></thead><tbody id="attr-rows">';
         $rows = $attrs ?: [];
         $rows[] = ['name' => '', 'raw_value' => '', 'short_label' => '', 'is_highlight' => 0, 'is_visible' => 1];
-        foreach ($rows as $i => $a) $h .= '<tr><td><input name="attr_name[' . $i . ']" value="' . e($a['name']) . '"></td><td><input name="attr_value[' . $i . ']" value="' . e($a['raw_value']) . '"></td><td><input name="attr_label[' . $i . ']" value="' . e((string)$a['short_label']) . '"></td><td><input type="checkbox" name="attr_highlight[' . $i . ']" value="1"' . ($a['is_highlight'] ? ' checked' : '') . '></td><td><input type="checkbox" name="attr_visible[' . $i . ']" value="1"' . ($a['is_visible'] ? ' checked' : '') . '></td></tr>';
-        $h .= '</tbody></table><button type="button" id="add-attr" class="ghost">+ ردیف جدید</button> <small>برای حذف یک ردیف، نام و مقدارش را خالی کنید.</small></fieldset>';
+        foreach ($rows as $k => $a) $s .= '<tr><td data-label="نام ویژگی"><input name="attr_name[' . $k . ']" value="' . e($a['name']) . '" aria-label="نام ویژگی"></td><td data-label="مقدار"><input name="attr_value[' . $k . ']" value="' . e($a['raw_value']) . '" aria-label="مقدار"></td><td data-label="برچسب شاخص"><input name="attr_label[' . $k . ']" value="' . e((string)$a['short_label']) . '" aria-label="برچسب شاخص"></td><td data-label="شاخص"><input type="checkbox" name="attr_highlight[' . $k . ']" value="1"' . ($a['is_highlight'] ? ' checked' : '') . ' aria-label="شاخص بالای صفحه"></td><td data-label="نمایش"><input type="checkbox" name="attr_visible[' . $k . ']" value="1"' . ($a['is_visible'] ? ' checked' : '') . ' aria-label="نمایش در صفحه"></td><td data-label="عملیات"><button type="button" class="icon-btn" data-clear-row aria-label="حذف این ردیف" title="حذف ردیف">✕</button></td></tr>';
+        $s .= '</tbody></table><p><button type="button" id="add-attr" class="btn ghost">+ ردیف جدید</button> <small data-attr-note role="status"></small></p></fieldset>';
+        $h .= $pane('specs', $s);
+        // دسته‌بندی: جست‌وجو، برچسب انتخاب‌شده‌ها، یک دستهٔ اصلی در همان ردیف
         $mine = array_column(DB::all('SELECT category_id, is_primary FROM {p}product_category WHERE product_id = ?', [$id]), 'is_primary', 'category_id');
-        $h .= '<fieldset><legend>دسته‌بندی (محصول در فهرست همین دسته‌ها دیده می‌شود)</legend>';
-        foreach (DB::all('SELECT * FROM {p}categories WHERE public_path IS NOT NULL ORDER BY id') as $c) $h .= '<label><input type="checkbox" name="cats[]" value="' . $c['id'] . '"' . (isset($mine[$c['id']]) ? ' checked' : '') . '> ' . e(\Ario\Plp::familyLabel($c)) . ' <input type="radio" name="primary_cat" value="' . $c['id'] . '"' . (!empty($mine[$c['id']]) ? ' checked' : '') . ' aria-label="دستهٔ اصلی"> <small>اصلی</small></label>';
-        $h .= '</fieldset>' . (new AdminContent())->mediaField('main_media', null, 'تصویر اصلی از کتابخانهٔ رسانه (جایگزین تصویر فعلی می‌شود)') . '<fieldset><legend>تصاویر</legend>';
-        $h .= '<p>تصویر اصلی فعلی: ' . ($main ? '<img class="thumb" alt="" src="' . e((string)Catalog::mediaUrl($main)) . '">' : '<em>ندارد' . ($main === null && DB::val("SELECT COUNT(*) FROM {p}product_media pm JOIN {p}media m ON m.id=pm.media_id WHERE pm.product_id=? AND pm.role='main' AND m.path IS NULL", [$id]) ? ' (فایل هنوز از سایت قدیم دانلود نشده)' : '') . '</em>') . '</p>';
-        $h .= '<label>جایگزینی تصویر اصلی (JPG/PNG/WebP تا ۶MB)<input type="file" name="image_main" accept="image/jpeg,image/png,image/webp"></label>';
-        $h .= '<label>افزودن به گالری<input type="file" name="image_gallery[]" accept="image/jpeg,image/png,image/webp" multiple></label>';
-        if ($gallery) { $h .= '<div class="thumbs">'; foreach ($gallery as $g) $h .= '<label><img class="thumb" alt="" src="' . e((string)Catalog::mediaUrl($g)) . '"><input type="checkbox" name="remove_media[]" value="' . $g['id'] . '"> حذف</label>'; $h .= '</div>'; }
-        $h .= '<label>لینک ویدئو (آپارات؛ اختیاری)<input name="video_url" dir="ltr" placeholder="https://www.aparat.com/v/xxxxx" value="' . e((string)$p['video_url']) . '"></label></fieldset>';
-        $h .= '<fieldset><legend>سئو و ویترین خانه</legend><div class="grid2"><label>عنوان سئو (اختیاری)<input name="seo_title" value="' . e((string)$p['seo_title']) . '"></label><label>توضیح متا (اختیاری)<input name="seo_description" value="' . e((string)$p['seo_description']) . '"></label>';
-        $h .= '<label><input type="checkbox" name="home_showcase" value="1"' . ($p['home_showcase'] ? ' checked' : '') . '> نمایش در ویترین خانه</label><label>ترتیب در ویترین<input type="number" name="home_order" value="' . (int)$p['home_order'] . '"></label>';
-        $h .= '<label>گروه فیلتر ویترین<select name="home_family"><option value="">—</option>';
-        foreach (['edge' => 'لبه‌چسبانی', 'cut' => 'برش و دورکن', 'cnc' => 'سی‌ان‌سی', 'other' => 'سایر'] as $k => $l) $h .= '<option value="' . $k . '"' . $o($k, $p['home_family']) . '>' . $l . '</option>';
-        $h .= '</select></label></div></fieldset>';
-        $h .= $this->richFields($id);
-        $h .= '<button class="primary">ذخیره</button> <a href="/admin/products">انصراف</a></form>';
+        $c = '<fieldset><legend>دسته‌بندی (محصول در فهرست همین دسته‌ها دیده می‌شود)</legend><div class="cat-box" data-catbox><div class="cat-tools"><input type="search" placeholder="جست‌وجوی دسته…" aria-label="جست‌وجوی دسته" autocomplete="off"></div><div class="cat-scroll">';
+        foreach (DB::all('SELECT * FROM {p}categories WHERE public_path IS NOT NULL ORDER BY id') as $cat) {
+            $lab = \Ario\Plp::familyLabel($cat);
+            $c .= '<div class="cat-row" data-title="' . e($lab) . '"><label><input type="checkbox" name="cats[]" value="' . $cat['id'] . '"' . (isset($mine[$cat['id']]) ? ' checked' : '') . '> ' . e($lab) . '</label><label class="prim"><input type="radio" name="primary_cat" value="' . $cat['id'] . '"' . (!empty($mine[$cat['id']]) ? ' checked' : '') . '> دستهٔ اصلی</label></div>';
+        }
+        $c .= '</div></div><div class="chips" aria-live="polite"></div></fieldset>';
+        $h .= $pane('cats', $c);
+        // رسانه و اسناد
+        $m = (new AdminContent())->mediaField('main_media', null, 'تصویر اصلی از کتابخانهٔ رسانه (جایگزین تصویر فعلی می‌شود)');
+        $m .= '<fieldset><legend>تصاویر</legend><div class="media-editor">' . ($main ? '<img alt="تصویر اصلی فعلی" src="' . e((string)Catalog::mediaUrl($main)) . '">' : '<em>تصویر اصلی ندارد' . ($main === null && DB::val("SELECT COUNT(*) FROM {p}product_media pm JOIN {p}media m ON m.id=pm.media_id WHERE pm.product_id=? AND pm.role='main' AND m.path IS NULL", [$id]) ? ' (فایل هنوز از سایت قدیم دانلود نشده)' : '') . '</em>') . '<label>جایگزینی تصویر اصلی (JPG/PNG/WebP تا ۶MB)<input type="file" name="image_main" accept="image/jpeg,image/png,image/webp"></label></div>';
+        $m .= '<div class="upload"><label>افزودن به گالری<input type="file" name="image_gallery[]" accept="image/jpeg,image/png,image/webp" multiple></label></div>';
+        if ($gallery) { $m .= '<div class="thumbs">'; foreach ($gallery as $g) $m .= '<label><img class="thumb" alt="" src="' . e((string)Catalog::mediaUrl($g)) . '"><input type="checkbox" name="remove_media[]" value="' . $g['id'] . '"> حذف</label>'; $m .= '</div>'; }
+        $m .= '<label>لینک ویدئو (آپارات؛ اختیاری)<input name="video_url" dir="ltr" placeholder="https://www.aparat.com/v/xxxxx" value="' . e((string)$p['video_url']) . '"></label></fieldset>' . $rich['docs'];
+        $h .= $pane('media', $m);
+        $h .= $pane('faq', $rich['faq'] . $rich['rel'] . $rich['blocks']);
+        $h .= $pane('seo', '<div class="fields"><label>عنوان سئو (اختیاری)<input name="seo_title" value="' . e((string)$p['seo_title']) . '"></label><label>توضیح متا (اختیاری)<input name="seo_description" value="' . e((string)$p['seo_description']) . '"></label></div><p class="meta">خالی‌گذاشتن، عنوان و خلاصهٔ محصول را به‌کار می‌برد.</p>');
+        $sc = '<div class="fields"><label class="chk"><input type="checkbox" name="home_showcase" value="1"' . ($p['home_showcase'] ? ' checked' : '') . '> نمایش در ویترین خانه</label><label>ترتیب در ویترین<input type="number" name="home_order" value="' . (int)$p['home_order'] . '"></label><label>گروه فیلتر ویترین<select name="home_family"><option value="">—</option>';
+        foreach (['edge' => 'لبه‌چسبانی', 'cut' => 'برش و دورکن', 'cnc' => 'سی‌ان‌سی', 'other' => 'سایر'] as $k => $l) $sc .= '<option value="' . $k . '"' . $o($k, $p['home_family']) . '>' . $l . '</option>';
+        $h .= $pane('showcase', $sc . '</select></label></div>');
+        $h .= '<div class="savebar"><button class="btn primary" type="submit">ذخیره</button><a class="btn" href="/admin/products?back=1">انصراف و بازگشت به فهرست</a><span class="dirty-note" data-dirty hidden>تغییر ذخیره‌نشده دارید.</span></div></div>';
+        // کارت جانبی: وضعیت انتشار، تصویر اصلی، پیوندها
+        $h .= '<aside class="panel side-card" aria-label="وضعیت و تصویر"><h2>وضعیت انتشار</h2><div class="product-summary">' . ($main ? '<img alt="" src="' . e((string)Catalog::mediaUrl($main)) . '">' : '<span class="meta">بدون تصویر اصلی</span>') . '</div>';
+        $h .= '<label>وضعیت انتشار<select name="status"><option value="draft"' . $o('draft', $p['status']) . '>پیش‌نویس</option><option value="published"' . $o('published', $p['status']) . '>منتشرشده</option></select></label>';
+        $h .= '<label>نمایش در کاتالوگ<select name="catalog_visibility"><option value="visible"' . $o('visible', $p['catalog_visibility']) . '>قابل مشاهده</option><option value="hidden"' . $o('hidden', $p['catalog_visibility']) . '>مخفی (فقط با لینک مستقیم)</option></select></label>';
+        $h .= '<button class="btn primary" type="submit">ذخیره</button>' . ($url ? '<a class="btn" target="_blank" rel="noopener" href="' . e($url) . ($p['status'] === 'draft' ? '?preview=1' : '') . '">مشاهده' . ($p['status'] === 'draft' ? ' (پیش‌نمایش خصوصی)' : '') . ' ↗</a>' : '') . '</aside></form>';
         return $h;
     }
 
     // ───────── برندها ─────────
-    private function brands(): void
-    {
-        $rows = DB::all('SELECT b.*, g.name_fa grp, (SELECT COUNT(*) FROM {p}products p WHERE p.brand_id = b.id AND p.deleted_at IS NULL) n FROM {p}brands b LEFT JOIN {p}brands g ON g.id = b.parent_id ORDER BY b.kind DESC, b.name_fa');
-        $t = '<table><thead><tr><th>برند</th><th>لاتین</th><th>زیر چتر</th><th>مقدار filter_brand قدیم</th><th>محصولات</th></tr></thead><tbody>';
-        foreach ($rows as $r) $t .= '<tr><td><a href="/admin/brands/' . $r['id'] . '">' . e($r['name_fa']) . '</a>' . ($r['kind'] === 'group' ? ' <small>(گروه)</small>' : '') . '</td><td dir="ltr">' . e($r['name_latin']) . '</td><td>' . e((string)$r['grp']) . '</td><td dir="ltr">' . e((string)($r['filter_value'] ?? '— تأییدنشده')) . '</td><td>' . Text::faDigits((string)$r['n']) . '</td></tr>';
-        $this->page('برندها', $t . '</tbody></table>');
-    }
+    private function brands(): void { (new AdminLists())->listBrands(); }
     private function brandEdit(int $id): void
     {
         $b = DB::one('SELECT * FROM {p}brands WHERE id = ?', [$id]);
@@ -325,18 +325,25 @@ class AdminController
     public const TYPE_FA = ['product' => 'استعلام محصول', 'service' => 'خدمات', 'consult' => 'مشاوره', 'agency' => 'عاملیت فروش'];
     private function inquiries(): void
     {
-        $ft = Http::get('type'); 
-        $st = Http::get('status'); $q = trim(Http::get('q')); $w = ['1=1']; $par = [];
-        if (isset(self::STATUS_FA[$st])) { $w[] = 'status = ?'; $par[] = $st; }
-        $ind = Http::get('industry'); if (in_array($ind, ['wood', 'metal'], true)) { $w[] = 'industry = ?'; $par[] = $ind; }
-        if (isset(self::TYPE_FA[$ft])) { $w[] = 'form_type = ?'; $par[] = $ft; }
-        if ($q !== '') { $w[] = '(name LIKE ? OR mobile LIKE ? OR product_title LIKE ?)'; $par = array_merge($par, ['%' . $q . '%', '%' . Text::latinDigits($q) . '%', '%' . $q . '%']); }
-        $rows = DB::all('SELECT * FROM {p}leads WHERE ' . implode(' AND ', $w) . ' ORDER BY id DESC LIMIT 100', $par);
-        $t = '<form class="filters" method="get"><input name="q" placeholder="نام، موبایل یا محصول" value="' . e($q) . '"><select name="status"><option value="">همه</option>';
-        foreach (self::STATUS_FA as $k => $l) $t .= '<option value="' . $k . '"' . ($st === $k ? ' selected' : '') . '>' . $l . '</option>';
-        $t .= '</select><select name="industry"><option value="">همه صنعت‌ها</option><option value="wood"' . ($ind === 'wood' ? ' selected' : '') . '>چوب</option><option value="metal"' . ($ind === 'metal' ? ' selected' : '') . '>فلز</option></select><select name="type"><option value="">همه نوع‌ها</option>' . implode('', array_map(fn($k, $l) => '<option value="' . $k . '"' . ($ft === $k ? ' selected' : '') . '>' . $l . '</option>', array_keys(self::TYPE_FA), self::TYPE_FA)) . '</select><button>فیلتر</button></form><table><thead><tr><th>زمان</th><th>نام</th><th>موبایل</th><th>محصول/موضوع</th><th>برند</th><th>صنعت</th><th>نوع</th><th>وضعیت</th></tr></thead><tbody>';
-        foreach ($rows as $r) $t .= '<tr><td dir="ltr">' . e(self::local($r['created_at'])) . '</td><td><a href="/admin/inquiries/' . $r['id'] . '">' . e($r['name']) . '</a></td><td dir="ltr">' . e($r['mobile']) . '</td><td>' . e($r['product_title']) . ($r['subtype'] !== '' ? ' <small>(' . e($r['subtype']) . ')</small>' : '') . '</td><td>' . e($r['brand_name']) . '</td><td>' . ($r['industry'] === 'metal' ? '<b>فلز</b>' : 'چوب') . '</td><td>' . e(self::TYPE_FA[$r['form_type']] ?? $r['form_type']) . '</td><td>' . e(self::STATUS_FA[$r['status']] ?? $r['status']) . '</td></tr>';
-        $this->page('استعلام‌ها', $t . '</tbody></table>' . ($rows ? '' : '<p>هنوز استعلامی ثبت نشده است.</p>'));
+        $c = [
+            'key' => 'inquiries', 'url' => '/admin/inquiries', 'noun' => 'درخواست', 'title' => 'صندوق درخواست‌ها', 'placeholder' => 'نام، موبایل یا محصول',
+            'from' => '{p}leads l', 'select' => 'l.*', 'where' => ['1=1'], 'search' => ['l.name', 'l.mobile', 'l.product_title'], 'tiebreak' => 'l.id', 'sort' => ['time', 'desc'], 'identity' => 'name',
+            'filters' => [
+                'status' => ['وضعیت', self::STATUS_FA, 'l.status = ?'], 'industry' => ['صنعت', ['wood' => 'چوب', 'metal' => 'فلز'], 'l.industry = ?'], 'type' => ['نوع فرم', self::TYPE_FA, 'l.form_type = ?'],
+            ],
+            'columns' => [
+                'name' => ['label' => 'درخواست‌کننده', 'sort' => 'l.name', 'cell' => fn($r) => \Ario\AdminUi::identity((string)$r['name'], '/admin/inquiries/' . $r['id'], (string)$r['mobile'])],
+                'product' => ['label' => 'مورد', 'sort' => 'l.product_title', 'default' => true, 'cell' => fn($r) => e((string)$r['product_title']) . ($r['subtype'] !== '' ? ' <small>(' . e((string)$r['subtype']) . ')</small>' : '')],
+                'brand' => ['label' => 'برند', 'default' => true, 'cell' => fn($r) => e((string)$r['brand_name'])],
+                'industry' => ['label' => 'صنعت', 'sort' => 'l.industry', 'default' => true, 'cell' => fn($r) => $r['industry'] === 'metal' ? 'فلز' : 'چوب'],
+                'type' => ['label' => 'نوع فرم', 'sort' => 'l.form_type', 'default' => true, 'cell' => fn($r) => e(self::TYPE_FA[$r['form_type']] ?? $r['form_type'])],
+                'status' => ['label' => 'وضعیت', 'sort' => 'l.status', 'default' => true, 'cell' => fn($r) => \Ario\AdminUi::badge(self::STATUS_FA[$r['status']] ?? $r['status'], ['new' => 'warn', 'contacted' => '', 'closed' => 'ok', 'spam' => 'no'][$r['status']] ?? '')],
+                'time' => ['label' => 'زمان ثبت', 'sort' => 'l.id', 'default' => true, 'cell' => fn($r) => '<bdi dir="ltr">' . e(self::local($r['created_at'])) . '</bdi>'],
+            ],
+            'menu' => fn($r) => [['جزئیات و پیگیری', '/admin/inquiries/' . $r['id']]],
+            'empty' => 'هنوز درخواستی ثبت نشده است.',
+        ];
+        $this->page('صندوق درخواست‌ها', \Ario\AdminList::render($c));
     }
     private static function extraRows(string $json): string
     {
@@ -496,7 +503,8 @@ class AdminController
     }
 
     // ───────── محتوای غنی محصول: اسناد، پرسش‌ها، روابط، بلوک‌ها ─────────
-    private function richFields(int $id): string
+    /** بخش‌های ویرایشگر محصول: اسناد (فهرست بازشو)، پرسش‌ها، روابط، بلوک‌ها. نام فیلدها همان قبلی است. */
+    private function richParts(int $id): array
     {
         $docs = DB::all('SELECT * FROM {p}product_documents WHERE product_id = ? ORDER BY position, id', [$id]);
         $docs[] = ['kind' => 'video', 'title' => '', 'url' => '', 'thumb_url' => '', 'source_name' => '', 'lang' => 'fa', 'status' => 'published'];
@@ -505,23 +513,27 @@ class AdminController
         $blocks = DB::all('SELECT type, enabled, data FROM {p}product_blocks WHERE product_id = ? ORDER BY position, id', [$id]);
         $rel = ['related' => [], 'accessory' => []];
         foreach (DB::all('SELECT related_id, type FROM {p}product_relations WHERE product_id = ? ORDER BY position', [$id]) as $r) $rel[$r['type']][] = (int)$r['related_id'];
-        $h = '<fieldset><legend>اسناد: ویدئو، کاتالوگ PDF، لینک منبع (فقط https؛ ویدئو فقط یوتیوب/آپارات)</legend><table class="attrs"><thead><tr><th>نوع</th><th>عنوان</th><th>آدرس</th><th>تصویر بندانگشتی</th><th>منبع</th><th>زبان</th><th>وضعیت</th></tr></thead><tbody>';
-        foreach ($docs as $i => $d) {
-            $h .= '<tr><td><select name="doc_kind[' . $i . ']">';
-            foreach (['video' => 'ویدئو', 'pdf' => 'PDF', 'link' => 'پیوند', 'image' => 'تصویر منبع'] as $k => $l) $h .= '<option value="' . $k . '"' . ($d['kind'] === $k ? ' selected' : '') . '>' . $l . '</option>';
-            $h .= '</select></td><td><input name="doc_title[' . $i . ']" value="' . e($d['title']) . '"></td><td><input dir="ltr" name="doc_url[' . $i . ']" value="' . e($d['url']) . '"></td><td><input dir="ltr" name="doc_thumb[' . $i . ']" value="' . e((string)$d['thumb_url']) . '"></td><td><input name="doc_source[' . $i . ']" value="' . e($d['source_name']) . '"></td><td><input name="doc_lang[' . $i . ']" value="' . e($d['lang']) . '" size="3"></td><td><select name="doc_status[' . $i . ']"><option value="published"' . ($d['status'] === 'published' ? ' selected' : '') . '>منتشر</option><option value="draft"' . ($d['status'] !== 'published' ? ' selected' : '') . '>پیش‌نویس</option></select></td></tr>';
+        $kinds = ['video' => 'ویدئو', 'pdf' => 'PDF', 'link' => 'پیوند', 'image' => 'تصویر منبع'];
+        $d = '<fieldset><legend>اسناد: ویدئو، کاتالوگ PDF، لینک منبع</legend><p class="meta">فقط https؛ ویدئو فقط یوتیوب یا آپارات. برای حذف یک سند، آدرسش را خالی کنید.</p><div class="item-stack">';
+        foreach ($docs as $i => $x) {
+            $new = $x['url'] === '';
+            $d .= '<details class="compact-item"' . ($new ? '' : '') . '><summary><b>' . e($new ? '+ سند تازه' : ($x['title'] !== '' ? $x['title'] : $x['url'])) . '</b> <small>' . e($kinds[$x['kind']] ?? $x['kind']) . ' · ' . e($x['lang']) . ($x['status'] === 'published' ? '' : ' · پیش‌نویس') . '</small></summary><div class="fields">';
+            $d .= '<label>نوع<select name="doc_kind[' . $i . ']">';
+            foreach ($kinds as $k => $l) $d .= '<option value="' . $k . '"' . ($x['kind'] === $k ? ' selected' : '') . '>' . $l . '</option>';
+            $d .= '</select></label><label>عنوان<input name="doc_title[' . $i . ']" value="' . e($x['title']) . '"></label><label>آدرس<input dir="ltr" name="doc_url[' . $i . ']" value="' . e($x['url']) . '"></label><label>تصویر بندانگشتی<input dir="ltr" name="doc_thumb[' . $i . ']" value="' . e((string)$x['thumb_url']) . '"></label><label>منبع<input name="doc_source[' . $i . ']" value="' . e($x['source_name']) . '"></label><label>زبان<input name="doc_lang[' . $i . ']" value="' . e($x['lang']) . '" size="3" dir="ltr"></label><label>وضعیت<select name="doc_status[' . $i . ']"><option value="published"' . ($x['status'] === 'published' ? ' selected' : '') . '>منتشر</option><option value="draft"' . ($x['status'] !== 'published' ? ' selected' : '') . '>پیش‌نویس</option></select></label></div></details>';
         }
-        $h .= '</tbody></table><small>برای حذف یک ردیف، آدرسش را خالی کنید.</small></fieldset>';
-        $h .= '<fieldset><legend>پرسش‌های راهنمای آریو برای همین محصول (جدا از پرسش‌های ارسالی مشتری)</legend><table class="attrs"><thead><tr><th>پرسش</th><th>پاسخ</th></tr></thead><tbody>';
-        foreach ($faqs as $i => $f) $h .= '<tr><td><input name="faq_q[' . $i . ']" value="' . e($f['question']) . '"></td><td><input name="faq_a[' . $i . ']" value="' . e($f['answer']) . '"></td></tr>';
-        $h .= '</tbody></table><small>برای حذف، پرسش را خالی کنید. پرسش‌های عمومی همه محصولات از تنظیمات/دیتابیس می‌آیند.</small></fieldset>';
-        $h .= '<fieldset><legend>روابط (شناسه داخلی محصول‌ها با کاما؛ مشابه‌ها خودکار و از همان خانواده‌اند)</legend><div class="grid2"><label>محصولات مرتبط (کاربری/رابطه مستند)<input dir="ltr" name="rel_related" value="' . e(implode(',', $rel['related'])) . '"></label><label>لوازم سازگار (فقط با تطبیق فنی تأییدشده)<input dir="ltr" name="rel_accessory" value="' . e(implode(',', $rel['accessory'])) . '"></label></div></fieldset>';
+        $d .= '</div></fieldset>';
+        $f = '<fieldset><legend>پرسش‌های راهنمای آریو برای همین محصول</legend><p class="meta">جدا از پرسش‌های ارسالی مشتری. برای حذف، پرسش را خالی کنید.</p><div class="item-stack">';
+        foreach ($faqs as $i => $q) $f .= '<details class="compact-item"><summary><b>' . e($q['question'] !== '' ? Text::truncate((string)$q['question'], 70) : '+ پرسش تازه') . '</b></summary><div class="fields"><label>پرسش<input name="faq_q[' . $i . ']" value="' . e($q['question']) . '"></label><label>پاسخ<textarea name="faq_a[' . $i . ']" rows="3">' . e($q['answer']) . '</textarea></label></div></details>';
+        $f .= '</div></fieldset>';
+        $r = '<fieldset><legend>روابط (شناسهٔ داخلی محصول‌ها با کاما؛ مشابه‌ها خودکار و از همان خانواده‌اند)</legend><div class="fields"><label>محصولات مرتبط (کاربری/رابطه مستند)<input dir="ltr" name="rel_related" value="' . e(implode(',', $rel['related'])) . '"></label><label>لوازم سازگار (فقط با تطبیق فنی تأییدشده)<input dir="ltr" name="rel_accessory" value="' . e(implode(',', $rel['accessory'])) . '"></label></div></fieldset>';
+        $b = '';
         if ($blocks) {
-            $h .= '<fieldset><legend>بلوک‌های محتوای غنی (JSON معتبر؛ هر بلوک یک بخش صفحه محصول)</legend>';
-            foreach ($blocks as $b) $h .= '<label>' . e($b['type']) . ' <small><input type="checkbox" name="block_on[' . e($b['type']) . ']" value="1"' . ($b['enabled'] ? ' checked' : '') . '> فعال</small><textarea dir="ltr" name="block_data[' . e($b['type']) . ']" rows="5">' . e($b['data']) . '</textarea></label>';
-            $h .= '</fieldset>';
+            $b = '<fieldset><legend>بلوک‌های محتوای غنی (JSON معتبر؛ هر بلوک یک بخش صفحهٔ محصول)</legend><div class="item-stack">';
+            foreach ($blocks as $x) $b .= '<details class="compact-item"><summary><b>' . e($x['type']) . '</b> <small>' . ($x['enabled'] ? 'فعال' : 'غیرفعال') . '</small></summary><div class="fields"><label class="chk"><input type="checkbox" name="block_on[' . e($x['type']) . ']" value="1"' . ($x['enabled'] ? ' checked' : '') . '> فعال</label><label>دادهٔ JSON<textarea dir="ltr" name="block_data[' . e($x['type']) . ']" rows="6">' . e($x['data']) . '</textarea></label></div></details>';
+            $b .= '</div></fieldset>';
         }
-        return $h;
+        return ['docs' => $d, 'faq' => $f, 'rel' => $r, 'blocks' => $b];
     }
 
     private function saveRich(int $id, array &$errors): void

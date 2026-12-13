@@ -91,20 +91,7 @@ final class AdminContent extends AdminController
         $this->need('articles');
         if (($seg[1] ?? '') === 'new') { $this->articleEdit(0); return; }
         if (isset($seg[1]) && ctype_digit($seg[1])) { $this->articleEdit((int)$seg[1]); return; }
-        $q = trim(Http::get('q')); $st = Http::get('status'); $pageNo = max(1, (int)Http::get('page', '1'));
-        $w = ['1=1']; $par = [];
-        if ($q !== '') { $w[] = 'a.title LIKE ?'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; }
-        if (in_array($st, ['published', 'draft', 'archived'], true)) { $w[] = 'a.status = ?'; $par[] = $st; }
-        if (ctype_digit(Http::get('author'))) { $w[] = 'a.author_id = ?'; $par[] = (int)Http::get('author'); }
-        $where = implode(' AND ', $w);
-        $total = (int)DB::val("SELECT COUNT(*) FROM {p}articles a WHERE $where", $par);
-        $rows = DB::all("SELECT a.id, a.title, a.status, a.published_at, a.category_names, au.name author, (SELECT COUNT(*) FROM {p}comments c WHERE c.target_type='article' AND c.target_id=a.id AND c.status='approved') cc FROM {p}articles a LEFT JOIN {p}authors au ON au.id = a.author_id WHERE $where ORDER BY a.updated_at DESC, a.id DESC LIMIT 40 OFFSET " . (($pageNo - 1) * 40), $par);
-        $h = '<div class="tbar"><a class="btn" href="/admin/articles/new">+ مقالهٔ تازه</a><form class="filters grow" method="get"><input name="q" value="' . e($q) . '" placeholder="جست‌وجوی عنوان" aria-label="جست‌وجوی عنوان"><select name="status" aria-label="وضعیت"><option value="">همه وضعیت‌ها</option>';
-        foreach (['published' => 'منتشر', 'draft' => 'پیش‌نویس', 'archived' => 'بایگانی'] as $k => $v) $h .= '<option value="' . $k . '"' . ($st === $k ? ' selected' : '') . '>' . $v . '</option>';
-        $h .= '</select><button>فیلتر</button></form></div><table><thead><tr><th>عنوان</th><th>نویسنده</th><th>موضوع</th><th>تاریخ انتشار</th><th>دیدگاه تأییدشده</th><th>وضعیت</th></tr></thead><tbody>';
-        foreach ($rows as $r) $h .= '<tr><td><a href="/admin/articles/' . $r['id'] . '">' . e($r['title']) . '</a></td><td>' . e((string)$r['author']) . '</td><td>' . e(Text::truncate((string)$r['category_names'], 40)) . '</td><td dir="ltr">' . e($r['published_at'] ? substr((string)$r['published_at'], 0, 10) : '—') . '</td><td>' . Text::faDigits((string)$r['cc']) . '</td><td>' . self::badge($r['status']) . '</td></tr>';
-        $h .= '</tbody></table><p>' . Text::faDigits((string)$total) . ' مقاله. ' . ($total > $pageNo * 40 ? '<a href="?page=' . ($pageNo + 1) . '&amp;q=' . urlencode($q) . '&amp;status=' . urlencode($st) . '">صفحهٔ بعد ←</a>' : '') . '</p>';
-        $this->page('مقالات', $h);
+        (new AdminLists())->listArticles();
     }
 
     private function articleEdit(int $id): void
@@ -160,7 +147,7 @@ final class AdminContent extends AdminController
         $selTopics = []; foreach ($topics as $s => $t) if (str_contains(Search::norm((string)$a['category_names']), Search::norm($t['name']))) $selTopics[] = $s;
         $selRel = array_filter(array_map('intval', explode(',', (string)($a['related_product_ids'] ?? ''))));
         $h = ($err ? '<div class="flash err" role="alert"><ul>' . implode('', array_map(fn($x) => '<li>' . e($x) . '</li>', $err)) . '</ul></div>' : '');
-        $h .= AdminUi::scope('record', 'ذخیره، فقط همین مقاله را در سایت تغییر می‌دهد. قالب مشترک مجله از «ویرایشگر سایت» تغییر می‌کند.' . ($id && Auth::can('design.page') ? ' <a href="/admin/design/rec/article:' . $id . '?tab=banner">بنر و بخش‌های اختصاصی این مقاله ←</a>' : '') . ($id ? ' · <a target="_blank" href="/admin/schema/article/' . $id . '">JSON-LD (همان خروجی عمومی) ↗</a>' : ''));
+        $h .= AdminUi::scope('record', 'ذخیره، فقط همین مقاله را در سایت تغییر می‌دهد. قالب مشترک مجله از «ویرایشگر سایت» تغییر می‌کند.', $id ? array_values(array_filter([Auth::can('design.page') ? ['بنر و بخش‌های اختصاصی این مقاله', '/admin/design/rec/article:' . $id . '?tab=banner'] : null, ['JSON-LD (همان خروجی عمومی)', '/admin/schema/article/' . $id, true]])) : []);
         $h .= '<form method="post" class="split" data-guard>' . $this->tok() . '<input type="hidden" name="v" value="' . (int)$a['version'] . '"><div><div class="box"><label>عنوان<input name="title" required maxlength="300" value="' . e((string)$a['title']) . '"></label>'
             . '<label>نامک (نشانی)<input name="slug" dir="ltr" value="' . e($canon !== null ? $canon : '') . '" placeholder="خالی = از عنوان ساخته می‌شود"></label>'
             . ($url ? '<p class="meta">نشانی فعلی: <bdi dir="ltr">' . e($url) . '</bdi>' . ($a['status'] === 'published' ? ' · <a target="_blank" rel="noopener" href="' . e($url) . '">مشاهده در سایت ↗</a>' : ' · <a target="_blank" rel="noopener" href="' . e($url) . '?preview=1">پیش‌نمایش خصوصی ↗</a>') . '. با تغییر نامک، نشانی قدیمی با ۳۰۱ به جدید می‌رود.</p>' : '')
@@ -191,9 +178,14 @@ final class AdminContent extends AdminController
             Journal::syncAll(); Cache::bump(); Auth::audit('topics.update', 'topic'); $this->flash('ذخیره شد.'); Http::redirect('/admin/topics');
         }
         $h = AdminUi::scope('template', 'نام، ترتیب و توضیح موضوع در خانهٔ مجله، صفحهٔ موضوع و هر مقاله‌ای که این موضوع را دارد دیده می‌شود. نشانی (slug) موضوع‌ها ثابت است.')
-            . '<form method="post" data-guard>' . $this->tok() . '<table><thead><tr><th>نامک</th><th>نام</th><th>توضیح</th><th>ترتیب</th><th>مقالهٔ منتشر</th></tr></thead><tbody>';
-        foreach (DB::all('SELECT t.*, (SELECT COUNT(*) FROM {p}article_topics x JOIN {p}articles a ON a.id = x.article_id WHERE x.topic_id = t.id AND a.status = \'published\') n FROM {p}topics t ORDER BY sort_order, id') as $t) $h .= '<tr><td dir="ltr"><a target="_blank" rel="noopener" href="/cat/' . e($t['slug']) . '/">' . e($t['slug']) . '</a></td><td><input name="name[' . $t['id'] . ']" value="' . e($t['name']) . '" aria-label="نام"></td><td><input name="desc[' . $t['id'] . ']" value="' . e((string)$t['description']) . '" aria-label="توضیح"></td><td><input name="ord[' . $t['id'] . ']" type="number" value="' . (int)$t['sort_order'] . '" style="width:70px" aria-label="ترتیب"></td><td>' . Text::faDigits((string)$t['n']) . '</td></tr>';
-        $this->page('دسته‌های مقاله', $h . '</tbody></table><button class="btn">ذخیره</button></form>');
+            . '<form method="post" data-guard class="panel desk-list">' . $this->tok() . '<div class="list-heading"><h2>موضوع‌های مقاله</h2></div><ol class="mi-list">';
+        foreach (DB::all('SELECT t.*, (SELECT COUNT(*) FROM {p}article_topics x JOIN {p}articles a ON a.id = x.article_id WHERE x.topic_id = t.id AND a.status = \'published\') n FROM {p}topics t ORDER BY sort_order, id') as $t) {
+            $h .= '<li style="display:contents"><details class="mi"><summary><b>' . e($t['name']) . '</b> <small><bdi dir="ltr">' . e($t['slug']) . '</bdi></small> ' . AdminUi::badge(Text::faDigits((string)$t['n']) . ' مقاله', '') . ' <small>ترتیب ' . Text::faDigits((string)(int)$t['sort_order']) . '</small></summary><div class="fields">'
+                . '<label>نام<input name="name[' . $t['id'] . ']" value="' . e($t['name']) . '"></label><label>توضیح<input name="desc[' . $t['id'] . ']" value="' . e((string)$t['description']) . '"></label><label>ترتیب (کوچک‌تر اول)<input name="ord[' . $t['id'] . ']" type="number" value="' . (int)$t['sort_order'] . '"></label>'
+                . '<p class="meta">نامک ثابت: <bdi dir="ltr">' . e($t['slug']) . '</bdi> · <a target="_blank" rel="noopener" href="/cat/' . e($t['slug']) . '/">مشاهدهٔ صفحهٔ موضوع ↗</a></p></div></details></li>';
+        }
+        $h .= '</ol><div class="savebar"><button class="btn primary">ذخیره</button></div></form>';
+        $this->page('دسته‌های مقاله', $h);
     }
 
     // ───────── نویسندگان ─────────
@@ -202,9 +194,7 @@ final class AdminContent extends AdminController
         $this->need('authors');
         $id = isset($seg[1]) && ctype_digit($seg[1]) ? (int)$seg[1] : 0;
         if (($seg[1] ?? '') === 'new' || $id) { $this->authorEdit($id); return; }
-        $h = '<div class="tbar"><a class="btn" href="/admin/authors/new">+ نویسندهٔ تازه</a></div><table><thead><tr><th>نام</th><th>نوع</th><th>مقالهٔ منتشر</th><th>صفحهٔ عمومی</th></tr></thead><tbody>';
-        foreach (DB::all("SELECT a.*, (SELECT COUNT(*) FROM {p}articles x WHERE x.author_id = a.id AND x.status = 'published') n FROM {p}authors a ORDER BY a.name") as $r) $h .= '<tr><td><a href="/admin/authors/' . $r['id'] . '">' . e($r['name']) . '</a></td><td>' . ($r['kind'] === 'organization' ? 'سازمان' : 'شخص') . '</td><td>' . Text::faDigits((string)$r['n']) . '</td><td dir="ltr"><a target="_blank" rel="noopener" href="/author/' . e($r['slug']) . '/">/author/' . e($r['slug']) . '/</a></td></tr>';
-        $this->page('نویسندگان', $h . '</tbody></table>');
+        (new AdminLists())->listAuthors();
     }
     private function authorEdit(int $id): void
     {
@@ -238,14 +228,7 @@ final class AdminContent extends AdminController
     }
 
     // ───────── دسته‌های محصول (فقط‌خواندنی با پیوند به فهرست عمومی) ─────────
-    private function categories(): void
-    {
-        $this->need('products');
-        $h = AdminUi::scope('template', 'دسته‌ها از دادهٔ مهاجرت می‌آیند؛ نام و نشانی آن‌ها از این‌جا تغییر نمی‌کند تا ارتباط محصول‌ها قطع نشود. ظاهر صفحهٔ دسته را از «صفحه‌ساز (ورودی‌ها)» و «ویرایشگر سایت» تنظیم کنید.')
-            . '<table><thead><tr><th>دسته</th><th>مسیر عمومی</th><th>محصول منتشر</th></tr></thead><tbody>';
-        foreach (DB::all("SELECT c.*, (SELECT COUNT(*) FROM {p}product_category pc JOIN {p}products p ON p.id = pc.product_id AND p.status = 'published' AND p.deleted_at IS NULL WHERE pc.category_id = c.id) n FROM {p}categories c ORDER BY c.id") as $c) $h .= '<tr><td>' . e(\Ario\Plp::familyLabel($c)) . '</td><td dir="ltr">' . e((string)($c['public_path'] ?: '—')) . '</td><td>' . Text::faDigits((string)$c['n']) . '</td></tr>';
-        $this->page('دسته‌های محصول', $h . '</tbody></table>');
-    }
+    private function categories(): void { (new AdminLists())->listCategories(); }
 
     // ───────── کتابخانهٔ رسانه ─────────
     /** @return list<array{0:string,1:string,2:string}> محل‌های استفاده از یک رسانه: [نوع، عنوان، پیوند پنل] */

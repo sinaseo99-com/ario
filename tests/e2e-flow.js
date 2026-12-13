@@ -1,3 +1,4 @@
+require('./ui-compat');
 // مسیر کامل: ورود مدیر ← import ← ویرایش ← خروجی عمومی ← پیش‌نویس ← استعلام ← مشاهده در پنل.
 // اجرا پس از e2e-install.js:  node tests/e2e-flow.js
 const { chromium, request } = require('playwright'); const fs = require('fs'); const path = require('path'); const { execSync } = require('child_process');

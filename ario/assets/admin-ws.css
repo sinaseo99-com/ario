@@ -1,0 +1,120 @@
+/* پنل آریو — فضای کار (0.5): اجزای مشترک صفحه، فهرست، فرم و ویرایشگر. مبنای فاصله: ۴/۸/۱۲/۱۶/۲۴ */
+:root{--surface:#fff;--line:#dce4ec;--navy:#172f4c;--brand:#2459ab;--tint:#edf3fb;--cream:#f7f6f2;--mute:#586d87}
+body.with-side{background:var(--cream);color:var(--navy)}
+.adm a{text-decoration:none}.adm a:hover{text-decoration:none}
+.adm :focus-visible,dialog :focus-visible,#side :focus-visible{outline:3px solid #1d5fc2;outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.with-side .adm{max-width:1700px;padding:16px clamp(16px,3vw,48px) 64px}
+.title{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 24px}
+.title h1{margin:4px 0 0;font-size:clamp(23px,2.2vw,32px);line-height:1.5;color:var(--navy)}
+.title .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.location{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:12px;flex-wrap:wrap}.location span[aria-hidden]{color:#9aa9ba}.location a{color:var(--mute)}.location a:hover{color:var(--brand)}
+/* دکمه‌ها: ارتفاع ~۴۰؛ آبی فقط برای اقدام اصلی */
+.btn,button.primary,.primary,button.ghost,.ghost-btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px;font:inherit;font-size:13px;font-weight:650;padding:6px 16px;cursor:pointer;line-height:1.4}
+.btn,button.ghost,.btn.ghost{background:#fff;color:var(--navy);border:1px solid #cdd8e4}
+.btn:hover,button.ghost:hover{background:#f2f6fb}
+.btn.primary,button.primary,.primary{background:var(--brand);color:#fff;border:1px solid var(--brand)}
+.btn.primary:hover,button.primary:hover{background:#194584}.btn:active{transform:translateY(1px)}
+.btn.danger,button.danger{background:#fff;color:#a02323;border:1px solid #e3b4b4}.btn.danger:hover{background:#fdeeee}
+/* سطح‌ها */
+.panel,.box,fieldset{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 12px #203b5706}
+.box{padding:24px;margin-bottom:16px}
+fieldset{padding:16px 24px 24px;margin:0 0 16px;min-width:0}legend{padding:0 8px;font-weight:700;color:var(--navy)}
+.desk-list{border-top:3px solid #375b89;margin-bottom:24px;overflow:visible}
+.list-heading,.list-controls,.list-foot,.selection{display:flex;align-items:center;gap:12px}
+.list-heading{padding:16px 24px 8px}.list-heading h2{font-size:16px;margin:0}
+.count,.pageno{font-variant-numeric:tabular-nums;padding:2px 9px;border-radius:7px;background:var(--tint);color:#34577c;font-size:12px}
+.list-controls{padding:8px 24px 16px;align-items:flex-end;flex-wrap:wrap}
+.list-controls>label:not(.searchbox){display:grid;gap:4px;font-size:11px;color:#50657d;margin:0;font-weight:500}
+.list-controls select{min-width:120px}
+.searchbox{display:flex;align-items:center;gap:8px;min-height:40px;border:1px solid #cdd8e4;border-radius:9px;background:#fff;padding-inline:12px;color:#6b83a0;flex:1;min-width:200px;margin:0}
+.searchbox svg{width:18px;flex:none}.searchbox input{background:transparent!important;border:0!important;padding:8px 0!important;margin:0!important;flex:1;min-width:0;font:inherit;outline:none}.searchbox:focus-within{outline:3px solid #1d5fc2}
+.adm select,.adm input[type=text],.adm input[type=search],.adm input[type=number],.adm input:not([type]),.adm input[type=url],.adm input[type=email],.adm input[type=password],.adm input[type=date],.adm textarea{min-height:40px;border:1px solid #cdd8e4;border-radius:9px;background:#fff;font:inherit;color:var(--navy);padding:6px 12px}
+.adm select{appearance:none;padding-inline-end:32px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23536d88' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat left 10px center}
+.adm textarea{line-height:1.8;min-height:80px}
+/* جدول معنایی راست‌چین */
+.tablewrap{overflow-x:auto}
+.inventory{width:100%;border:0;border-radius:0;margin:0;background:#fff;table-layout:auto}
+.inventory th,.inventory td{padding:12px;vertical-align:middle;text-align:start;border-bottom:1px solid #e8edf2}
+.inventory th{background:#f1f5f9;border-block:1px solid #e2e8ee;color:#52647a;font-size:12px;font-weight:700;white-space:nowrap}
+.inventory th a{color:#52647a}.inventory th a:hover{color:var(--brand)}
+.inventory td{color:#435670;font-size:13px}.inventory tbody tr:hover{background:#fafcfe}
+.inventory .tick{width:40px;padding-inline-start:16px}.inventory .rowaction{width:56px;text-align:center}
+.inventory.dense td{padding-block:4px}.inventory.dense .record-photo,.inventory.dense .record-initial{height:28px;width:34px}
+.record{display:flex;align-items:center;gap:12px;color:inherit;min-width:160px;max-width:420px}
+.record b{display:block;color:#19334f;font-size:14px;line-height:1.65;white-space:normal;overflow-wrap:anywhere}.record:hover b{color:#1a60b4}
+.record small{display:block;color:#697c91;font-size:11px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.record-photo,.record-initial{width:48px;height:42px;border:1px solid #dee5ec;border-radius:8px;object-fit:contain;flex:none;background:#fff}
+.record-initial{display:grid;place-items:center;background:#f1f5fa;color:#476589;font-size:16px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:6px;background:#e6efff;color:#1657b8;font-size:12px;font-weight:600}
+.badge:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.warn{background:#fff1dd;color:#8a4b05}.badge.ok{background:#e4f7ea;color:#14633a}.badge.no{background:#fdeaea;color:#8a1c1c}.badge.mute{background:#eef1f5;color:#4f6076}
+/* منوی اقدام ردیف */
+.rowmenu{position:relative;display:inline-block}.rowmenu summary{list-style:none;cursor:pointer;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font-size:20px;color:#475f7c}
+.rowmenu summary::-webkit-details-marker{display:none}.rowmenu summary:hover,.rowmenu[open] summary{background:#e8f1fc}
+.menu-pop{position:absolute;inset-inline-end:0;top:100%;z-index:30;min-width:190px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #1a2d4a22;padding:6px;text-align:start}
+.menu-pop a{display:block;padding:9px 12px;border-radius:8px;color:var(--navy);font-size:13px;white-space:nowrap}.menu-pop a:hover,.menu-pop a:focus-visible{background:#eaf2ff}
+/* انتخاب و اقدام گروهی */
+.selection{padding:12px 24px;background:#e9f2ff;border-block:1px solid var(--line);flex-wrap:wrap}.selection[hidden]{display:none}
+.list-foot{padding:12px 24px;justify-content:space-between;border-top:1px solid var(--line);background:#fbfcfe;flex-wrap:wrap}.list-foot>span{font-size:12px;color:#5e728a}
+.pager{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.pg{min-width:36px;min-height:36px;display:inline-grid;place-items:center;padding:0 10px;border:1px solid #d6e0ea;border-radius:8px;background:#fff;color:var(--navy);font-size:13px}.pg:hover{background:#eef4fc}.pg.cur{background:#1d426e;color:#fff;border-color:#1d426e}.gap{color:#8a9bb0}
+.empty{padding:48px 24px;text-align:center;color:#50657d}
+.colset{margin-inline-start:auto;position:relative}.colset summary{list-style:none}.colset summary::-webkit-details-marker{display:none}
+.pop-form{position:absolute;inset-inline-end:0;top:100%;z-index:35;width:min(320px,86vw);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px #1a2d4a26;padding:16px;display:grid;gap:12px}
+.pop-form fieldset{border:1px solid var(--line);box-shadow:none;padding:8px 12px;margin:0;border-radius:10px}.chk{display:flex;align-items:center;gap:8px;font-weight:500;margin:4px 0}
+/* ویرایشگر: برگه‌ها، ستون کناری، فرم‌بخش‌بندی */
+.editor{display:grid;gap:16px;align-items:start}
+@media(min-width:1050px){.editor{grid-template-columns:minmax(0,1fr) minmax(250px,23%)}.editor>aside{position:sticky;top:76px}}
+.workspace-tabs{display:flex;align-items:center;overflow:auto;gap:4px;padding:12px;border-bottom:1px solid var(--line);background:#fbfcfe;border-radius:16px 16px 0 0}
+.workspace-tabs button{font:inherit;font-size:13px;white-space:nowrap;min-height:36px;padding:6px 14px;border-radius:8px;border:0;background:transparent;color:#435570;cursor:pointer}
+.workspace-tabs button:hover{background:#eef4fc}.workspace-tabs button.active{background:#e3edfc;color:#1c5196;font-weight:750}
+.tabpane{padding:24px;display:grid;gap:16px}.tabpane[hidden]{display:none}.tabpane>fieldset{margin:0;border:0;padding:0;box-shadow:none}.tabpane>fieldset>legend{font-size:15px;margin-bottom:8px;padding:0}
+.editor .panel.flush{overflow:visible}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+label{font-weight:600;font-size:13px}label input:not([type=checkbox]):not([type=radio]):not([type=file]),label select,label textarea{margin-top:4px;width:100%}
+.side-card{padding:16px;display:grid;gap:12px}.side-card h2{font-size:14px;margin:0}
+.product-summary{background:#f7f9fc;padding:12px;border:1px solid var(--line);border-radius:11px;text-align:center}.product-summary img{max-height:120px;max-width:100%;object-fit:contain}
+.savebar{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;padding:12px 24px;background:#fffffff2;border-top:1px solid var(--line);border-radius:0 0 16px 16px;backdrop-filter:blur(4px);z-index:5;flex-wrap:wrap}
+.dirty-note{color:#8a4b05;font-size:12px}
+/* مشخصات و ردیف‌های ویرایشی */
+.spec-row{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(120px,1.6fr) minmax(90px,.8fr) auto auto auto;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+.spec-row label{margin:0;font-size:12px}.spec-row .inline{display:flex;align-items:center;gap:6px;min-height:40px;font-size:12px;font-weight:500}
+.spec-head{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(120px,1.6fr) minmax(90px,.8fr) auto auto auto;gap:8px;color:#52647a;font-size:12px;font-weight:700;padding:4px 0}
+.icon-btn{width:40px;min-height:40px;border:1px solid #cdd8e4;border-radius:9px;background:#fff;cursor:pointer;font-size:16px}.icon-btn:hover{background:#f2f6fb}
+/* دسته‌ها */
+.cat-box{border:1px solid var(--line);border-radius:12px;overflow:hidden}.cat-tools{padding:8px;border-bottom:1px solid var(--line);background:#fbfcfe}.cat-tools input{width:100%}
+.cat-scroll{max-height:350px;overflow:auto;scrollbar-gutter:stable;padding-inline:8px}
+.cat-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}.cat-row[hidden]{display:none}
+.cat-row label{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;flex:1;min-width:0}.cat-row .prim{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chip-sel{display:inline-flex;gap:6px;align-items:center;padding:3px 10px;border-radius:99px;background:#e3edfc;color:#1c5196;font-size:12px;font-weight:600}.chip-sel.primary-cat{background:#1c5196;color:#fff}
+/* سند و آیتم فشرده */
+.item-stack{display:grid;gap:8px}.compact-item{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.compact-item summary{display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer;list-style:none}.compact-item summary::-webkit-details-marker{display:none}
+.compact-item summary:after{content:'⌄';margin-inline-start:auto;color:#6b83a0}.compact-item[open] summary{background:#eef4fc}.compact-item[open] summary:after{transform:rotate(180deg)}
+.compact-item .fields{padding:16px}.compact-item small{color:var(--mute)}
+.media-editor{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#f6f9fd;border:1px solid var(--line);border-radius:12px;padding:16px}.media-editor img{width:110px;height:90px;object-fit:contain}
+.upload{padding:16px;border:1px dashed #a8bbce;border-radius:10px}
+.scope{margin:0 0 16px}
+.flash{border-radius:12px}
+/* فهرست‌های سبک (منو، دسته): ردیف قابل بازشدن */
+.mi-list{display:grid;gap:8px;padding:0 24px 24px;margin:0;list-style:none}
+.mi{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}.mi>summary{display:flex;align-items:center;gap:12px;padding:10px 12px;cursor:pointer;list-style:none}.mi>summary::-webkit-details-marker{display:none}
+.mi[open]>summary{background:#eef4fc}.mi .grp{margin-inline-start:auto;display:flex;gap:6px;align-items:center}.mi .fields{padding:16px;border-top:1px solid var(--line)}
+/* جدول‌های قدیمی همچنان با ظاهر جدید */
+.adm table:not(.inventory){border:1px solid var(--line);border-radius:12px}.adm table:not(.inventory) th{background:#f1f5f9;color:#52647a;font-size:12px}
+/* موبایل: ردیف‌ها کارت با نام فیلد */
+@media(max-width:680px){
+ body.with-side .adm{padding-inline:12px}
+ .list-heading,.list-controls,.list-foot,.selection{padding-inline:12px}
+ .list-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.list-controls .searchbox{grid-column:1/-1;min-width:0}.list-controls select{min-width:0;width:100%}
+ .inventory,.inventory tbody{display:block;width:100%}.inventory thead{display:none}
+ .inventory tr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;padding:12px;gap:6px 8px;border-top:1px solid var(--line)}
+ .inventory td,.inventory.dense td{padding:0;border:0;white-space:normal;min-width:0}.inventory td.tick{grid-column:1;width:auto}
+ .inventory td.idcell{grid-column:2}.inventory td.rowaction{grid-column:3;grid-row:1;width:auto}
+ .inventory td[data-label]{grid-column:2/-1;font-size:12px}.inventory td[data-label]:before{content:attr(data-label) ': ';color:#60748b;margin-inline-end:6px}
+ .record{min-width:0;max-width:100%}.record small{max-width:180px}
+ .spec-head{display:none}.spec-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tabpane{padding:16px}.savebar{padding:12px 16px}.title .actions{max-width:100%}.pop-form{inset-inline-end:auto;inset-inline-start:0}
+}
+.adm table:not(.inventory)[data-cards]{display:block}
+@media(max-width:680px){.adm table.cardify,.adm table.cardify tbody{display:block}.adm table.cardify thead{display:none}.adm table.cardify tr{display:block;padding:12px;border-bottom:1px solid var(--line)}.adm table.cardify td{display:block;padding:2px 0;border:0}.adm table.cardify td[data-label]:before{content:attr(data-label) ': ';color:#60748b}}

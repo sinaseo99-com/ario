@@ -44,16 +44,50 @@ final class AdminUi
             . '<div class="foot"><span class="avatar" aria-hidden="true">' . e(mb_substr((string)($u['display_name'] ?: $u['username']), 0, 1)) . '</span><div><b>' . e((string)($u['display_name'] ?: $u['username'])) . '</b><small>' . e(self::roleLabel((string)$u['role'])) . '</small></div>'
             . '<form method="post" action="/admin/logout">' . $token . '<button type="submit" class="plain" aria-label="خروج از پنل">خروج</button></form></div></aside>' : '';
         $bar = $u ? '<header id="bar"><form class="find" action="/admin/search" method="get" role="search">' . self::icon('search') . '<input name="q" type="search" placeholder="جست‌وجو در پنل: محصول، مقاله، برگه، مدل…" aria-label="جست‌وجو در پنل" autocomplete="off"></form><span class="bar-actions"><a class="ghost-btn" href="/" target="_blank" rel="noopener">مشاهدهٔ سایت ↗</a></span><button type="button" class="menu-toggle" aria-label="باز و بسته کردن منو" data-menu-toggle>☰</button></header>' : '';
-        return '<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . e($title) . ' | پنل آریو</title><link rel="stylesheet" href="/assets/admin.css?v=' . ARIO_VERSION . '"><link rel="stylesheet" href="/assets/admin-shell.css?v=' . ARIO_VERSION . '"></head><body class="' . ($u ? 'with-side' : 'bare') . '">'
-            . $side . '<div class="shell">' . $bar . '<main class="adm" id="main"><h1>' . e($title) . '</h1>' . $flash . $body . '</main></div><script src="/assets/admin.js?v=' . ARIO_VERSION . '" defer></script><script src="/assets/admin-shell.js?v=' . ARIO_VERSION . '" defer></script></body></html>';
+        return '<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>' . e($title) . ' | پنل آریو</title><link rel="stylesheet" href="/assets/admin.css?v=' . ARIO_VERSION . '"><link rel="stylesheet" href="/assets/admin-shell.css?v=' . ARIO_VERSION . '"><link rel="stylesheet" href="/assets/admin-ws.css?v=' . ARIO_VERSION . '"></head><body class="' . ($u ? 'with-side' : 'bare') . '">'
+            . $side . '<div class="shell">' . $bar . '<main class="adm" id="main"><div class="title"><div>' . self::crumbHtml($path, $title) . '<h1>' . e($title) . '</h1></div>' . (self::$actions !== '' ? '<div class="actions">' . self::$actions . '</div>' : '') . '</div>' . $flash . $body . '</main></div><script src="/assets/admin.js?v=' . ARIO_VERSION . '" defer></script><script src="/assets/admin-shell.js?v=' . ARIO_VERSION . '" defer></script><script src="/assets/admin-ws.js?v=' . ARIO_VERSION . '" defer></script></body></html>';
+    }
+
+    /** دکمهٔ اقدام اصلی صفحه (در نوار عنوان) و مسیر راهنما؛ کنترلر پیش از page() مقدار می‌دهد */
+    public static string $actions = '';
+    public static ?array $crumbs = null;
+
+    /** سطر هویت: عنوان، نشانی/نامک کوتاه (LTR)، تصویر یا حرف اول */
+    public static function identity(string $title, string $href, string $sub = '', ?string $img = null): string
+    {
+        $pic = $img ? '<img class="record-photo" alt="" loading="lazy" src="' . e($img) . '">' : '<span class="record-initial" aria-hidden="true">' . e(mb_substr(trim($title) !== '' ? trim($title) : '؟', 0, 1)) . '</span>';
+        return '<a class="record" href="' . e($href) . '">' . $pic . '<span><b>' . e($title !== '' ? $title : '(بدون عنوان)') . '</b>' . ($sub !== '' ? '<small><bdi dir="ltr">' . e($sub) . '</bdi></small>' : '') . '</span></a>';
+    }
+
+    /** نشان وضعیت متنی (نقطهٔ رنگی + متن؛ رنگ تنها معنا نمی‌رساند) */
+    public static function badge(string $text, string $tone = ''): string
+    {
+        return '<span class="badge ' . e($tone) . '">' . e($text) . '</span>';
+    }
+
+    private static function crumbHtml(string $path, string $title): string
+    {
+        $c = self::$crumbs;
+        if ($c === null) {
+            $c = []; $first = explode('/', $path)[0] ?? '';
+            foreach (self::MENU as $group => $items) foreach ($items as [$seg, $label]) {
+                if ($seg !== '' && $seg === $first) { $c = [['پنل', '/admin'], [$group, null], [$label, str_contains($path, '/') ? '/admin/' . $seg . '?back=1' : null]]; }
+            }
+            if (!$c) $c = [['پنل', '/admin']];
+        }
+        $h = '<nav class="location" aria-label="مسیر صفحه">';
+        foreach ($c as $i => [$t, $href]) $h .= ($i ? '<span aria-hidden="true">/</span>' : '') . ($href ? '<a href="' . e($href) . '">' . e($t) . '</a>' : '<span>' . e($t) . '</span>');
+        return $h . '</nav>';
     }
 
     public static function roleLabel(string $r): string { return ['admin' => 'مدیر', 'editor' => 'ویراستار', 'sales' => 'کارشناس فروش'][$r] ?? $r; }
 
     /** برچسب دامنهٔ اثر: نشان می‌دهد ذخیره چه چیزی را در سایت تغییر می‌دهد */
-    public static function scope(string $kind, string $text): string
+    public static function scope(string $kind, string $text, array $links = []): string
     {
         $lab = ['global' => 'سراسری سایت', 'template' => 'همهٔ صفحه‌های این قالب', 'record' => 'فقط همین مورد'][$kind] ?? $kind;
-        return '<p class="scope scope-' . e($kind) . '" role="note"><b>دامنهٔ اثر: ' . e($lab) . '</b> ' . e($text) . '</p>';
+        $l = '';
+        foreach ($links as $x) $l .= ' <a class="scope-link" href="' . e((string)$x[1]) . '"' . (!empty($x[2]) ? ' target="_blank" rel="noopener"' : '') . '>' . e((string)$x[0]) . (!empty($x[2]) ? ' ↗' : ' ←') . '</a>';
+        return '<p class="scope scope-' . e($kind) . '" role="note"><b>دامنهٔ اثر: ' . e($lab) . '</b> ' . e($text) . $l . '</p>';
     }
 }

@@ -177,6 +177,7 @@ final class AdminExtra extends AdminController
         $err = [];
         if (Http::method() === 'POST') {
             $this->csrf();
+            if (Http::post('bulk') !== '') \Ario\AdminList::bulk(['key' => 'redirects', 'url' => '/admin/redirects', 'noun' => 'ریدایرکت', 'bulk' => ['delete' => ['حذف ریدایرکت‌های انتخاب‌شده', 'settings']]], function (string $act, array $ids): int { $n = DB::exec('DELETE FROM {p}redirects WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids); Cache::bump(); return $n; });
             if (Http::post('del')) { DB::exec('DELETE FROM {p}redirects WHERE id = ?', [(int)Http::post('del')]); Cache::bump(); $this->flash('حذف شد.'); Http::redirect('/admin/redirects'); }
             [$ok, $msg] = self::validateRedirect(Http::post('from'), Http::post('to'), (int)Http::post('code', '301'));
             if ($ok) { Auth::audit('redirect.add', 'redirect', Http::post('from')); Cache::bump(); $this->flash('ریدایرکت ثبت شد.'); Http::redirect('/admin/redirects'); }
@@ -184,9 +185,22 @@ final class AdminExtra extends AdminController
         }
         $h = ''; foreach ($err as $x) $h .= '<p class="flash err" role="alert">' . e($x) . '</p>';
         $h .= '<form method="post" class="box filters">' . $this->tok() . '<input dir="ltr" name="from" placeholder="/مسیر-قدیم/" required><input dir="ltr" name="to" placeholder="/مسیر-جدید/ یا https://…" required><select name="code"><option>301</option><option>302</option><option>307</option><option>308</option></select><button class="primary">افزودن</button></form>';
-        $h .= '<p class="meta">اعتبارسنجی: مقصد باید مسیر موجود یا https باشد؛ حلقه و زنجیره رد می‌شود؛ مسیر دارای محتوای زنده قابل ریدایرکت نیست. جدول به‌صورت پیش‌فرض خالی است.</p><table><thead><tr><th>از</th><th>به</th><th>کد</th><th>بازدید</th><th></th></tr></thead><tbody>';
-        foreach (DB::all('SELECT * FROM {p}redirects ORDER BY id DESC LIMIT 200') as $r) $h .= '<tr><td dir="ltr">' . e($r['from_path']) . '</td><td dir="ltr">' . e($r['to_path']) . '</td><td>' . (int)$r['code'] . '</td><td>' . (int)$r['hits'] . '</td><td><form method="post">' . $this->tok() . '<button class="ghost" name="del" value="' . $r['id'] . '">حذف</button></form></td></tr>';
-        $this->page('ریدایرکت‌ها', $h . '</tbody></table>');
+        $h .= '<p class="meta">اعتبارسنجی: مقصد باید مسیر موجود یا https باشد؛ حلقه و زنجیره رد می‌شود؛ مسیر دارای محتوای زنده قابل ریدایرکت نیست. جدول به‌صورت پیش‌فرض خالی است.</p>';
+        $c = [
+            'key' => 'redirects', 'url' => '/admin/redirects', 'noun' => 'ریدایرکت', 'title' => 'فهرست ریدایرکت‌ها', 'placeholder' => 'جست‌وجو در مسیرها',
+            'from' => '{p}redirects r', 'select' => 'r.*', 'where' => ['1=1'], 'search' => ['r.from_path', 'r.to_path'], 'tiebreak' => 'r.id', 'sort' => ['id', 'desc'], 'identity' => 'from',
+            'filters' => ['code' => ['کد', ['301' => '301', '302' => '302', '307' => '307', '308' => '308'], 'r.code = ?']],
+            'columns' => [
+                'from' => ['label' => 'از', 'sort' => 'r.from_path', 'cell' => fn($r) => '<bdi dir="ltr">' . e($r['from_path']) . '</bdi>'],
+                'to' => ['label' => 'به', 'sort' => 'r.to_path', 'default' => true, 'cell' => fn($r) => '<bdi dir="ltr">' . e($r['to_path']) . '</bdi>'],
+                'code' => ['label' => 'کد', 'sort' => 'r.code', 'default' => true, 'cell' => fn($r) => (int)$r['code']],
+                'hits' => ['label' => 'بازدید', 'sort' => 'r.hits', 'default' => true, 'cell' => fn($r) => Text::faDigits((string)(int)$r['hits'])],
+                'id' => ['label' => 'شناسه', 'sort' => 'r.id', 'cell' => fn($r) => (int)$r['id']],
+            ],
+            'bulk' => ['delete' => ['حذف ریدایرکت‌های انتخاب‌شده', 'settings']],
+            'empty' => 'هنوز ریدایرکتی ثبت نشده است.',
+        ];
+        $this->page('ریدایرکت‌ها', $h . \Ario\AdminList::render($c));
     }
     /** @return array{0:bool,1:string} */
     public static function validateRedirect(string $from, string $to, int $code): array
@@ -229,12 +243,17 @@ final class AdminExtra extends AdminController
             } catch (\Throwable $e) { $this->flash('خطا: ' . $e->getMessage()); }
             Http::redirect('/admin/backups');
         }
-        $h = '<div class="cards"><div class="stat"><b>' . e(ARIO_VERSION) . '</b><span>نسخه نصب‌شده</span></div><div class="stat"><b>' . (int)DB::val("SELECT COUNT(*) FROM {p}backups WHERE state = 'ok'") . '</b><span>بکاپ سالم (حداکثر ۴ نگه داشته می‌شود)</span></div></div>';
-        $h .= '<form method="post" class="box">' . $this->tok() . '<button class="primary" name="act" value="backup">ساخت بکاپ اکنون</button> <small>بکاپ هفتگی خودکار: cron پنل هاست باید هر ساعت این آدرس را باز کند: <bdi dir="ltr">' . e(Http::baseUrl()) . '/cron/run?token=' . e(Backup::cronToken()) . '</bdi></small></form>';
-        $h .= '<table><thead><tr><th>#</th><th>فایل</th><th>نوع</th><th>حجم</th><th>وضعیت</th><th>زمان</th><th></th></tr></thead><tbody>';
-        foreach (DB::all('SELECT * FROM {p}backups ORDER BY id DESC LIMIT 30') as $b) $h .= '<tr><td>' . $b['id'] . '</td><td dir="ltr">' . e($b['file']) . '</td><td>' . e($b['kind']) . '</td><td dir="ltr">' . e(number_format($b['size_bytes'] / 1024, 0)) . ' KB</td><td>' . e($b['state']) . ' <small>' . e($b['detail']) . '</small></td><td dir="ltr">' . e($b['created_at']) . '</td><td>' . ($b['state'] === 'ok' ? '<form method="post" onsubmit="return confirm(\'سایت با این بکاپ بازیابی شود؟ ابتدا یک بکاپ پیش‌از‌بازیابی گرفته می‌شود.\')">' . $this->tok() . '<input type="hidden" name="id" value="' . $b['id'] . '"><button class="ghost" name="act" value="restore">بازیابی</button> <a href="/admin/backups/download/' . $b['id'] . '">دانلود</a></form>' : '') . '</td></tr>';
-        $h .= '</tbody></table><form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<h2>انتقال به نصب تازه / بازیابی از فایل</h2><label>فایل بکاپ (zip)<input type="file" name="bak" accept=".zip"></label><button class="ghost" name="act" value="upload_restore">بارگذاری و بازیابی</button></form>';
-        $h .= '<form method="post" enctype="multipart/form-data" class="box narrow">' . $this->tok() . '<h2>به‌روزرسانی</h2><p class="meta">بسته باید امضای معتبر داشته باشد. پیش از ارتقا بکاپ گرفته می‌شود و در صورت شکست، فایل‌ها و دیتابیس برمی‌گردند.</p><label>بسته به‌روزرسانی (zip)<input type="file" name="pkg" accept=".zip"></label><button class="primary" name="act" value="update">پیش‌بررسی و ارتقا</button></form>';
+        $last = DB::one("SELECT created_at, size_bytes FROM {p}backups WHERE state = 'ok' ORDER BY id DESC LIMIT 1");
+        $szf = fn(int $b) => $b >= 1048576 ? Text::faDigits(number_format($b / 1048576, 1)) . ' مگابایت' : Text::faDigits(number_format($b / 1024, 0)) . ' کیلوبایت';
+        $h = '<div class="cards4"><div class="stat"><b dir="ltr">' . e(ARIO_VERSION) . '</b><span>نسخهٔ نصب‌شده</span></div><div class="stat"><b>' . Text::faDigits((string)(int)DB::val("SELECT COUNT(*) FROM {p}backups WHERE state = 'ok'")) . '</b><span>بکاپ سالم (حداکثر ۴ نگه داشته می‌شود)</span></div><div class="stat"><b>' . ($last ? '<bdi dir="ltr">' . e(substr((string)$last['created_at'], 0, 16)) . '</bdi>' : '—') . '</b><span>آخرین بکاپ سالم (UTC)' . ($last ? ' · ' . $szf((int)$last['size_bytes']) : '') . '</span></div></div>';
+        $h .= '<form method="post" class="panel side-card" style="margin-bottom:16px">' . $this->tok() . '<h2>ساخت بکاپ</h2><p class="meta">بکاپ هفتگی خودکار: cron پنل هاست باید هر ساعت این آدرس را باز کند: <bdi dir="ltr">' . e(Http::baseUrl()) . '/cron/run?token=' . e(Backup::cronToken()) . '</bdi> (راه‌اندازی cron روی هاست واقعی توسط مالک انجام و آزموده می‌شود).</p><p><button class="btn primary" name="act" value="backup">ساخت بکاپ اکنون</button></p></form>';
+        $h .= '<section class="panel desk-list"><div class="list-heading"><h2>بکاپ‌های اخیر</h2></div><div class="tablewrap"><table class="inventory"><thead><tr><th>زمان (UTC)</th><th>فایل</th><th>نوع</th><th>حجم</th><th>وضعیت</th><th>اقدام</th></tr></thead><tbody>';
+        $rows = DB::all('SELECT * FROM {p}backups ORDER BY id DESC LIMIT 30');
+        foreach ($rows as $b) $h .= '<tr><td data-label="زمان" class="idcell"><bdi dir="ltr">' . e((string)$b['created_at']) . '</bdi></td><td data-label="فایل"><bdi dir="ltr">' . e($b['file']) . '</bdi></td><td data-label="نوع">' . e($b['kind']) . '</td><td data-label="حجم">' . $szf((int)$b['size_bytes']) . '</td><td data-label="وضعیت">' . \Ario\AdminUi::badge($b['state'] === 'ok' ? 'سالم' : $b['state'], $b['state'] === 'ok' ? 'ok' : 'no') . ' <small>' . e((string)$b['detail']) . '</small></td><td data-label="اقدام">' . ($b['state'] === 'ok' ? '<form method="post" onsubmit="return confirm(\'سایت با این بکاپ بازیابی شود؟ ابتدا یک بکاپ پیش‌از‌بازیابی گرفته می‌شود.\')">' . $this->tok() . '<input type="hidden" name="id" value="' . $b['id'] . '"><button class="btn danger" name="act" value="restore">بازیابی</button> <a class="btn" href="/admin/backups/download/' . $b['id'] . '">دانلود</a></form>' : '') . '</td></tr>';
+        if (!$rows) $h .= '<tr><td colspan="6"><div class="empty"><b>هنوز بکاپی ساخته نشده است.</b></div></td></tr>';
+        $h .= '</tbody></table></div></section><div class="fields">';
+        $h .= '<form method="post" enctype="multipart/form-data" class="panel side-card" onsubmit="return confirm(\'سایت با فایل انتخاب‌شده جایگزین می‌شود. ادامه می‌دهید؟\')">' . $this->tok() . '<h2>انتقال به نصب تازه / بازیابی از فایل</h2><p class="meta">عملیات حساس: پیش از بازیابی بکاپ خودکار گرفته می‌شود.</p><label>فایل بکاپ (zip)<input type="file" name="bak" accept=".zip"></label><p><button class="btn danger" name="act" value="upload_restore">بارگذاری و بازیابی</button></p></form>';
+        $h .= '<form method="post" enctype="multipart/form-data" class="panel side-card">' . $this->tok() . '<h2>به‌روزرسانی</h2><p class="meta">بسته باید امضای معتبر داشته باشد. پیش از ارتقا بکاپ گرفته می‌شود و در صورت شکست، فایل‌ها و دیتابیس برمی‌گردند.</p><label>بستهٔ به‌روزرسانی (zip)<input type="file" name="pkg" accept=".zip"></label><p><button class="btn primary" name="act" value="update">پیش‌بررسی و ارتقا</button></p></form></div>';
         if (($seg[1] ?? '') === 'download' && isset($seg[2])) {
             $b = DB::one("SELECT * FROM {p}backups WHERE id = ? AND state = 'ok'", [(int)$seg[2]]); $f = $b ? ARIO_STORAGE . '/backups/' . basename($b['file']) : '';
             if ($b && is_file($f)) { Auth::audit('backup.download', 'backup', (string)$b['id']); header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="' . basename($b['file']) . '"'); header('Content-Length: ' . filesize($f)); readfile($f); exit; }
@@ -432,19 +451,25 @@ final class AdminExtra extends AdminController
             Auth::audit('menu.save', 'menu_items', $m); Cache::bump();
             $this->flash($errs ? 'ذخیره شد؛ ' . implode(' ', $errs) : 'منو ذخیره شد و روی سایت اعمال شد.'); Http::redirect('/admin/menus?m=' . $m);
         }
-        $h = '<p class="tabs">'; foreach (\Ario\Nav::MENUS as $k => $l) $h .= '<a' . ($k === $m ? ' aria-current="page"' : '') . ' href="/admin/menus?m=' . $k . '">' . e($l) . '</a> ';
-        $h .= '</p><form method="post" class="box">' . $this->tok() . '<p>«بخش» همان عنوان منوی بازشونده یا ستون فوتر است و «گروه» عنوان ستون داخل منوی بزرگ؛ ردیف‌ها با «ترتیب» (عدد کوچک‌تر اول) چیده می‌شوند. «کارت تصویری» ردیف پایانی منوی بزرگ است و تصویر می‌گیرد. نشان (badge) کنار عنوان نمایش داده می‌شود. اطلاعات تماس را از «تنظیمات» عوض کنید؛ توکن‌هایی مثل <code dir="ltr">{{phone_tel}}</code> در نشانی مجازند.</p>'
-            . '<table><thead><tr><th>بخش</th>' . ($m === 'header' ? '<th>گروه</th><th>نوع</th>' : '') . '<th>عنوان</th><th>نشانی</th><th>نشان</th>' . ($m === 'header' ? '<th>تصویر</th>' : '') . '<th>ترتیب</th><th>نمایش</th><th>حذف</th></tr></thead><tbody>';
-        $row = function (string $pre, array $i) use ($m): string {
-            $in = fn($k, $w = '', $dir = '') => '<td><input name="' . $pre . '[' . $k . ']" value="' . e((string)($i[$k] ?? '')) . '"' . ($w ? ' style="width:' . $w . '"' : '') . ($dir ? ' dir="ltr"' : '') . '></td>';
-            return '<tr>' . $in('section', '9rem') . ($m === 'header' ? $in('subgroup', '8rem') . '<td><select name="' . $pre . '[kind]"><option value="link"' . (($i['kind'] ?? 'link') === 'link' ? ' selected' : '') . '>پیوند</option><option value="feature"' . (($i['kind'] ?? '') === 'feature' ? ' selected' : '') . '>کارت تصویری</option></select></td>' : '')
-                . $in('title', '12rem') . $in('url', '16rem', 'ltr') . $in('badge', '5rem') . ($m === 'header' ? $in('image', '10rem', 'ltr') : '') . '<td><input type="number" name="' . $pre . '[position]" value="' . (int)($i['position'] ?? 0) . '" style="width:5rem"></td>'
-                . '<td><input type="checkbox" name="' . $pre . '[visible]" value="1"' . (($i['visible'] ?? 1) ? ' checked' : '') . '></td><td>' . (isset($i['id']) ? '<input type="checkbox" name="' . $pre . '[del]" value="1">' : '') . '</td></tr>';
+        $h = '<p class="tabs" role="navigation" aria-label="محل منو">'; foreach (\Ario\Nav::MENUS as $k => $l) $h .= '<a' . ($k === $m ? ' aria-current="page"' : '') . ' href="/admin/menus?m=' . $k . '">' . e($l) . '</a> ';
+        $h .= '</p>' . \Ario\AdminUi::scope('global', 'منوی «' . (\Ario\Nav::MENUS[$m] ?? $m) . '» روی همهٔ صفحه‌های سایت دیده می‌شود. «بخش» عنوان منوی بازشونده یا ستون فوتر است و «گروه» عنوان ستون داخل منوی بزرگ؛ «کارت تصویری» ردیف پایانی منوی بزرگ است.');
+        $h .= '<form method="post" class="panel desk-list" data-guard>' . $this->tok() . '<div class="list-heading"><h2>آیتم‌های ' . e(\Ario\Nav::MENUS[$m] ?? $m) . '</h2></div><p class="meta" style="padding:0 24px" id="live" role="status">برای تغییر ترتیب از دکمه‌های «بالا» و «پایین» هر آیتم استفاده کنید؛ سپس «ذخیره و اعمال».</p><ol class="mi-list" data-sortlist>';
+        $row = function (string $pre, array $i, bool $new = false) use ($m): string {
+            $f = fn(string $k, string $label, bool $ltr = false) => '<label>' . e($label) . '<input name="' . $pre . '[' . $k . ']" value="' . e((string)($i[$k] ?? '')) . '"' . ($ltr ? ' dir="ltr"' : '') . '></label>';
+            $t = (string)($i['title'] ?? ''); $vis = ($i['visible'] ?? 1) ? 1 : 0;
+            $x = '<li class="mi-wrap" style="display:contents"><details class="mi"' . ($new ? '' : '') . '><summary><b>' . e($new ? '+ آیتم تازه' : $t) . '</b>' . (!$new ? ' <small>' . e((string)($i['section'] ?? '')) . (($i['subgroup'] ?? '') !== '' ? ' › ' . e((string)$i['subgroup']) : '') . '</small>' . (($i['badge'] ?? '') !== '' ? ' ' . \Ario\AdminUi::badge((string)$i['badge'], '') : '') . (($i['kind'] ?? 'link') === 'feature' ? ' ' . \Ario\AdminUi::badge('کارت تصویری', 'warn') : '') . ' ' . ($vis ? '' : \Ario\AdminUi::badge('پنهان', 'mute')) : '') . '<span class="grp">'
+                . (!$new ? '<button type="button" class="icon-btn" data-move="up" aria-label="بالا">↑</button><button type="button" class="icon-btn" data-move="down" aria-label="پایین">↓</button>' : '') . '</span></summary><div class="fields">'
+                . $f('section', 'بخش') . ($m === 'header' ? $f('subgroup', 'گروه') . '<label>نوع<select name="' . $pre . '[kind]"><option value="link"' . (($i['kind'] ?? 'link') === 'link' ? ' selected' : '') . '>پیوند</option><option value="feature"' . (($i['kind'] ?? '') === 'feature' ? ' selected' : '') . '>کارت تصویری</option></select></label>' : '')
+                . $f('title', 'عنوان') . $f('url', 'نشانی', true) . $f('badge', 'نشان') . ($m === 'header' ? $f('image', 'تصویر (مسیر یا https)', true) : '')
+                . '<label>ترتیب (کوچک‌تر اول)<input type="number" name="' . $pre . '[position]" value="' . (int)($i['position'] ?? 0) . '"></label>'
+                . '<label class="chk"><input type="checkbox" name="' . $pre . '[visible]" value="1"' . ($vis ? ' checked' : '') . '> نمایش در سایت</label>' . (isset($i['id']) ? '<label class="chk"><input type="checkbox" name="' . $pre . '[del]" value="1"> حذف این آیتم</label>' : '')
+                . '</div></details></li>';
+            return $x;
         };
         foreach (\Ario\Nav::items($m, false) as $i) $h .= $row('r[' . $i['id'] . ']', $i);
         $maxPos = (int)DB::val('SELECT COALESCE(MAX(position),0) FROM {p}menu_items WHERE menu = ?', [$m]);
-        for ($k = 0; $k < 3; $k++) $h .= $row('n[' . $k . ']', ['position' => $maxPos + 10 * ($k + 1), 'visible' => 1]);
-        $h .= '</tbody></table><button class="primary">ذخیره و اعمال</button> <button class="danger" name="reset" value="1" onclick="return confirm(\'همه ردیف‌های این منو به نسخه اولیه طرح برگردد؟\')">بازگشت به نسخه طرح</button></form>';
+        for ($k = 0; $k < 3; $k++) $h .= $row('n[' . $k . ']', ['position' => $maxPos + 10 * ($k + 1), 'visible' => 1], true);
+        $h .= '</ol><div class="savebar"><button class="btn primary">ذخیره و اعمال</button> <button class="btn danger" name="reset" value="1" onclick="return confirm(\'همه ردیف‌های این منو به نسخه اولیه طرح برگردد؟\')">بازگشت به نسخه طرح</button></div></form>';
         $this->page('منو و فوتر', $h);
     }
 }

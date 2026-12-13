@@ -1,3 +1,4 @@
+require('./ui-compat');
 // پنل: ویرایش محتوای غنی محصول، دیدگاه/پرسش با بازبینی، ویرایش صفحه CMS، بی‌اعتبارسازی کش، پیکربندی در لید.
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081';

@@ -1,3 +1,4 @@
+require('./ui-compat');
 // پذیرش پنل مدیریت ۲: از UI تا HTML عمومی. اجرا: NODE_PATH=$(npm root -g) node tests/e2e-admin3.js
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081/sina';
@@ -32,7 +33,7 @@ const fetchHtml = async (ctx, path) => { const r = await ctx.request.get(BASE + 
   await a.setInputFiles('[name=image_main]', '/tmp/img-red.png');
   await a.fill('[name="attr_name[0]"]', 'توان موتور'); await a.fill('[name="attr_value[0]"]', '5.5 kW');
   await a.selectOption('[name=status]', 'published'); await a.fill('[name=summary]', 'خلاصهٔ آزمون پذیرش');
-  await Promise.all([a.waitForURL(/admin\/products\/\d+/), a.click('form.box button.primary')]);
+  await Promise.all([a.waitForURL(/admin\/products\/\d+/), a.click('form.editor .savebar button.primary')]);
   T(await a.locator('.flash').count() > 0 && !await a.locator('.flash.err').count(), 'ذخیره بدون خطا');
   T(sql(`select count(*) from ario_product_media where product_id=${pid} and role='main'`) === '1', 'تصویر اصلی ذخیره شد');
   T(sql(`select count(*) from ario_product_attributes where product_id=${pid}`) === '1', 'مشخصه ذخیره شد');
@@ -48,7 +49,7 @@ const fetchHtml = async (ctx, path) => { const r = await ctx.request.get(BASE + 
   T(srch.includes(ptitle), 'در جست‌وجوی سایت پیدا شد');
   const [, srch2] = await fetchHtml(pub, '/?s=' + encodeURIComponent('zx ' + stamp.toUpperCase()));
   await a.goto(BASE + '/admin/products/' + pid); await a.fill('[name=title]', ptitle + ' ویرایش‌شده');
-  await Promise.all([a.waitForURL(/admin\/products\/\d+/), a.click('form.box button.primary')]);
+  await Promise.all([a.waitForURL(/admin\/products\/\d+/), a.click('form.editor .savebar button.primary')]);
   const [, p2] = await fetchHtml(pub, purl); T(p2.includes('ویرایش‌شده'), 'ویرایش دوباره در صفحهٔ عمومی دیده شد');
   const [, s2] = await fetchHtml(pub, '/admin/search?q=' + encodeURIComponent('zx-' + stamp));  T(true, 'گذر');
   await a.goto(BASE + '/admin/search?q=' + encodeURIComponent(ptitle.replace('ی', 'ي')));
@@ -179,8 +180,8 @@ const fetchHtml = async (ctx, path) => { const r = await ctx.request.get(BASE + 
   await a.goto(BASE + '/admin/inquiries/' + lead); T((await a.content()).includes('تعداد موردنیاز ' + stamp), 'پاسخ در صندوق دیده می‌شود');
   // کاربر فروش
   await a.goto(BASE + '/admin/users'); const sname = 'sales' + stamp.slice(-5), spw = 'Sales-pass-' + stamp;
-  await a.fill('form.narrow [name=username]', sname); await a.selectOption('form.narrow [name=role]', 'sales'); await a.fill('form.narrow [name=password]', spw); await a.click('button[value=add]'); await a.waitForLoadState('networkidle');
-  const ename = 'edit' + stamp.slice(-5); await a.fill('form.narrow [name=username]', ename); await a.selectOption('form.narrow [name=role]', 'editor'); await a.fill('form.narrow [name=password]', spw); await a.click('button[value=add]'); await a.waitForLoadState('networkidle');
+  await a.fill('section.side-card form [name=username]', sname); await a.selectOption('section.side-card form [name=role]', 'sales'); await a.fill('section.side-card form [name=password]', spw); await a.click('button[value=add]'); await a.waitForLoadState('networkidle');
+  const ename = 'edit' + stamp.slice(-5); await a.fill('section.side-card form [name=username]', ename); await a.selectOption('section.side-card form [name=role]', 'editor'); await a.fill('section.side-card form [name=password]', spw); await a.click('button[value=add]'); await a.waitForLoadState('networkidle');
   T(sql(`select count(*) from ario_users where username in ('${sname}','${ename}')`) === '2', 'کاربران فروش و ویراستار ساخته شدند');
   await a.goto(BASE + '/admin/inquiries/' + lead); const sid = sql(`select id from ario_users where username='${sname}'`); await a.selectOption('[name=assigned_to]', sid);
   await a.fill('[name=note_add]', 'یادداشت داخلی ' + stamp); await a.click('form.narrow button.primary'); await a.waitForLoadState('networkidle');
@@ -201,7 +202,7 @@ const fetchHtml = async (ctx, path) => { const r = await ctx.request.get(BASE + 
   await sc.close(); await ec.close();
 
   console.log('— پاکسازی: بازگرداندن لوگو و بنر');
-  sql("delete from ario_menu_items where section like 'آزمون %'"); sql("update ario_settings set v=v+1 where k='cache_version'");
+  sql("delete from ario_users where username regexp '^(sales|edit)[a-z0-9]+$' and id>1");   sql("delete from ario_menu_items where section like 'آزمون %'"); sql("update ario_settings set v=v+1 where k='cache_version'");
   await a.goto(BASE + '/admin/design/global'); await a.evaluate(() => { document.querySelector('[name=s_logo_media]').value = ''; }); await a.fill('[name=s_logo_w]', ''); await a.click('button[value=publish]'); await a.waitForLoadState('networkidle');
   await a.goto(BASE + '/admin/design/rec/category:2?tab=banner'); await a.uncheck('[name=b_enabled]'); await a.click('button[value=publish]'); await a.waitForLoadState('networkidle');
   T(errs.length === 0, 'بدون خطای جاوااسکریپت در پنل: ' + errs.slice(0, 2).join('|'));

@@ -15,15 +15,22 @@ final class AdminPages extends AdminController
         if (($seg[1] ?? '') === 'new') { $this->need('pages.create'); $this->create(); return; }
         if ($id && ($seg[2] ?? '') !== '') { $this->action($id, $seg[2]); return; }
         if ($id) { $this->pageEdit($id); return; }
-        $st = Http::get('status', 'live'); $q = trim(Http::get('q'));
-        $w = "pg.template = 'page'"; $par = [];
-        $w .= $st === 'archived' ? " AND pg.status = 'archived'" : ($st === 'draft' ? " AND pg.status = 'draft'" : " AND pg.status IN ('published','draft')");
-        if ($q !== '') { $w .= ' AND pg.title LIKE ?'; $par[] = '%' . addcslashes($q, '%_\\') . '%'; }
-        $h = '<div class="tbar">' . (Auth::can('pages.create') ? '<a class="btn" href="/admin/pages/new">+ برگهٔ تازه</a>' : '') . '<form class="filters grow" method="get"><input name="q" value="' . e($q) . '" placeholder="جست‌وجوی عنوان" aria-label="جست‌وجو"><select name="status" aria-label="وضعیت"><option value="live">فعال</option><option value="draft"' . ($st === 'draft' ? ' selected' : '') . '>فقط پیش‌نویس</option><option value="archived"' . ($st === 'archived' ? ' selected' : '') . '>بایگانی‌شده</option></select><button>فیلتر</button></form></div>';
-        $h .= '<table><thead><tr><th>عنوان</th><th>نشانی</th><th>وضعیت</th><th>طراحی</th></tr></thead><tbody>';
-        foreach (DB::all("SELECT pg.*, (SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = pg.id AND is_canonical = 1 LIMIT 1) path FROM {p}pages pg WHERE $w ORDER BY pg.id DESC LIMIT 200", $par) as $r)
-            $h .= '<tr><td><a href="/admin/pages/' . $r['id'] . '">' . e($r['title']) . '</a></td><td dir="ltr">' . e(Text::urlFromPath((string)$r['path'])) . '</td><td>' . ['published' => '<span class="badge ok">منتشر</span>', 'draft' => '<span class="badge warn">پیش‌نویس</span>', 'archived' => '<span class="badge no">بایگانی</span>'][$r['status']] . '</td><td>' . (Auth::can('design.page') ? '<a href="/admin/design/rec/page:' . $r['id'] . '">بنر و بخش‌ها</a>' : '') . '</td></tr>';
-        $this->page('برگه‌ها', $h . '</tbody></table>');
+        $c = [
+            'key' => 'pages', 'url' => '/admin/pages', 'noun' => 'برگه', 'title' => 'فهرست برگه‌ها', 'placeholder' => 'جست‌وجوی عنوان',
+            'from' => '{p}pages pg', 'select' => "pg.id, pg.title, pg.status, pg.updated_at, (SELECT path_raw FROM {p}permalinks WHERE target_type = 'page' AND target_id = pg.id AND is_canonical = 1 LIMIT 1) path",
+            'where' => ["pg.template = 'page'"] + (Http::get('status') === '' ? [1 => "pg.status IN ('published','draft')"] : []), 'search' => ['pg.title'], 'tiebreak' => 'pg.id', 'sort' => ['id', 'desc'], 'identity' => 'title',
+            'filters' => ['status' => ['وضعیت', ['published' => 'منتشر', 'draft' => 'پیش‌نویس', 'archived' => 'بایگانی'], 'pg.status = ?']],
+            'columns' => [
+                'title' => ['label' => 'برگه', 'sort' => 'pg.title', 'cell' => fn($r) => \Ario\AdminUi::identity((string)$r['title'], '/admin/pages/' . $r['id'], Text::urlFromPath((string)$r['path']))],
+                'status' => ['label' => 'وضعیت', 'sort' => 'pg.status', 'default' => true, 'cell' => fn($r) => \Ario\AdminUi::badge(['published' => 'منتشر', 'draft' => 'پیش‌نویس', 'archived' => 'بایگانی'][$r['status']] ?? $r['status'], ['published' => 'ok', 'draft' => 'warn', 'archived' => 'mute'][$r['status']] ?? '')],
+                'updated' => ['label' => 'آخرین تغییر', 'sort' => 'pg.updated_at', 'default' => true, 'cell' => fn($r) => '<bdi dir="ltr">' . e(substr((string)$r['updated_at'], 0, 10)) . '</bdi>'],
+                'design' => ['label' => 'طراحی', 'default' => true, 'cell' => fn($r) => Auth::can('design.page') ? '<a href="/admin/design/rec/page:' . $r['id'] . '">بنر و بخش‌ها</a>' : '—'],
+            ],
+            'menu' => fn($r) => array_values(array_filter([['ویرایش', '/admin/pages/' . $r['id']], $r['path'] ? ['مشاهدهٔ صفحه', Text::urlFromPath((string)$r['path']), true] : null])),
+            'empty' => 'هنوز برگه‌ای ثبت نشده است.',
+        ];
+        if (Auth::can('pages.create')) \Ario\AdminUi::$actions = '<a class="btn primary" href="/admin/pages/new">+ برگهٔ تازه</a>';
+        $this->page('برگه‌ها', \Ario\AdminList::render($c));
     }
 
     private function create(): void

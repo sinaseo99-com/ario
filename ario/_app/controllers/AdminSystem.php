@@ -93,20 +93,23 @@ final class AdminSystem extends AdminController
             if ($err !== '') $this->flash($err);
             Http::redirect('/admin/users');
         }
-        $h = '<h2>کاربران</h2><form method="post">' . $this->tok() . '<table><thead><tr><th>نام کاربری</th><th>نام نمایشی</th><th>نقش</th><th>فعال</th><th>گذرواژهٔ تازه</th><th></th></tr></thead><tbody>';
+        $h = '<form method="post" class="panel desk-list" data-guard>' . $this->tok() . '<div class="list-heading"><h2>کاربران</h2><span class="count">' . Text::faDigits((string)(int)DB::val('SELECT COUNT(*) FROM {p}users')) . '</span></div><ol class="mi-list">';
         foreach (DB::all('SELECT * FROM {p}users ORDER BY id') as $u) {
-            $id = (int)$u['id'];
-            $h .= '<tr><td dir="ltr">' . e($u['username']) . '</td><td><input name="dn_' . $id . '" value="' . e((string)$u['display_name']) . '" aria-label="نام نمایشی"></td><td><select name="role_' . $id . '" aria-label="نقش">';
+            $id = (int)$u['id']; $nm = (string)($u['display_name'] ?: $u['username']);
+            $h .= '<li style="display:contents"><details class="mi"><summary><span class="record-initial" aria-hidden="true">' . e(mb_substr($nm, 0, 1)) . '</span><b>' . e($nm) . '</b> <small><bdi dir="ltr">' . e($u['username']) . '</bdi></small> ' . AdminUi::badge(AdminUi::roleLabel((string)$u['role']), '') . ' ' . ($u['active'] ? AdminUi::badge('فعال', 'ok') : AdminUi::badge('غیرفعال', 'no')) . ($id === $me ? ' ' . AdminUi::badge('شما', 'mute') : '') . '</summary><div class="fields">'
+                . '<label>نام نمایشی<input name="dn_' . $id . '" value="' . e((string)$u['display_name']) . '"></label><label>نقش<select name="role_' . $id . '">';
             foreach (Auth::PERMS as $r => $_) $h .= '<option value="' . $r . '"' . ($u['role'] === $r ? ' selected' : '') . '>' . e(AdminUi::roleLabel($r)) . '</option>';
-            $h .= '</select></td><td><input type="checkbox" name="active_' . $id . '" value="1"' . ($u['active'] ? ' checked' : '') . ' aria-label="فعال"></td><td><input type="password" name="pw_' . $id . '" autocomplete="new-password" dir="ltr" aria-label="گذرواژهٔ تازه" placeholder="حداقل ۱۰ نویسه"></td><td><button class="btn ghost" name="act" value="save:' . $id . '">ذخیره</button> <button class="btn ghost" name="act" value="pw:' . $id . '">تغییر گذرواژه</button></td></tr>';
+            $h .= '</select></label><label class="chk"><input type="checkbox" name="active_' . $id . '" value="1"' . ($u['active'] ? ' checked' : '') . '> حساب فعال است</label>'
+                . '<label>گذرواژهٔ تازه<input type="password" name="pw_' . $id . '" autocomplete="new-password" dir="ltr" placeholder="حداقل ۱۰ نویسه"></label>'
+                . '<p><button class="btn primary" name="act" value="save:' . $id . '">ذخیرهٔ نقش و وضعیت</button> <button class="btn" name="act" value="pw:' . $id . '" onclick="return confirm(\'گذرواژهٔ این کاربر تغییر کند؟\')">تغییر گذرواژه</button></p></div></details></li>';
         }
-        $h .= '</tbody></table></form><h2>کاربر تازه</h2><form method="post" class="box narrow">' . $this->tok() . '<label>نام کاربری (لاتین)<input name="username" dir="ltr" required></label><label>نام نمایشی<input name="display_name"></label><label>نقش<select name="role">';
+        $h .= '</ol></form><section class="panel side-card" style="margin-bottom:16px"><h2>کاربر تازه</h2><form method="post" class="fields">' . $this->tok() . '<label>نام کاربری (لاتین)<input name="username" dir="ltr" required></label><label>نام نمایشی<input name="display_name"></label><label>نقش<select name="role">';
         foreach (Auth::PERMS as $r => $_) $h .= '<option value="' . $r . '">' . e(AdminUi::roleLabel($r)) . '</option>';
-        $h .= '</select></label><label>گذرواژه (حداقل ۱۰ نویسه)<input type="password" name="password" autocomplete="new-password" dir="ltr" required></label><button class="btn" name="act" value="add">ساخت کاربر</button></form>';
+        $h .= '</select></label><label>گذرواژه (حداقل ۱۰ نویسه)<input type="password" name="password" autocomplete="new-password" dir="ltr" required></label><p><button class="btn primary" name="act" value="add">ساخت کاربر</button></p></form></section>';
         $caps = [['مشاهدهٔ پیشخوان و درخواست‌ها', 'inquiries.view'], ['مدیریت و ارجاع درخواست‌ها', 'inquiries'], ['محصولات و برندها (ساخت و ویرایش)', 'products'], ['مقالات و نویسندگان', 'articles'], ['ساخت و ویرایش برگه', 'pages.edit'], ['انتشار برگه', 'pages.publish'], ['کتابخانهٔ رسانه', 'media'], ['دیدگاه‌ها', 'comments'], ['ظاهر: فقط برگه/مورد', 'design.page'], ['ظاهر: قالب‌ها', 'design.template'], ['ظاهر: سراسری (لوگو و هدر)', 'design.global'], ['فرم‌ها (تعریف فیلد)', 'forms.edit'], ['کاربران', 'users'], ['تنظیمات، ریدایرکت، پشتیبان', 'settings']];
         $h .= '<h2>ماتریس نقش‌ها</h2><p class="meta">این مجوزها در سرور برای هر عملیات اعمال می‌شود؛ پنهان‌کردن منو تنها نمایش است.</p><table><thead><tr><th>قابلیت</th>';
         foreach (Auth::PERMS as $r => $_) $h .= '<th>' . e(AdminUi::roleLabel($r)) . '</th>';
-        $h .= '</tr></thead><tbody>'; foreach ($caps as [$lbl, $perm]) { $h .= '<tr><td>' . e($lbl) . '</td>'; foreach (Auth::PERMS as $r => $_) $h .= '<td>' . (Auth::roleCan($r, $perm) ? '✔' : '—') . '</td>'; $h .= '</tr>'; }
+        $h .= '</tr></thead><tbody>'; foreach ($caps as [$lbl, $perm]) { $h .= '<tr><td>' . e($lbl) . '</td>'; foreach (Auth::PERMS as $r => $_) $h .= '<td>' . (Auth::roleCan($r, $perm) ? '<span aria-label="دارد">✔</span>' : '<span aria-label="ندارد">—</span>') . '</td>'; $h .= '</tr>'; }
         $this->page('کاربران و نقش‌ها', $h . '</tbody></table>');
     }
 
@@ -114,10 +117,21 @@ final class AdminSystem extends AdminController
     private function history(): void
     {
         $this->need('settings');
-        $q = trim(Http::get('q')); $w = '1=1'; $par = [];
-        if ($q !== '') { $w = '(a.action LIKE ? OR a.entity LIKE ? OR a.entity_id LIKE ? OR a.detail LIKE ?)'; $l = '%' . addcslashes($q, '%_\\') . '%'; $par = [$l, $l, $l, $l]; }
-        $h = '<form class="filters" method="get"><input name="q" value="' . e($q) . '" placeholder="رویداد، موجودیت یا شناسه" aria-label="جست‌وجو"><button>فیلتر</button></form><table><thead><tr><th>زمان (UTC)</th><th>کاربر</th><th>رویداد</th><th>مورد</th><th>جزئیات</th></tr></thead><tbody>';
-        foreach (DB::all("SELECT a.*, u.username FROM {p}audit_log a LEFT JOIN {p}users u ON u.id = a.user_id WHERE $w ORDER BY a.id DESC LIMIT 150", $par) as $r) $h .= '<tr><td dir="ltr">' . e($r['created_at']) . '</td><td>' . e((string)$r['username']) . '</td><td dir="ltr">' . e($r['action']) . '</td><td dir="ltr">' . e($r['entity'] . ' ' . $r['entity_id']) . '</td><td>' . e((string)$r['detail']) . '</td></tr>';
-        $this->page('تاریخچهٔ تغییرات', '<p class="meta">تاریخچهٔ نسخهٔ محتوا (برگه‌ها) و طراحی در خود همان ویرایشگرها هم بازگردانی‌پذیر است.</p>' . $h . '</tbody></table>');
+        $acts = []; foreach (DB::all('SELECT DISTINCT SUBSTRING_INDEX(action, \'.\', 1) a FROM {p}audit_log ORDER BY a LIMIT 40') as $x) if ($x['a'] !== '') $acts[$x['a']] = $x['a'];
+        $c = [
+            'key' => 'history', 'url' => '/admin/history', 'noun' => 'رویداد', 'title' => 'گزارش رویدادهای مدیریتی', 'placeholder' => 'رویداد، موجودیت یا شناسه',
+            'from' => '{p}audit_log a LEFT JOIN {p}users u ON u.id = a.user_id', 'select' => 'a.id, a.action, a.entity, a.entity_id, a.detail, a.created_at, u.username',
+            'where' => ['1=1'], 'search' => ['a.action', 'a.entity', 'a.entity_id', 'a.detail'], 'tiebreak' => 'a.id', 'sort' => ['time', 'desc'], 'identity' => 'action',
+            'filters' => ['group' => ['گروه رویداد', $acts, fn($v) => ['a.action LIKE ?', [addcslashes($v, '%_\\') . '%']]]],
+            'columns' => [
+                'action' => ['label' => 'رویداد', 'sort' => 'a.action', 'cell' => fn($r) => '<b><bdi dir="ltr">' . e($r['action']) . '</bdi></b>'],
+                'user' => ['label' => 'کاربر', 'sort' => 'u.username', 'default' => true, 'cell' => fn($r) => e((string)$r['username'] ?: '—')],
+                'entity' => ['label' => 'مورد', 'sort' => 'a.entity', 'default' => true, 'cell' => fn($r) => '<bdi dir="ltr">' . e($r['entity'] . ' ' . $r['entity_id']) . '</bdi>'],
+                'detail' => ['label' => 'جزئیات', 'default' => true, 'cell' => fn($r) => e((string)$r['detail'])],
+                'time' => ['label' => 'زمان (UTC)', 'sort' => 'a.id', 'default' => true, 'cell' => fn($r) => '<bdi dir="ltr">' . e($r['created_at']) . '</bdi>'],
+            ],
+            'empty' => 'هنوز رویدادی ثبت نشده است.',
+        ];
+        $this->page('تاریخچهٔ تغییرات', '<p class="meta">تاریخچهٔ نسخهٔ محتوا (برگه‌ها) و طراحی در خود همان ویرایشگرها هم بازگردانی‌پذیر است.</p>' . \Ario\AdminList::render($c));
     }
 }

@@ -1,3 +1,4 @@
+require('./ui-compat');
 // صفحه‌های ورود (چوب، فلز، برند فلدر/همر، دسته دورکن) + مدیریت در پنل + ریدایرکت‌ها + غنی‌سازی + مسیرهای کاربر.
 const { chromium, request } = require('playwright'); const { execSync } = require('child_process'); const fs = require('fs');
 const BASE = process.env.BASE || 'http://127.0.0.1:8081', SHOT = __dirname + '/shots5/'; fs.mkdirSync(SHOT, { recursive: true });
