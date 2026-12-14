@@ -7,10 +7,11 @@ if (PHP_VERSION_ID < 80100) {
     exit('این نسخه از آریو به PHP 8.1 یا بالاتر نیاز دارد. نسخه فعلی: ' . PHP_VERSION);
 }
 if (!defined('ARIO_ROOT')) define('ARIO_ROOT', dirname(__DIR__));
-const ARIO_VERSION = '0.5.1-sina';
+const ARIO_VERSION = '0.5.2-sina';
 const ARIO_APP = __DIR__;
 define('ARIO_STORAGE', ARIO_ROOT . '/_storage');
 
+@ini_set('display_errors', '0'); @ini_set('log_errors', '1'); @ini_set('expose_php', '0');   // خطا هرگز به بازدیدکننده نشان داده نمی‌شود
 mb_internal_encoding('UTF-8');
 date_default_timezone_set('Asia/Tehran');
 
@@ -23,3 +24,5 @@ spl_autoload_register(static function (string $class): void {
 
 /** escape برای HTML */
 function e(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+
+if (PHP_SAPI !== 'cli') \Ario\Http::securityHeaders();   // هدرهای امنیتی پایه برای همهٔ درخواست‌ها

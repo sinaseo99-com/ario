@@ -15,6 +15,18 @@ final class Http
         $raw = preg_replace('#/{2,}#', '/', $raw) ?? '/';   // «/product//» با «/product/» یکی خوانده می‌شود، بدون ریدایرکت
         return $raw === '' ? '/' : $raw;
     }
+    /** هدرهای امنیتی پایه برای همهٔ پاسخ‌ها (سازگار با اسکریپت/استایل درون‌خطی فعلی؛ فقط قابِ بیگانه، base، فرم بیرونی و plugin را می‌بندد). */
+    public static function securityHeaders(): void
+    {
+        if (headers_sent()) return;
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header("Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'");
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');
+        header('Cross-Origin-Opener-Policy: same-origin');
+        header_remove('X-Powered-By');
+        if (self::isHttps()) header('Strict-Transport-Security: max-age=31536000');
+    }
     public static function ip(): string { return $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'; }
     public static function ipHash(): string { return sha1(self::ip() . '|' . Config::get('app_key', '')); }
     public static function isHttps(): bool

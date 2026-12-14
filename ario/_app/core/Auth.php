@@ -28,6 +28,12 @@ final class Auth
         self::start();
         $id = $_SESSION['uid'] ?? null;
         self::$user = [];
+        if ($id) {   // بی‌کاری ۲ ساعت، عمر مطلق ۱۲ ساعت، و اتصال به مرورگر (جلوگیری از سوءاستفادهٔ نشست دزدیده‌شده)
+            $now = time(); $ua = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            if ($now - (int)($_SESSION['last'] ?? $now) > 7200 || $now - (int)($_SESSION['born'] ?? $now) > 43200) { $_SESSION = []; $id = null; }
+            elseif (!hash_equals((string)($_SESSION['ua'] ?? $ua), $ua)) $id = null;   // مرورگر متفاوت: رد می‌شود، ولی نشست صاحب اصلی پاک نمی‌شود
+            else $_SESSION['last'] = $now;
+        }
         if ($id) {
             $u = DB::one('SELECT id, username, display_name, role, active FROM {p}users WHERE id = ?', [$id]);
             if ($u && (int)$u['active'] === 1) self::$user = $u;
@@ -59,7 +65,7 @@ final class Auth
         if (password_needs_rehash($u['pass_hash'], PASSWORD_DEFAULT)) DB::update('users', ['pass_hash' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [$u['id']]);
         self::start();
         session_regenerate_id(true);
-        $_SESSION['uid'] = (int)$u['id'];
+        $_SESSION['uid'] = (int)$u['id']; $_SESSION['born'] = $_SESSION['last'] = time(); $_SESSION['ua'] = hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
         $_SESSION['csrf'] = bin2hex(random_bytes(24));
         DB::update('users', ['last_login_at' => DB::now()], 'id = ?', [$u['id']]);
         DB::exec('DELETE FROM {p}login_attempts WHERE created_at < ?', [gmdate('Y-m-d H:i:s', time() - 86400)]);
