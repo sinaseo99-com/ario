@@ -105,7 +105,7 @@ final class AdminLists extends AdminController
             'key' => 'articles', 'url' => '/admin/articles', 'noun' => 'مقاله', 'title' => 'فهرست مقاله‌ها', 'placeholder' => 'جست‌وجوی عنوان',
             'from' => '{p}articles a LEFT JOIN {p}authors au ON au.id = a.author_id LEFT JOIN {p}media m ON m.id = a.hero_media_id',
             'select' => 'a.id, a.title, (SELECT path_raw FROM {p}permalinks WHERE target_type = \'article\' AND target_id = a.id AND is_canonical = 1 LIMIT 1) slug, a.status, a.published_at, a.updated_at, a.category_names, au.name author, m.storage m_storage, m.path m_path, m.source_url m_src, (SELECT COUNT(*) FROM {p}comments c WHERE c.target_type = \'article\' AND c.target_id = a.id AND c.status = \'approved\') cc',
-            'where' => ['1=1'], 'search' => ['a.title', 'a.slug'], 'tiebreak' => 'a.id', 'sort' => ['updated', 'desc'], 'identity' => 'title',
+            'where' => ['1=1'], 'search' => ['a.title', 'a.author_name'], 'tiebreak' => 'a.id', 'sort' => ['updated', 'desc'], 'identity' => 'title',
             'filters' => ['status' => ['وضعیت', ['published' => 'منتشر', 'draft' => 'پیش‌نویس', 'archived' => 'بایگانی'], 'a.status = ?'], 'author' => ['نویسنده', $authors, 'a.author_id = ?']],
             'columns' => [
                 'title' => ['label' => 'مقاله', 'sort' => 'a.title', 'cell' => fn($r) => AdminUi::identity((string)$r['title'], '/admin/articles/' . $r['id'], (string)($r['slug'] ?? ''), self::media($r['m_storage'], $r['m_path'], $r['m_src']))],

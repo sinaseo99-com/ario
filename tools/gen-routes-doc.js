@@ -7,7 +7,7 @@ const PAT = { L: 'فهرست مشترک', E: 'ویرایشگر برگه‌ای',
   const aft = JSON.parse(fs.readFileSync(process.argv[2])), bef = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3])) : [];
   const by = (arr, p, w) => arr.find(x => x.path === p && x.w === w);
   const key = p => (p || 'dashboard').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
-  let o = '# جدول پوشش مسیرهای پنل — نسخهٔ 0.5.0-sina\n\nمنبع: `tests/routes-registry.js` (همان فهرستی که آزمون و اسکرین‌شات‌ها استفاده می‌کنند) + نتیجهٔ اجرای `tests/shots-workspace.js` در سه عرض ۳۹۰/۷۶۸/۱۴۴۰.\n\n';
+  let o = '# جدول پوشش مسیرهای پنل — نسخهٔ 0.5.1-sina\n\nمنبع: `tests/routes-registry.js` (همان فهرستی که آزمون و اسکرین‌شات‌ها استفاده می‌کنند) + نتیجهٔ اجرای `tests/shots-workspace.js` در سه عرض ۳۹۰/۷۶۸/۱۴۴۰.\n\n';
   o += '- «مؤلفهٔ مشترک»: صفحه با اجزای PHP/CSS مشترک جدید (AdminList، AdminUi، admin-ws.css/js) بازنویسی شد.\n- «سبک مشترک»: ساختار و رفتار قبلی حفظ شد؛ فقط ظاهر، فاصله‌ها، فوکوس و حالت کارتی موبایل از سبک مشترک آمد.\n- ستون‌های ۳۹۰/۷۶۸/۱۴۴۰: وضعیت HTTP، سرریز افقی صفحه (px)، و خطای JS/نشانهٔ خام؛ ✓ یعنی بدون مشکل.\n\n';
   o += '| مسیر | صفحه | الگو | مجوز | کنترلر | وضعیت پیاده‌سازی | کنترل‌ها | ۳۹۰ | ۷۶۸ | ۱۴۴۰ | تصویر قبل/بعد |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
   let bad = 0;

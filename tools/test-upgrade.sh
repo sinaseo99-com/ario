@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # آزمون ارتقا روی کپی: نصب نسخهٔ قبلی ← داده و فایل ← پشتیبان ← Extract نسخهٔ جدید روی آن ← بررسی حفظ داده ← بازگشت از پشتیبان
 cd "$(dirname "$0")/.."; export NODE_PATH=$(npm root -g)
-OLD=${OLD:-dist/ario-cms-0.4.1-sina.zip}; NEW=${NEW:-dist/ario-cms-0.5.0-sina.zip}
+OLD=${OLD:-dist/ario-cms-0.4.1-sina.zip}; NEW=${NEW:-dist/ario-cms-0.5.1-sina.zip}
 DR=/var/www/ario-test2/sina; export BASE=http://127.0.0.1:8082/sina DB_NAME=ario_up; DB=ario_up; O=${OUT:-/tmp/upgrade}; mkdir -p $O; : > $O/report.txt
 ok() { if [ "$2" = "$3" ]; then echo "PASS $1 ($2)" | tee -a $O/report.txt; else echo "FAIL $1 (قبل=$2 بعد=$3)" | tee -a $O/report.txt; fi; }
 q() { mysql "$DB" -N -e "$1"; }

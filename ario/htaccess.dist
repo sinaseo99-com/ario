@@ -7,6 +7,7 @@ RewriteEngine On
 # هسته و داده خصوصی هرگز از وب باز نمی‌شود (لایه دوم: .htaccess داخل خود پوشه‌ها)
 RewriteRule ^(_app|_storage)(/|$) - [F,L]
 RewriteRule (^|/)\.(?!well-known) - [F,L]
+RewriteRule ^(htaccess\.dist|INSTALL-fa\.txt)$ - [F,L]
 # فایل یا پوشه واقعی؛ در غیر این صورت به front controller
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
