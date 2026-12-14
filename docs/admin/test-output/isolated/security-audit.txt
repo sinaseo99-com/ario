@@ -1,0 +1,118 @@
+— ۱) بدون ورود
+  OK  GET /admin ← 302
+  OK  GET /admin/products ← 302
+  OK  GET /admin/design ← 302
+  OK  GET /admin/design/global ← 302
+  OK  GET /admin/settings ← 302
+  OK  GET /admin/users ← 302
+  OK  GET /admin/backup ← 302
+  OK  GET /admin/media-import ← 302
+  OK  GET /admin/prefs ← 302
+  OK  GET /admin/design/resolve?u=/ ← 302
+  OK  POST /admin/design/global ← 302
+  OK  POST /admin/products/new ← 302
+  OK  POST /admin/settings ← 302
+  OK  POST /admin/prefs ← 302
+  OK  POST /admin/authors/new ← 302
+  OK  POST /admin/pages/new ← 302
+— ۲) مسیرهای خصوصی و فایل‌های حساس
+  OK  GET /_app/bootstrap.php ← 403
+  OK  GET /_app/core/DB.php ← 403
+  OK  GET /_storage/config.php ← 403
+  OK  GET /_storage/install.lock ← 403
+  OK  GET /_storage/backups/ ← 403
+  OK  GET /.htaccess ← 403
+  OK  GET /.git/config ← 403
+  OK  GET /htaccess.dist ← 403
+  OK  GET /_storage/logs/ ← 403
+  OK  GET /uploads/.htaccess ← 403
+  OK  نصب‌کننده پس از نصب بسته است (403)
+— ۳) هدرها و کوکی
+  OK  X-Content-Type-Options
+  OK  X-Frame-Options
+  OK  Cache-Control: no-store روی ورود
+  OK  بدون X-Powered-By
+  OK  X-Robots-Tag noindex در پنل
+  OK  کوکی نشست HttpOnly
+  OK  کوکی نشست SameSite
+  OK  سایت آزمایشی noindex
+— ۴) ورود: نرخ محدود، پیام یکسان
+  OK  پس از ۸ تلاش ناموفق قفل موقت فعال می‌شود (401)
+— ۵) CSRF: ارسال بدون توکن/با توکن غلط رد می‌شود
+  OK  POST /admin/design/global (بدون توکن) ← 400
+  OK  POST /admin/design/global (توکن غلط) ← 400
+  OK  POST /admin/products/new (بدون توکن) ← 400
+  OK  POST /admin/products/new (توکن غلط) ← 400
+  OK  POST /admin/pages/new (بدون توکن) ← 400
+  OK  POST /admin/pages/new (توکن غلط) ← 400
+  OK  POST /admin/authors/new (بدون توکن) ← 400
+  OK  POST /admin/authors/new (توکن غلط) ← 400
+  OK  POST /admin/blocks (بدون توکن) ← 400
+  OK  POST /admin/blocks (توکن غلط) ← 400
+  OK  POST /admin/showcase (بدون توکن) ← 400
+  OK  POST /admin/showcase (توکن غلط) ← 400
+  OK  POST /admin/settings (بدون توکن) ← 400
+  OK  POST /admin/settings (توکن غلط) ← 400
+  OK  POST /admin/prefs (بدون توکن) ← 302
+  OK  POST /admin/prefs (توکن غلط) ← 302
+  OK  POST /admin/redirects (بدون توکن) ← 400
+  OK  POST /admin/redirects (توکن غلط) ← 400
+  OK  هیچ رکوردی با درخواست بدون CSRF ساخته نشد
+— ۶) XSS ذخیره‌شده در ویرایشگر سایت و فرم‌ها
+  OK  ویرایشگر: بدون اجرای اسکریپت پس از ذخیره
+  OK  مقدار در فرم escape شده است
+  OK  نشانی javascript: پاک‌سازی شد (cta_url)
+  OK  صفحهٔ عمومی: اسکریپت، onerror و javascript: در بخش متنی حذف شد
+  OK  /admin/products/new: ورودی HTML اجرا نشد
+  OK  /admin/pages/new: ورودی HTML اجرا نشد
+  OK  /admin/authors/new: ورودی HTML اجرا نشد
+— ۷) تزریق SQL و پارامترهای فهرست
+  OK  /admin/products با ' OR 1=1 --  ← 200
+  OK  /admin/articles با ' OR 1=1 --  ← 200
+  OK  /admin/brands با ' OR 1=1 --  ← 200
+  OK  /admin/media با ' OR 1=1 --  ← 200
+  OK  /admin/products با '; DROP TABLE ario ← 200
+  OK  /admin/articles با '; DROP TABLE ario ← 200
+  OK  /admin/brands با '; DROP TABLE ario ← 200
+  OK  /admin/media با '; DROP TABLE ario ← 200
+  OK  /admin/products با % ← 200
+  OK  /admin/articles با % ← 200
+  OK  /admin/brands با % ← 200
+  OK  /admin/media با % ← 200
+  OK  /admin/products با \ ← 200
+  OK  /admin/articles با \ ← 200
+  OK  /admin/brands با \ ← 200
+  OK  /admin/media با \ ← 200
+  OK  /admin/products با 1' UNION SELECT pa ← 200
+  OK  /admin/articles با 1' UNION SELECT pa ← 200
+  OK  /admin/brands با 1' UNION SELECT pa ← 200
+  OK  /admin/media با 1' UNION SELECT pa ← 200
+  OK  جدول محصولات سالم است
+  OK  جست‌وجوی عادی /admin/products ← 200
+  OK  جست‌وجوی عادی /admin/articles ← 200
+  OK  جست‌وجوی عادی /admin/brands ← 200
+  OK  جست‌وجوی عادی /admin/categories ← 200
+  OK  جست‌وجوی عادی /admin/authors ← 200
+  OK  جست‌وجوی عادی /admin/review ← 200
+  OK  جست‌وجوی عادی /admin/media ← 200
+  OK  جست‌وجوی عادی /admin/inquiries ← 200
+  OK  جست‌وجوی عادی /admin/redirects ← 200
+  OK  جست‌وجوی عادی /admin/feedback ← 200
+  OK  جست‌وجوی عادی /admin/topics ← 200
+— ۸) تغییر مسیر باز و پیمایش مسیر
+  OK  prefs back=https://evil.example/ ← /admin?back=1
+  OK  prefs back=//evil.example/ ← /admin?back=1
+  OK  prefs back=/\evil.example ← /admin?back=1
+  OK  prefs back=javascript:alert(1) ← /admin?back=1
+  OK  /admin/design/tpl/..%2f..%2fetc ← 404
+  OK  /admin/design/rec/page:1%27 ← 404
+  OK  /admin/media/..%2f..%2f_storage ← 404
+  OK  /admin/design/tpl/product%00 ← 404
+— ۹) آپلود: PHP/اجرایی رد می‌شود
+  OK  فایل‌های PHP/جعلی/SVG اسکریپت‌دار ذخیره نشد
+  OK  اجرای PHP در uploads ممنوع (403)
+— ۱۰) نقش‌ها: فروش و ویراستار
+  OK  گذرواژه‌ها همه bcrypt هستند (هیچ متن ساده)
+  OK  هیچ کاربر بدون گذرواژه نیست
+  (نقش‌های فروش/ویراستار و ۴۰۳ مسیرهای مدیر در e2e-admin3 بند ۷ آزموده می‌شود)
+ALL OK
